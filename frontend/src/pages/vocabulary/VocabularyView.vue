@@ -800,6 +800,11 @@ import {
   stepFor, clampNum, dateKey, today,
 } from './vocabConfig';
 
+import {
+  settingMin, settingMax, parseWord, formatAllTrans, levelToState, STATE_META,
+  isDueForReview, yesterdayKey, shuffle, highlightWord,
+} from './vocabLogic';
+
 
 export default {
   name: 'VocabularyView',
@@ -1061,8 +1066,6 @@ export default {
       bumpData();
     }
     // 步进器的上下限/步长统一从 SETTING_RANGE 取，避免模板里散落硬编码数字
-    function settingMin(key) { return SETTING_RANGE[key].lo; }
-    function settingMax(key) { return SETTING_RANGE[key].hi; }
     function settingStep(key) { return stepFor(key, settings.value[key]); }
 
     /* 手机端设置页的加减（2026-11-30）：
@@ -1193,71 +1196,11 @@ export default {
     }
 
     /* ══ 10 · 词条解析与加载 ══════════════════════════════════════════
-       parseWord 与后端 routes/mpRouter.js 的 parseVocabWord 是同一套字段口径；
-       id 统一用小写单词本身 —— 换书后同一个词的进度 / 收藏可以共享。
+       parseWord 已抽到 vocabLogic.js —— 与后端 routes/mpRouter.js 的 parseVocabWord
+       是同一套字段口径，改一处要同步另一处；id 统一用小写单词本身。
        loadWordData 带 LRU 缓存（wordCache），换书回来不重新拉整本。
        ════════════════════════════════════════════════════════════════════════ */
 
-    // ---- 解析词条 ----
-    // 统一词条解析（与后端 routes/mpRouter.js 的 parseVocabWord 是同一套字段）
-    // id 用单词本身：换书后同一个词的学习进度/收藏可以共享
-    function parseWord(w) {
-      if (!w || !w.w) return null;
-      const defs = Array.isArray(w.defs) ? w.defs : [];
-
-      // 词书 JSON 里混着 HTML 实体（如 achieve one&#39;s goals），
-      // 不解码会原样显示成 "&#39;"。只解实体，不动标签。
-      const decode = (v) => String(v == null ? '' : v)
-        .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
-        .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCharCode(parseInt(h, 16)))
-        .replace(/&quot;/g, '"').replace(/&apos;/g, "'")
-        .replace(/&lt;/g, '<').replace(/&gt;/g, '>')
-        .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&');
-      const allTrans = defs
-        .filter((d) => Array.isArray(d) && d[1])
-        .map((d) => ({ pos: d[0] || '', def: decode(d[1]) }));
-      const first = allTrans[0] || { pos: w.pos || '', def: '' };
-
-      // 例句带 <em> 标目标词，但卡片已有 highlightExample 自己高亮，这里剥掉标签
-      const ex = w.ex || {};
-      const stripEm = (v) => decode(String(v || '').replace(/<\/?em>/g, ''));
-
-      // 短语是「英文 中文」整条字符串，按第一个汉字切开（英文短语本身可能含空格）
-      const phrases = (Array.isArray(w.phrases) ? w.phrases : [])
-        .slice(0, 5)
-        .map((v) => {
-          const t = decode(String(v || '')).trim();
-          const m = /[\u3400-\u9fff]/.exec(t);
-          if (!m) return { phrase: t, meaning: '' };
-          return { phrase: t.slice(0, m.index).trim(), meaning: t.slice(m.index).trim() };
-        })
-        .filter((p) => p.phrase);
-
-      const synonyms = (Array.isArray(w.syn) ? w.syn : [])
-        .filter((v) => typeof v === 'string' && v).slice(0, 6);
-
-      // 词族是 [[词, 释义]] 扁平数组，包成一组以兼容旧的按词性分组结构
-      const fam = (Array.isArray(w.family) ? w.family : []).filter((f) => Array.isArray(f) && f[0]);
-      const wordFamily = fam.length
-        ? [{ pos: '', words: fam.map((f) => ({ word: f[0], def: f[1] || '' })) }]
-        : [];
-
-      return {
-        id: String(w.w).toLowerCase(),
-        word: w.w,
-        phonetic: String(w.ph || '').replace(/^\/|\/$/g, ''),
-        phoneticUs: String(w.phUs || '').replace(/^\/|\/$/g, ''),
-        definition: first.def,
-        allTrans,
-        pos: first.pos || w.pos || '',
-        example: stripEm(ex.en),
-        exampleCn: stripEm(ex.cn),
-        phrases,
-        synonyms,
-        remMethod: w.mem || '',
-        wordFamily,
-      };
-    }
 
     async function loadWordData() {
       const key = currentList.value;
@@ -1289,7 +1232,6 @@ export default {
        巩固模式忽略到期时间、也不消耗今日新词额度。
        ════════════════════════════════════════════════════════════════════════ */
 
-    function shuffle(arr) { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; }
 
     // 巩固 / 自由练习的题源（'today' 用「今天练过的词」判定，刷新页面也不会丢）
     function cramPool(mode) {
@@ -1571,33 +1513,14 @@ export default {
     });
     const isFav = computed(() => currentWord.value ? favs.value.some((f) => f.id === currentWord.value.id) : false);
     function isFavId(id) { return favs.value.some((f) => f.id === id); }
-    function formatAllTrans(w) {
-      if (w.allTrans && w.allTrans.length) return w.allTrans.map((t) => (t.pos ? t.pos + ' ' : '') + t.def).join('；');
-      return w.definition || '';
-    }
 
     /* ══ 16 · 掌握度统计 ══════════════════════════════════════════════
-       levelToState / STATE_META 定义档位口径；stateCounts 一次性数完各状态。
-       下面的 count / pct 全是 stateCounts 的拆解，模板里的环和条都读这里。
+       levelToState / STATE_META 已抽到 vocabLogic.js（档位口径的唯一来源）。
+       stateCounts 一次性数完各状态，下面的 count / pct 全是它的拆解，模板里的环和条都读这里。
        ════════════════════════════════════════════════════════════════════════ */
 
     // ---- stats computed ----
     // 注意：这些 computed 的数据源是词汇镜像（非响应式），必须读 dataVersion 建立依赖，否则答题后数字不更新
-    // 状态判定唯一入口：徽标、筛选、计数三处都从这里取，避免口径不一致
-    function levelToState(level) {
-      const lv = level || 0;
-      if (lv >= MASTERY_LEVEL) return 'mastered';
-      if (lv >= FAMILIAR_LEVEL) return 'familiar';
-      if (lv > 0) return 'learning';
-      return 'pending';
-    }
-    const STATE_META = {
-      new: { text: '新词', cls: 'new' },
-      pending: { text: '待巩固', cls: 'pending' },
-      learning: { text: '学习中', cls: 'learning' },
-      familiar: { text: '熟悉', cls: 'familiar' },
-      mastered: { text: '已掌握', cls: 'mastered' },
-    };
     const stateCounts = computed(() => {
       void dataVersion.value;
       const p = loadProgress();
@@ -2401,18 +2324,14 @@ export default {
     });
 
     /* ══ 28 · 例句高亮 ════════════════════════════════════════════════
+       纯逻辑在 vocabLogic.js（highlightWord / esc）；这里只补 currentWord。
        ⚠️ 返回值是 HTML 字符串（模板用 v-html 渲染），每一段拼接前都必须过 esc，
           否则词库里的原始文本会把标签直接注进页面。
-       ════════════════════════════════════════════════════════════════════════ */
 
-    // 例句高亮
-    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+    // 例句高亮（纯逻辑在 vocabLogic.js 的 highlightWord，这里只补 currentWord）
     function highlightExample(text) {
       const w = currentWord.value;
-      const word = w ? w.word : '';
-      if (!text || !word) return esc(text);
-      const pattern = new RegExp('\\b(' + word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?:s|es|ed|ing|d|ly|er|est|ment|ness|tion|able|ible)?)\\b', 'gi');
-      return text.split(pattern).map((seg, i) => i % 2 === 1 ? '<span class="target-word">' + esc(seg) + '</span>' : esc(seg)).join('');
+      return highlightWord(text, w ? w.word : '');
     }
 
     /* ══ 29 · 初始化与全局事件 ════════════════════════════════════════
@@ -2534,23 +2453,6 @@ export default {
         ? `今日额度已用完，想多背可以直接继续；还剩 ${freshLeft.value} 个新词`
         : '换一本词书可以接着背';
     });
-
-    function yesterdayKey() {
-      const d = new Date();
-      d.setDate(d.getDate() - 1);
-      return dateKey(d);
-    }
-
-    // 待复习判定（全站唯一口径）：到期 + 未掌握。
-    // ⚠️ 不能只看 lastReview===昨天：每次判题都会把 lastReview 刷成今天，
-    //    那样昨天的词今天复习后又变成"昨天复习过"，会永远循环；
-    //    而且已掌握（level>=4）的词也不该再进复习队列。
-    // 与手机端 buildQueues/dueReviewCount 的口径保持一致。
-    function isDueForReview(rec) {
-      if (!rec) return false;
-      const t = today();
-      return !!(rec.nextReview && rec.nextReview <= t && (rec.level || 0) < MASTERY_LEVEL);
-    }
 
     function v2BuildQueue(mode) {
       const p = loadProgress();

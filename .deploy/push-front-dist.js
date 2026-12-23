@@ -2,7 +2,7 @@
 /**
  * 一次性前端增量部署（根 dist/ 版）
  * 背景：push-frontend.js 用 public/dist（已过时），deploy.js 又会全量覆盖后端。
- * 本脚本只推前端增量包：index.html + 各 MPA 入口 + assets/，解到线上 dist/ 并重启 pm2。
+ * 本脚本只推前端增量包：index.html + 各 MPA 入口 + assets/，解到线上 dist/（默认不重启 pm2，--restart 才重启）。
  * 不触碰后端源码 / config，避免覆盖线上更新的文件。
  */
 const { Client } = require('ssh2');
@@ -10,6 +10,10 @@ const fs = require('fs');
 const path = require('path');
 const { execSync } = require('child_process');
 
+// ⚠️ 默认不重启 pm2（2026-12-23 与 deploy.js / deploy-frontend.js 对齐）：
+//    本脚本只替换 dist/ 静态文件，express.static / sendFile 每次读盘，不需要重启进程；
+//    强制重启会造成短暂服务中断。要重启加 --restart（改了 server.js 或 config 时才需要）。
+const RESTART = process.argv.slice(2).includes('--restart');
 const cfg = require('./deploy-config.json');
 const localProj = cfg.localProj || path.join(__dirname, '..');
 const distDir = path.join(localProj, 'dist');
@@ -59,7 +63,7 @@ conn.on('ready', () => {
         'mkdir -p dist',
         'tar xzf /tmp/cstudy-frontdist.tgz -C dist',
         'rm -f /tmp/cstudy-frontdist.tgz',
-        `pm2 restart ${cfg.pm2Name} --update-env && pm2 save >> /dev/null`,
+        RESTART ? `pm2 restart ${cfg.pm2Name} --update-env && pm2 save >> /dev/null` : 'echo "(静态文件，未重启)"',
         'echo DEPLOY_DONE',
       ].join(' && ');
       conn.exec(cmds, (e2, stream) => {
