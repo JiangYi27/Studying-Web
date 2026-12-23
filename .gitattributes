@@ -1,0 +1,23 @@
+# 统一换行符：仓库内一律 LF，检出到工作区也用 LF。
+#
+# 为什么需要这个文件：本机 core.autocrlf=true，检出时会把 LF 转成 CRLF，
+# 与 .editorconfig 要求的 end_of_line=lf 相互打架 —— 编辑器存成 LF、
+# git 检出成 CRLF，来回转换会产生整文件 diff（表现为"我只改了一行，
+# 却显示整个文件都变了"）。这里显式钉死 eol=lf，autocrlf 不再起作用。
+* text=auto eol=lf
+
+# 二进制文件：不做任何换行符转换，也不参与 diff
+*.png    binary
+*.jpg    binary
+*.jpeg   binary
+*.webp   binary
+*.gif    binary
+*.ico    binary
+*.mp3    binary
+*.mp4    binary
+*.woff2  binary
+*.ttf    binary
+*.gz     binary
+*.tgz    binary
+*.zip    binary
+*.miora  binary
