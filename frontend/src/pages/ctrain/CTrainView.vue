@@ -588,7 +588,7 @@ onMounted(() => {
   font-size: 13.5px;
 }
 
-/* 代码：深色 IDE 块，跟 408 讲次页同一套着色变量 */
+/* 代码：深色 IDE 块着色 */
 .ct-code {
   margin: 0;
   padding: 16px 18px;

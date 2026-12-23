@@ -8,7 +8,7 @@
  *  - key      功能唯一标识（与 sites[key].id 一致，用于启停）
  *  - label    界面显示名
  *  - page     独立页面路径（Vite 多页产物，或历史独立页）
- *  - group    侧边栏分组（学习知识 / C 语言刷题 / 408 专区 / 日常工具 / 成就与系统）
+ *  - group    侧边栏分组（学习知识 / C 语言刷题 / 日常工具 / 成就与系统）
  *  - order    组内排序（从小到大）
  *  - icon     sprite 图标 key（i-<icon>）
  *  - required 是否强制启用（true 时后台不允许关闭，防止把用户锁在空壳里）
@@ -26,27 +26,6 @@ module.exports = [
   // ⚠️ 这一条**线上已有、本地曾被删过**（2026-10-17 用 diff-remote 发现）。
   //    删掉再推配置会把线上这行冲掉，所以保留。
   { key: 'translation', label: '翻译课程', page: '/translation.html',     group: '学习知识', order: 3, icon: 'language', standalone: false },
-  // 数据结构（2026-10-17）：原先挂在侧边栏「管理专区」的硬编码入口上，
-  //   C 语言站点上线后改为**站点级功能开关** —— 只在 clang 站点启用，走 /ds 独立页。
-  //   ⚠️ 权限 2026-12-02 起放宽：router.js 的 CLANG_SITE_PATHS + server.js 的 /ds 静态守卫
-  //      都改为「管理员 或 已授权 clang 站点的用户」。
-  //   order 与 translation 同为 3（两者分属不同站点，不会同时出现，排序不冲突）。
-  // 2026-10-28：408 总目录 —— 跨四个专栏的搜索/索引页（纯 SPA 路由，没有静态讲次文件）。
-  //   解决「HTML 多了不好找」：搜标题/标签直达某一讲，不用先想它属于哪一科。
-  { key: 'hub408',     label: '408 总目录', page: '/408.html',        group: '学习知识', order: 3, icon: 'table-list' },
-  { key: 'ds',         label: '数据结构', page: '/ds.html',            group: '学习知识', order: 3, icon: 'diagram-project' },
-  // 2026-10-23：计算机组成原理 —— 与 `ds` 同形态（独立页目录 + public/co/*.html 静态讲次）。
-  // 同样只在 clang 站点启用；路由守卫与本页静态文件按「管理员或已授权 clang 用户」保护（见 router.js / server.js）。
-  { key: 'co',         label: '计算机组成原理', page: '/co.html',      group: '学习知识', order: 4, icon: 'microchip' },
-  // 2026-10-24：计算机网络 —— 同形态（独立页目录 + public/cn/*.html 静态讲次）。
-  { key: 'cn',         label: '计算机网络', page: '/cn.html',          group: '学习知识', order: 5, icon: 'network-wired' },
-  // 2026-10-26：操作系统 —— 同形态（独立页目录 + public/os/*.html 静态讲次）。
-  // 权限与上面三个一致：router.js 的 CLANG_SITE_PATHS + server.js 的静态守卫数组。
-  { key: 'os',         label: '操作系统', page: '/os.html',            group: '学习知识', order: 6, icon: 'server' },
-  // 2026-10-28：计算机基础知识 —— 第一个「单页工具型」栏目（不是讲次制）。
-  // 内容在 frontend/src/pages/kb/（KbView + kb-data + 两个工具），没有静态 html，
-  // 所以**不需要** server.js 的静态守卫，只靠 router.js 的 CLANG_SITE_PATHS。
-  { key: 'kb',         label: '计算机基础知识', page: '/kb.html',      group: '学习知识', order: 7, icon: 'keyboard' },
   // 2026-12-02：C 语言刷题三件套合并为「C 语言刷题」分组，排在侧栏最上方。
   // choice/fill 是 public/exam/clang/ 下的静态试卷（按 clang 授权放行，server.js 有静态守卫），
   // external:true 让侧栏用 <a href> 直链而非 router-link，避免生成不存在的 SPA 路由。
@@ -75,7 +54,7 @@ module.exports = [
 ];
 
 // 默认分组显示顺序（新增分组未列出时依此兜底；后台可在每站点用 featureGroupOrder 覆盖）
-const DEFAULT_GROUP_ORDER = ['C 语言刷题', '学习知识', '408 专区', '日常工具', '成就与系统'];
+const DEFAULT_GROUP_ORDER = ['C 语言刷题', '学习知识', '日常工具', '成就与系统'];
 
 // 辅助：key -> 定义 的映射，便于后端按站点 features（key 列表）展开元数据
 const byKey = new Map(module.exports.map((f) => [f.key, f]));

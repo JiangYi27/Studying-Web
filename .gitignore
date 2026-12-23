@@ -18,7 +18,7 @@ archive/dist-orphans/
 
 # 运行时数据（数据库 / 用户数据）
 # ⚠️ 必须带前导斜杠锚定根级。写成 `data/` 会连 `frontend/src/data/`（徽章定义、
-#    成就图、408 目录等**源码**）一起忽略 —— 2026-12-23 之前正是这样，
+#    成就图等**源码**）一起忽略 —— 2026-12-23 之前正是这样，
 #    导致 badgeDefs.js / achievementImages.js 从未进过版本库：
 #    别人 clone 下来 `npm run build` 直接失败，本地却一切正常，极难排查。
 /data/

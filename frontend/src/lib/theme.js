@@ -30,7 +30,7 @@ export const PREFS_FIELDS = [
  * 欢迎区 / 背景配色主题（12 套，全部浅色）
  *
  * 2026-11-29 整体重做（用户：「太鲜艳、不柔和，白色太白了」）：
- *   - 参照 public/shared/ds-common.css 里数据结构页的背景做法 —— 多色相浅雾渐变，
+ *   - 多色相浅雾渐变：
  *     明度统一拉到 93% 以上，相邻色相之间柔和过渡，不再是两三个高饱和色的硬拼。
  *   - `from/via/to` 是**欢迎卡**的颜色，比同名背景再提亮 62%（往白里调），
  *     否则卡片和背景同色，整块融在一起看不出边界。
@@ -142,8 +142,7 @@ export const HERO_THEMES = [
     bg: 'linear-gradient(135deg,#efe7fd 0%,#e7e9fc 40%,#e1eefb 72%,#dff4f1 100%)',
     blob: ['#dfd2fa', '#d3d9f8', '#cdeae8'],
   },
-  // 玫瑰奶（2026-11-29 按用户要求）：直接用 public/shared/ds-common.css 里数据结构页
-  // 那套四色相渐变 —— #dfefff 蓝 → #fde4ef 粉 → #e9e4ff 紫 → #dff5ee 薄荷，原样照搬。
+  // 玫瑰奶（2026-11-29 按用户要求）：四色相渐变
   { key: 'sakura', name: '玫瑰奶', vip: true, light: true,
     from: '#e3f1ff', via: '#fde9f2', to: '#e3f7f1',
     accent: 'hsl(340, 42%, 28%)', text: 'hsl(340, 26%, 12%)', sub: 'hsla(340, 24%, 12%, 0.62)',

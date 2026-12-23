@@ -197,9 +197,7 @@ onBeforeUnmount(() => { if (navObserver) navObserver.disconnect(); });
       </template>
     </template>
 
-    <!-- 管理员专区：只剩反馈信箱
-         数据结构原先也在这里，2026-10-17 起改为 C 语言站点的站点级功能（features 里的 `ds`）：
-         它属于「C语言」这个站点，不该在语法站的侧边栏里出现。 -->
+    <!-- 管理员专区：只剩反馈信箱 -->
     <template v-if="isAdmin">
       <div class="nav-group-label"><span>管理专区</span></div>
       <router-link

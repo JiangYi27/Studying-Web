@@ -396,7 +396,7 @@ node .deploy/push-front-dist.js --restart   # 改了 server.js / config 时才�
 ### ⚠️ 改 `public/` 下的文件，光推 `dist/` 不够
 
 `server.js` 的 `express.static(public)` 才是 `/audio/`、`/image/`、`/wordbooks/`、
-`/exam/`、`/ds/` 这些路径的**实际来源**。
+`/exam/` 这些路径的**实际来源**。
 
 **2026-12-23 起 `dist/` 里已经完全没有 `public/` 的副本了** —— `vite.config.js` 设了
 `build.copyPublicDir: false`，`dist` 从 165M 降到 5.4M，`deploy:full` 的上传包从

@@ -47,7 +47,7 @@ export default defineConfig({
     // 2026-12-23：构建时不再把 public/ 复制进 dist（dist 165M → 约 6M）。
     //
     // 为什么这些副本是纯冗余：server.js 用 express.static(public) 提供
-    // /audio/ /image/ /wordbooks/ /exam/ /ds/ /cn/ /co/ /os/ /shared/ /fonts/ /icons/
+    // /audio/ /image/ /wordbooks/ /exam/ /fonts/ /icons/
     // 以及 tasks.html / mindmap.html / collocations.html；dist 顶层只有
     // index.html / admin.html / assets/ 会被读到（server.js 的 sendFile 与 app.use('/assets')）。
     // 所以 dist 里那 159M 副本线上**从未被访问**，却每次构建都要复制、

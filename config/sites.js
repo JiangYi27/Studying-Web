@@ -88,7 +88,7 @@ module.exports = {
   {
     "key": "clang",
     "name": "C语言",
-    "subtitle": "C · 数据结构",
+    "subtitle": "C · 编程",
     "contentRoot": "knowledge/clang",
     "chaptersKey": "clang",
     "theme": {
@@ -103,11 +103,6 @@ module.exports = {
       "clang-choice",
       "clang-fill",
       "ctrain",
-      "ds",
-      "co",
-      "cn",
-      "os",
-      "kb",
       "settings"
     ],
     "featureCustom": {
@@ -131,26 +126,6 @@ module.exports = {
         "order": 30,
         "group": "C 语言刷题"
       },
-      "ds": {
-        "order": 30,
-        "group": "408 专区"
-      },
-      "co": {
-        "order": 40,
-        "group": "408 专区"
-      },
-      "cn": {
-        "order": 50,
-        "group": "408 专区"
-      },
-      "os": {
-        "order": 60,
-        "group": "408 专区"
-      },
-      "kb": {
-        "order": 70,
-        "group": "408 专区"
-      },
       "settings": {
         "order": 1,
         "group": "成就与系统"
@@ -159,7 +134,6 @@ module.exports = {
     "featureGroupOrder": [
       "学习知识",
       "C 语言刷题",
-      "408 专区",
       "日常工具",
       "成就与系统"
     ]

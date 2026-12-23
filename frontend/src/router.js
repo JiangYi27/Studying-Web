@@ -63,14 +63,7 @@ const routes = [
       { path: 'me', name: 'me', component: () => import('@/pages/me/MeView.vue') },
       { path: 'mailbox', name: 'mailbox', component: MailboxView },
       { path: 'inbox', name: 'inbox', component: InboxView },
-      { path: 'ds', name: 'ds', component: () => import('@/pages/ds/DsView.vue') },
-      { path: 'co', name: 'co', component: () => import('@/pages/co/CoView.vue') },
-      { path: 'cn', name: 'cn', component: () => import('@/pages/cn/CnView.vue') },
-      { path: 'os', name: 'os', component: () => import('@/pages/os/OsView.vue') },
-      { path: 'kb', name: 'kb', component: () => import('@/pages/kb/KbView.vue') },
       { path: 'ctrain', name: 'ctrain', component: () => import('@/pages/ctrain/CTrainView.vue') },
-      // 408 总目录：跨四个专栏的搜索/索引页（只读 @/408-catalog，没有静态讲次页）
-      { path: '408', name: 'hub408', component: () => import('@/pages/hub408/Hub408View.vue') },
     ],
   },
 ];
@@ -85,10 +78,9 @@ const router = createRouter({
 
 // 管理员专属页面：反馈信箱 /mailbox
 const ADMIN_ONLY_PATHS = new Set(['/mailbox']);
-// C 语言站授权页面：数据结构 /ds、计算机组成原理 /co、计算机网络 /cn、操作系统 /os、
-// 计算机基础知识 /kb、408 总目录 /408、C编程训练 /ctrain
-// 2026-12-02 起：管理员 或 账号已授权 clang 站点的学习者可访问（与服务端静态页守卫同口径）。
-const CLANG_SITE_PATHS = new Set(['/ds', '/co', '/cn', '/os', '/kb', '/408', '/ctrain']);
+// C 语言站授权页面：C编程训练 /ctrain
+// 2026-12-02 起：管理员 或 账号已授权 clang 站点的学习者可访问。
+const CLANG_SITE_PATHS = new Set(['/ctrain']);
 // 首次导航时用户信息可能尚未加载，等 loadMe 完成后再判断
 router.beforeEach(async (to) => {
   const isAdminOnly = ADMIN_ONLY_PATHS.has(to.path);

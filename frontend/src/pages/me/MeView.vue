@@ -60,8 +60,6 @@ const groups = computed(() => {
   if (isClang.value) {
     content.push(
       { label: 'C 编程训练', icon: 'code', tone: 'slate', action: () => go('/ctrain') },
-      { label: '知识库', icon: 'database', tone: 'blue', action: () => go('/kb') },
-      { label: '408 专区', icon: 'layer-group', tone: 'violet', action: () => go('/408') },
     );
   }
   const system = [

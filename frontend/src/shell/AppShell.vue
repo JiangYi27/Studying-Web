@@ -1281,7 +1281,7 @@ onBeforeUnmount(() => {
   overflow-y: auto;
   padding: 20px;
   /* 暴露给页面自己用：sticky 元素只能贴在滚动容器的内边距盒以内，
-     页面想「贴到最顶」必须知道自己头顶被垫了多厚（详见 KbView 的 .kb-bar）。 */
+     页面想「贴到最顶」必须知道自己头顶被垫了多厚。 */
   --shell-pad: 20px;
 }
 .shell-content.shell-content-full { padding: 0; --shell-pad: 0px; }

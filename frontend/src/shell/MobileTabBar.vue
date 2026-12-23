@@ -39,7 +39,7 @@ const GROUP = new Map([
 GROUP.set('extension', 'ext');
 [
   ...COURSE_ROUTE_NAMES,
-  'study', 'mindmap', 'kb', 'ds', 'co', 'cn', 'os', 'hub408',
+  'study', 'mindmap',
 ].forEach((n) => GROUP.set(n, 'course'));
 
 const activeKey = computed(() => GROUP.get(route.name) || '');

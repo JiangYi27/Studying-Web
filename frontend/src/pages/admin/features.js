@@ -12,9 +12,8 @@ export const FEATURE_NAMES = {
   settings: '设置', streak: '连续打卡', ranking: '排行榜', notes: '学习笔记', quiz: '题库',
   daily: '每日一题', community: '社区', mindmap: '思维导图',
   // 2026-11-30 补齐：站点的 features 只存 key，这里缺一条就会在「站点管理」卡片上
-  // 直接显示 ctrain / ds 这种英文 key（与 config/features.js 的 label 对齐）
-  translation: '翻译课程', hub408: '408 总目录', ds: '数据结构', co: '计算机组成原理',
-  cn: '计算机网络', os: '操作系统', kb: '计算机基础知识',
+  // 直接显示 ctrain 这种英文 key（与 config/features.js 的 label 对齐）
+  translation: '翻译课程',
   ctrain: 'C编程训练',
   // 2026-12-02：侧栏「C 语言刷题」分组的静态试卷入口
   'clang-choice': '选择题', 'clang-fill': '填空题',

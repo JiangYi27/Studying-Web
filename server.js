@@ -182,14 +182,14 @@ app.get('/api/csrf-token', (req, res) => {
 
 app.use(csrfProtection);
 
-// 计算机类学习页（/ds、/cn、/co 下的 *.html）与 C 语言试卷（/exam/clang/）：
+// C 语言试卷静态页（/exam/clang/）：
 //   2026-12-02 起由「仅管理员」改为「管理员 或 已授权 clang 站点的用户」——
 //   后台用户管理里给账号勾选了「C语言」站点的学习者也能访问这些独立静态页，
 //   与前端 router.js 的 C 站路径守卫、SPA 内的站点授权保持同一口径。
 //   /exam/clang 是独立静态页（/exam 本身被语法站 ExamView 占用，故用子目录）；
 //   这些目录不经 Vue 构建，必须在服务端拦。
 // ⚠️ 必须放在静态托管之前 —— express.static 会直接返回文件，守卫放在后面永远不执行。
-app.use(['/ds', '/cn', '/co', '/os', '/exam/clang'], (req, res, next) => {
+app.use(['/exam/clang'], (req, res, next) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') return next();
   const { requireAdmin } = require('./middleware/requireAdmin');
   // 管理员直接放行

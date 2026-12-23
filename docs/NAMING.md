@@ -38,7 +38,7 @@
 ## 三、六条禁令
 
 1. **目录名不许大写。** `public/image/AI` → `public/image/ai`。
-2. **不许数字开头。** `408-catalog.js` → `catalog408.js`。数字开头的模块名在 `import` 时必须加引号，IDE 跳转和自动补全都会失效。
+2. **不许数字开头。** `404-page.js` → `page404.js`。数字开头的模块名在 `import` 时必须加引号，IDE 跳转和自动补全都会失效。
 3. **版本号不许进文件名。** `vocab-v2.css` 是定时炸弹 —— v3 来了放哪？合并进 `vocabulary.css`。
 4. **不许留兼容层 / 转发文件。** `routes/adminRouter.js` 13 行只做转发到 `admin/index.js`，该删；`server.js` 直接 `require('./routes/admin')`。
 5. **不许单复数说谎。** `sessionHandlers.js` 里只有一个 `logout` → 叫 `logout.js`（不用 `session.js`，避免和 `express-session` 撞名）。
@@ -79,7 +79,6 @@
 
 | 原名 | 装的是 | 现位置 |
 |---|---|---|
-| `408-catalog.js` | `COLUMNS` 数据表 + 5 个查询函数 | `data/catalog408.js` |
 | `calendarEvents.js` | `EVENTS` 数据表 + 查询函数 | `data/calendarEvents.js` |
 | `courseModules.js` | `COURSE_MODULES` 数据表 + 查询/记忆 | `data/courseModules.js` |
 | `ext-favorite.js` | 数据表 + **DOM 绑定**（325 行） | `lib/extFavorite.js` |

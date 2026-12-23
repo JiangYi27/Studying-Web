@@ -291,8 +291,8 @@ html.focus .shell-header {
  * 顺序与命名由 theme.js 的 HERO_THEMES 决定，两边必须一一对应（白色排第一）。 */
 /* 12 套主题配色：背景与欢迎区同名同序（数据源 theme.js 的 HERO_THEMES）
  * 每套 = 主渐变 + 3 团同色系光斑。改配色先改 theme.js，再同步这里。 */
-/* 2026-11-29 全部重做成「多色相浅雾渐变」：明度 93%+、相邻色相柔和过渡，
-   照 public/shared/ds-common.css 里数据结构页的做法（#dfefff→#fde4ef→#e9e4ff→#dff5ee）。
+/* 2026-11-29 全部重做成「多色相浅雾渐变」：明度 93%+、相邻色相柔和过渡
+   （#dfefff→#fde4ef→#e9e4ff→#dff5ee）。
    首尾必须拉开明度差，否则整条渐变看不出来（用户 2026-11-29 报「两三个颜色渐变根本看不出来」）。 */
 html.bg-sky { background: linear-gradient(135deg,#dcebff 0%,#e4f5f3 36%,#dbeef4 70%,#e6f0fc 100%); }
 html.bg-azure { background: linear-gradient(45deg,#e6fbe9 0%,#ddf4f2 45%,#cfe9fa 100%); }
