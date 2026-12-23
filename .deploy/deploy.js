@@ -32,6 +32,9 @@ if (!host || !user || !password || !remotePath || !pm2Name || !localProj) {
 }
 
 /* ---------- 收集后端源码（与原 deploy.js 一致） ---------- */
+// ⚠️ 'scripts' 是阶段 3 改名前的目录（scripts/ → tools/），现在已不存在，existsSync 会跳过它。
+//    这是**故意保留**的：tools/ 里是本地工具（check-vue-expose.cjs、一次性脚本归档），
+//    server.js / routes / utils 都不 require 它，不该推上生产。别顺手改成 'tools'。
 const BACKEND_SUBDIRS = ['routes', 'middleware', 'models', 'db', 'utils', 'scripts'];
 const BACKEND_FILES = ['server.js', 'package.json'];
 const CONFIG_SOURCE = ['features.js', 'index.js', 'mailer.js', 'sites.js', 'store.js', 'users.js'];
@@ -59,14 +62,36 @@ function collectBackend() {
 // 构建产物目录（vite outDir）：已从 public/dist 移到项目根 dist/，
 // 避免 publicDir 与 outDir 嵌套导致的整份复制与清空风险。
 const distDir = path.join(localProj, 'dist');
-const tgzPath = path.join(localProj, '.deploy', FULL ? 'dist-full.tgz' : 'dist-incr.tgz');
+const tgzName = FULL ? 'dist-full.tgz' : 'dist-incr.tgz';
+const tgzPath = path.join(localProj, '.deploy', tgzName);
 if (!fs.existsSync(distDir)) { console.error('缺少 dist/，请先 npm run build'); process.exit(1); }
 
+/* ⚠️ 线上 express 只从 dist/ 读三处：index.html、admin.html、assets/（见 server.js 里
+   sendFile 与 app.use('/assets') 那几处）。媒体 / 词库 / 题库 / 静态页（tasks.html、
+   mindmap.html、collocations.html）服务的是 **public/**（server.js 的 express.static），
+   不在 dist/ —— 所以远端替换 dist/ 不会误伤它们，dist/ 里那几份是 vite publicDir 的冗余副本。
+
+   增量包清单必须「只带真实存在的」：mind-map.html / badge-hex.html 已下线，
+   写死会让 tar 以 status 2 退出、execSync 抛异常，而旧代码 stdio:'ignore' 会把
+   tar 的报错吞掉，用户只看到一个不明的异常。改用 filter + 相对路径 + 系统 tar。 */
+const REQUIRED_ENTRIES = ['index.html', 'admin.html', 'assets'];   // 缺任一 = 线上白屏 / 后台 404
+const OPTIONAL_ENTRIES = ['vocabulary.html', 'tasks.html', 'mindmap.html', 'collocations.html'];
+const missingReq = REQUIRED_ENTRIES.filter((f) => !fs.existsSync(path.join(distDir, f)));
+if (missingReq.length) { console.error('dist 缺少必需入口:', missingReq.join(', ')); process.exit(1); }
+
+// ⚠️ 必须用 Windows 自带的 bsdtar：PATH 里 PortableGit 的 GNU tar 会把 "D:" 当远端主机名，
+//    报 "Cannot connect to D: resolve failed"。且必须 cwd + 相对路径 ——
+//    localProj 是 "D:/Studying Web"（带空格），绝对路径塞进 execSync 会被 cmd 吃掉引号。
+const WIN_TAR = 'C:\\Windows\\System32\\tar.exe';
+const TAR = fs.existsSync(WIN_TAR) ? `"${WIN_TAR}"` : 'tar';
+
 if (FULL) {
-  execSync(`tar -czf "${tgzPath}" -C "${distDir}" .`, { stdio: 'ignore' });
+  execSync(`${TAR} -czf ../.deploy/${tgzName} .`, { stdio: 'inherit', cwd: distDir });
 } else {
-  // 增量：index.html + 各 MPA 入口（admin/mind-map/badge-hex/vocabulary，避免 rm -rf 后入口丢失）+ assets/
-  execSync(`tar -czf "${tgzPath}" -C "${distDir}" index.html admin.html mind-map.html badge-hex.html vocabulary.html assets`, { stdio: 'ignore' });
+  const present = OPTIONAL_ENTRIES.filter((f) => fs.existsSync(path.join(distDir, f)));
+  const list = REQUIRED_ENTRIES.concat(present).join(' ');
+  console.log(`增量入口: ${list}`);
+  execSync(`${TAR} -czf ../.deploy/${tgzName} ${list}`, { stdio: 'inherit', cwd: distDir });
 }
 console.log(`前端包: ${FULL ? '全量' : '增量'} ${(fs.statSync(tgzPath).size / 1024 / 1024).toFixed(2)} MB`);
 
@@ -99,10 +124,17 @@ conn.on('ready', () => {
       sftp.end();
 
       // ③ 远端解压 + 可选重启
+      // 旧 dist 移开而不是删掉：出问题一条命令就能回滚（rm -rf dist && mv dist.bak dist）。
+      // 与 deploy-frontend.js 保持一致 —— 增量包只带入口 + assets，回滚能力是唯一的兜底。
+      // ⚠️ 数组里绝不能放 // 注释：join(' && ') 之后它会变成一条 shell 命令直接执行，
+      //    set -e 下立刻掐断整条链。注释一律写在数组外面。
+      // 必须先判 dist 是否存在：首次部署（远端还没有 dist）时 mv dist dist.bak 会失败。
       const cmds = [
         'set -e',
         `cd ${remotePath}`,
-        'rm -rf dist && mkdir -p dist',
+        'rm -rf dist.bak',
+        'if [ -d dist ]; then mv dist dist.bak; fi',
+        'mkdir -p dist',
         'tar xzf /tmp/cstudy-dist.tgz -C dist',
         'rm -f /tmp/cstudy-dist.tgz',
         RESTART ? `pm2 restart ${pm2Name} --update-env && pm2 save` : 'echo skip restart',

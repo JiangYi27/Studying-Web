@@ -19,14 +19,22 @@ const cfg = JSON.parse(fs.readFileSync(path.join(__dirname, 'deploy-config.json'
 const { host, user, password, remotePath, pm2Name, localProj } = cfg;
 const RESTART = process.argv.slice(2).includes('--restart');
 
-// 与 deploy.js 的增量清单保持一致（缺任何一个入口都会让线上那份页面 404）
-const ENTRIES = ['index.html', 'admin.html', 'mind-map.html', 'badge-hex.html', 'vocabulary.html'];
+// 入口清单分两档（2026-12-23 修）：
+//   · 必需 —— 线上 express 只从 dist/ 读 index.html / admin.html / assets/，缺任一即白屏或后台 404；
+//   · 可选 —— dist/ 顶层其余 html。**mind-map.html / badge-hex.html 已下线**，写死会让
+//     missing 检查直接 exit 1，脚本永远跑不了。
+// ⚠️ 媒体 / 词库 / 题库 / 静态页（tasks.html、mindmap.html、collocations.html）服务的是
+//    **public/**（server.js 的 express.static），不在 dist/ —— 远端替换 dist/ 不会误伤它们。
+const REQUIRED_ENTRIES = ['index.html', 'admin.html'];
+const OPTIONAL_ENTRIES = ['vocabulary.html', 'tasks.html', 'mindmap.html', 'collocations.html'];
 const distDir = path.join(localProj, 'dist');
 const tgzPath = path.join(__dirname, 'dist-incr.tgz');
 
 if (!fs.existsSync(distDir)) { console.error('缺少 dist/，请先构建'); process.exit(1); }
-const missing = ENTRIES.filter((f) => !fs.existsSync(path.join(distDir, f)));
-if (missing.length) { console.error('dist 缺少入口文件:', missing.join(', ')); process.exit(1); }
+const missing = REQUIRED_ENTRIES.filter((f) => !fs.existsSync(path.join(distDir, f)));
+if (missing.length) { console.error('dist 缺少必需入口:', missing.join(', ')); process.exit(1); }
+if (!fs.existsSync(path.join(distDir, 'assets'))) { console.error('dist 缺少 assets/，请先构建'); process.exit(1); }
+const ENTRIES = REQUIRED_ENTRIES.concat(OPTIONAL_ENTRIES.filter((f) => fs.existsSync(path.join(distDir, f))));
 
 // ⚠️ 必须用 Windows 自带的 bsdtar（C:\Windows\System32\tar.exe）。
 // 如果 PATH 里 PortableGit 的 GNU tar 排在前面（比如在 bash 里 export PATH 之后调本脚本），
@@ -34,8 +42,8 @@ if (missing.length) { console.error('dist 缺少入口文件:', missing.join(', 
 const WIN_TAR = 'C:\\Windows\\System32\\tar.exe';
 const TAR = fs.existsSync(WIN_TAR) ? `"${WIN_TAR}"` : 'tar';
 
-execSync(`${TAR} -czf "${tgzPath}" -C "${distDir}" ${ENTRIES.join(' ')} assets`, { stdio: 'ignore' });
-console.log(`前端增量包: ${(fs.statSync(tgzPath).size / 1024 / 1024).toFixed(2)} MB (${ENTRIES.length} 入口 + assets)`);
+execSync(`${TAR} -czf "${tgzPath}" -C "${distDir}" ${ENTRIES.join(' ')} assets`, { stdio: 'inherit' });
+console.log(`前端增量包: ${(fs.statSync(tgzPath).size / 1024 / 1024).toFixed(2)} MB (${ENTRIES.join(' + ')} + assets)`);
 
 const conn = new Client();
 conn.on('error', (e) => { console.error('SSH 失败:', e.message); process.exit(1); })
@@ -49,11 +57,13 @@ conn.on('ready', () => {
       if (e) { console.error('上传失败', e.message); process.exit(1); }
       sftp.end();
 
+      // ⚠️ 数组里绝不能放 // 注释：join(' && ') 之后它会变成一条 shell 命令直接执行
+      //    （// 在 shell 里是路径不是注释），set -e 下立刻掐断整条链 —— 本脚本曾因此跑不通。
+      // 旧 dist 移开而不是删掉：出问题一条命令就能回滚（rm -rf dist && mv dist.bak dist）。
       const cmds = [
         'set -e',
         `cd ${remotePath}`,
         'echo "--- 替换前 dist ---" && ls dist',
-        // 旧 dist 移开而不是删掉：出问题一条命令就能回滚（rm -rf dist && mv dist.bak dist）
         'rm -rf dist.bak && mv dist dist.bak && mkdir -p dist',
         'tar xzf /tmp/cstudy-dist.tgz -C dist',
         'rm -f /tmp/cstudy-dist.tgz',
