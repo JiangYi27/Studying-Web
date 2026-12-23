@@ -1,4 +1,17 @@
 /**
+ * ⛔ 已归档（2026-12-23）：这个脚本**跑不了，也别修**。
+ *
+ * 三条硬伤：
+ *   1. 源目录 public/dist 根本不存在 —— vite 的 outDir 是根 dist/（见 vite.config.js）。
+ *   2. tar 清单写死 mind-map.html / badge-hex.html（已下线）→ tar 直接失败。
+ *   3. 散件里 public/exam/sentence-exam.js、trans-fill-data.js、reading-qa-data.js 三个文件都不存在。
+ *
+ * 而且它远端执行的是  ——
+ * public/ 是线上静态根，真跑起来会删掉线上首页和资源。
+ *
+ * 替代品：.deploy/push-front-dist.js（推根 dist/，有 dist.bak 回滚、必需入口硬校验、默认不重启）。
+ *
+ * ————— 以下为原文，仅作历史参考 —————
  * 增量前端部署：仅推送 index.html + assets（改动的部分），不触碰线上的媒体/词汇/后端。
  * 适用于：网络对大 tar 传输不稳时，用小体积增量包绕开连接重置。
  * 用法：
