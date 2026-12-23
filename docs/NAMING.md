@@ -110,11 +110,11 @@
 
 1. `config/sites.js` 的站点配置数据：`contentRoot: "knowledge/grammar"`、`"knowledge/clang"`
 2. `models/contentModel.js` 的运行时读盘路径（`path.join(__dirname, '../knowledge', key)`）
-3. **5 个部署脚本硬编码的服务器路径** —— `push-knowledge.js` / `push-chapters.js` /
-   `push-files.js` / `push-manual.js` / `push-chapters-clang.js` 走 SFTP 推到
+3. **4 个部署脚本硬编码的服务器路径** —— `push-knowledge.js` / `push-chapters.js` /
+   `push-files.js` / `push-manual.js` 走 SFTP 推到
    `<remotePath>/knowledge/...`，`probe-prod-sites.js` 里还有 `ls -1 knowledge/`
 
-改名的代价是：本地改完还得同步改**线上服务器目录名**，5 个脚本的远端路径全要跟着改。
+改名的代价是：本地改完还得同步改**线上服务器目录名**，4 个脚本的远端路径全要跟着改。
 中间任何一次推送都会推错位置或让 `contentModel` 读到空目录 —— **内容全站消失**。
 收益只是"名字更宽"（将来词库 JSON 可能进来），代价是线上事故风险。**不成比例，不改。**
 

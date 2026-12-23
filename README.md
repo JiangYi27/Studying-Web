@@ -141,12 +141,14 @@ npm run dev
 | `npm run dev` | 后端 + Vite 并行启动 |
 | `npm run server` / `npm run server:nodemon` | 只启动后端 |
 | `npm run check:vue` | 校验所有 options-setup 组件的「模板引用 × `setup()` return」是否对齐 |
-| `npm run build` | 先跑 `check:vue`（prebuild 钩子），通过才 Vite 构建到 `dist/` |
+| `npm run check:html` | 校验 `public/` 下所有静态课件页：标签闭合、本地资源存在性、id 唯一性 |
+| `npm run check` | 上面两项一起跑 |
+| `npm run build` | 先跑 `check:vue` + `check:html`（prebuild 钩子），通过才 Vite 构建到 `dist/` |
 | `npm run deploy` | 构建 + 增量部署 |
 | `npm run deploy:restart` | 构建 + 部署 + 重启 PM2 |
 | `npm run deploy:full` | 构建 + 全量部署 + 重启 |
 
-## 三个要注意的坑
+## 四个要注意的坑
 
 1. **`dist/` 不是 `public/` 的替代品，是补充。** 静态文件走 `public/`（`server.js` 的 `express.static`），
    打包产物走 `dist/assets/`（由 `server.js` 显式映射 `/assets`）。
@@ -160,7 +162,13 @@ npm run dev
    所以 `npm run build` 前挂了 `prebuild` 钩子跑 `tools/check-vue-expose.cjs` —— 漏暴露会直接拦住构建，
    也就拦住了部署。改这类组件后手动跑一次 `npm run check:vue` 更快；急用想跳过就直接 `npx vite build`。
 
-3. **仓库是公开的，敏感内容靠 `.gitignore` 挡。** 词表（`config/content-guard/*.txt`）、邀请码（`config/invite.json`）、`.env` 都不提交，走 `.deploy/push-files.js` 推送。改 `.gitignore` 前想清楚这一点。
+3. **`public/` 下的课件页完全不进构建，没有任何机器校验。** Vite 不解析它们（`copyPublicDir: false` 后连复制都不做），
+   改错一个标签、引用一个不存在的图片，**只有线上打开那一页才炸**。
+   2026-12-23 加了 `tools/check-static-html.cjs` 并挂进 `prebuild`：查标签闭合、本地 `src`/`href` 存在性、id 唯一性。
+   它上线当天就抓到两个真问题 —— `badge-system.html` 里 5 处图片路径多了一层 `badges/`（整页图片全坏），
+   以及 `tasks.html` 里一对完全重复的 `<symbol>`。
+
+4. **仓库是公开的，敏感内容靠 `.gitignore` 挡。** 词表（`config/content-guard/*.txt`）、邀请码（`config/invite.json`）、`.env` 都不提交，走 `.deploy/push-files.js` 推送。改 `.gitignore` 前想清楚这一点。
 
 ## 文档
 

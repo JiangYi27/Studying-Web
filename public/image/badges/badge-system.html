@@ -411,9 +411,9 @@ footer b{color:var(--gold);font-weight:600;}
       <span class="sec-note">同一张图，三档实际观感</span>
     </div>
     <div class="sizebox">
-      <div class="sz sz-160"><div class="b"><img src="badges/lv10.png" alt=""><span class="two num-10"><i>10</i></span></div><p><b>160px</b><br>个人主页 / 详情页主徽章</p></div>
-      <div class="sz sz-96"><div class="b"><img src="badges/lv07.png" alt=""><span class="num-7"><i>7</i></span></div><p><b>96px</b><br>列表卡片 / 成就墙</p></div>
-      <div class="sz sz-48"><div class="b"><img src="badges/lv03.png" alt=""><span class="num-3"><i>3</i></span></div><p><b>48px</b><br>用户名旁 / 评论区角标</p></div>
+      <div class="sz sz-160"><div class="b"><img src="/image/badges/lv10.png" alt=""><span class="two num-10"><i>10</i></span></div><p><b>160px</b><br>个人主页 / 详情页主徽章</p></div>
+      <div class="sz sz-96"><div class="b"><img src="/image/badges/lv07.png" alt=""><span class="num-7"><i>7</i></span></div><p><b>96px</b><br>列表卡片 / 成就墙</p></div>
+      <div class="sz sz-48"><div class="b"><img src="/image/badges/lv03.png" alt=""><span class="num-3"><i>3</i></span></div><p><b>48px</b><br>用户名旁 / 评论区角标</p></div>
     </div>
   </section>
 
@@ -631,7 +631,7 @@ const COLOR = [
 document.getElementById("grid").innerHTML = DATA.map((d,i)=>`
   <div class="card" style="transition-delay:${i*45}ms">
     <div class="bwrap">
-      <img src="badges/${d.file}" alt="Lv${d.lv} ${d.name}">
+      <img src="/image/badges/${d.file}" alt="Lv${d.lv} ${d.name}">
       <span class="lvnum num-${d.lv}${d.lv > 9 ? ' two' : ''}"><i>${d.lv}</i></span>
     </div>
     <div class="cname">Lv.${d.lv} ${d.name}</div>
@@ -648,7 +648,7 @@ document.getElementById("tbody").innerHTML = DATA.map(d=>`
 document.getElementById("numstrip").innerHTML = DATA.map(d=>`
   <div class="numcell">
     <div class="mini">
-      <img src="badges/${d.file}" alt="">
+      <img src="/image/badges/${d.file}" alt="">
       <b class="num-${d.lv}${d.lv > 9 ? ' two' : ''}"><i>${d.lv}</i></b>
     </div>
     <div class="nlv">Lv.${d.lv}</div>

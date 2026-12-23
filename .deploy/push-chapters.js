@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 课程章节树推送（2026-10-07 新增）
+ * 课程章节树推送（2026-10-07 新增；2026-12-23 合并 grammar / clang 两份副本）
  *
  * 为什么不用 push-files.js：它**只覆盖、不删**。章节目录一旦改名/换文件，
  * 远端会残留旧节 → 侧栏里多出一堆已经不存在的章节，而且不报错。
@@ -8,8 +8,8 @@
  *
  * 顺序（顺序不能换）：
  *   ① 本地体检：每个目录必须有 _meta.md，且至少 1 个 .md
- *   ② 远端备份：cp -r 到 .deploy-backup/chapters_<日期>/knowledge/grammar/<dir>
- *   ③ 远端归档：把远端同名目录 mv 到 knowledge/_旧版_课程重排_<日期>/
+ *   ② 远端备份：cp -r 到 .deploy-backup/chapters_<日期>/<课程目录>/
+ *   ③ 远端归档：把远端同名目录 mv 到 knowledge/_旧版_<课程>_<日期>/
  *      （**不是 rm**，随时能搬回来）
  *   ④ 上传新目录树（逐文件，先 mkdir -p 建父目录）
  *   ⑤ 重启 pm2（contentModel 有 buildStructure 缓存，不重启看不到新结构）
@@ -19,8 +19,15 @@
  *
  * 用法：
  *   node .deploy/push-chapters.js --dry
- *   node .deploy/push-chapters.js 翻译起步 翻译补全 翻译写对 翻译写好 翻译实战
- *   （不传目录名 = 默认推这 5 个翻译章）
+ *   node .deploy/push-chapters.js --course=grammar
+ *   node .deploy/push-chapters.js --course=clang 01-起步 02-数据与运算
+ *   （不传目录名 = 推该课程的默认章节；--course 省略时默认 grammar）
+ *
+ * ── 2026-12-23 合并说明 ──
+ * 原来有两份 234 行的近似副本 push-chapters.js / push-chapters-clang.js，
+ * diff 只有 5 处（课程目录、默认章节、归档目录名、site key、是否统计选择题）。
+ * 现在合成一份，用 --course 切换，省掉 234 行重复。
+ * 两份副本的差异全部收进下面的 COURSES 表，别处不再有 if (course === ...)。
  */
 const { Client } = require('ssh2');
 const fs = require('node:fs');
@@ -31,8 +38,37 @@ const cfg = require('./deploy-config.json');
 const ROOT = cfg.localProj || path.join(__dirname, '..');
 const argv = process.argv.slice(2);
 const DRY = argv.includes('--dry');
-const CH_DIR = 'knowledge/grammar';
-const DEFAULT_CH = ['翻译起步', '翻译补全', '翻译写对', '翻译写好', '翻译实战'];
+
+/* ---------- 课程表：两份旧副本的全部差异都在这里 ---------- */
+const COURSES = {
+  grammar: {
+    dir: 'knowledge/grammar',
+    defaultCh: ['翻译起步', '翻译补全', '翻译写对', '翻译写好', '翻译实战'],
+    archPrefix: 'knowledge/_旧版_课程重排_',
+    siteKey: 'grammar',
+    quizModule: '翻译',   // 逐章统计 md-quiz 题数
+    quizLabel: '翻译模块',
+  },
+  clang: {
+    dir: 'knowledge/clang',
+    defaultCh: ['01-起步', '02-数据与运算', '03-流程控制', '04-数组', '05-函数', '06-指针', '07-自定义类型', '08-文件', '09-底层基础', '10-排错与速查', '11-术语'],
+    archPrefix: 'knowledge/_旧版_C语言_',
+    siteKey: 'clang',
+    quizModule: null,     // 旧 clang 副本这里是 `if (false)`：不统计题数
+    quizLabel: null,
+  },
+};
+
+const courseArg = argv.find((a) => a.startsWith('--course='));
+const COURSE_KEY = courseArg ? courseArg.slice('--course='.length) : 'grammar';
+const COURSE = COURSES[COURSE_KEY];
+if (!COURSE) {
+  console.error('❌ 未知课程：' + COURSE_KEY + '（可选：' + Object.keys(COURSES).join(' / ') + '）');
+  process.exit(2);
+}
+
+const CH_DIR = COURSE.dir;
+const DEFAULT_CH = COURSE.defaultCh;
 const CHAPTERS = argv.filter((a) => !a.startsWith('--'));
 const LIST = CHAPTERS.length ? CHAPTERS : DEFAULT_CH;
 // ⚠️ 必须带时分秒：只按日期命名的话，同一天跑第二遍时 `mv A 已存在的A/` 会把目录**套进自己**
@@ -51,6 +87,7 @@ for (const ch of LIST) {
   if (mds.length < 2) { console.error('❌ 节数太少（只有 ' + mds.length + ' 个 md）：' + ch); process.exit(2); }
   mds.forEach((f) => FILES.push(CH_DIR + '/' + ch + '/' + f));
 }
+console.log('课程：' + COURSE_KEY + '（' + CH_DIR + '）');
 console.log('待推 ' + LIST.length + ' 个章节目录 / ' + FILES.length + ' 个文件：');
 LIST.forEach((ch) => {
   const n = FILES.filter((f) => f.startsWith(CH_DIR + '/' + ch + '/')).length;
@@ -121,7 +158,7 @@ conn.on('ready', () => {
 
       /* ③ 归档远端旧目录 */
       console.log('\n③ 归档远端旧目录（mv，不删）…');
-      const ARCH = `knowledge/_旧版_课程重排_${STAMP}`;
+      const ARCH = `${COURSE.archPrefix}${STAMP}`;
       await execShell(`cd ${cfg.remotePath} && mkdir -p "${ARCH}" && echo "   归档目录：${ARCH}"`);
 
       // ③a 本次要推的章（同名 = 旧版，直接归档）
@@ -146,6 +183,9 @@ conn.on('ready', () => {
         const scan = `const fs=require('fs'),path=require('path');const G=${JSON.stringify(CH_DIR)};`
           + `const KEEP=${JSON.stringify(LIST)};const MOD=${JSON.stringify(MOD)};const out=[];`
           + `for(const d of fs.readdirSync(G)){if(KEEP.includes(d))continue;const m=path.join(G,d,'_meta.md');`
+          // ⚠️ 这里是模板字面量：正则的 \s 必须写成 \\s，否则 \s 会被当成普通转义
+          //    退化成字面量 s（变成 /^module:s*(.+)$/m），"归档改名旧章"的安全网直接失效，
+          //    线上会残留已改名的旧章节且不报错。2026-12-23 对拍时抓到的。
           + `if(!fs.existsSync(m))continue;const mm=/^module:\\s*(.+)$/m.exec(fs.readFileSync(m,'utf8'));`
           + `if(mm&&mm[1].trim()===MOD)out.push(d);}console.log(out.join('\\n'));`;
         const raw = await execCapture(`cd ${cfg.remotePath} && node -e ${JSON.stringify(scan)}`);
@@ -183,7 +223,7 @@ conn.on('ready', () => {
       const verify = `
 (async () => {
   const cm = require('${cfg.remotePath}/models/contentModel.js');
-  const site = require('${cfg.remotePath}/config/sites.js').sites.find((s) => s.key === 'grammar');
+  const site = require('${cfg.remotePath}/config/sites.js').sites.find((s) => s.key === ${JSON.stringify(COURSE.siteKey)});
   const all = await cm.buildStructure(site);
   const mods = [...new Set(all.map((c) => c.module))];
   console.log('   模块：' + mods.join(' / '));
@@ -193,7 +233,7 @@ conn.on('ready', () => {
     const n = list.reduce((a, c) => a + c.sections.length, 0);
     totSec += n;
     console.log('   [' + m + '] ' + list.length + ' 章 / ' + n + ' 节');
-    if (m === '翻译') {
+    if (m === ${JSON.stringify(COURSE.quizModule)}) {
       for (const c of list) {
         let q = 0;
         for (const s of c.sections) {
@@ -206,7 +246,7 @@ conn.on('ready', () => {
     }
   }
   console.log('   全库：' + all.length + ' 章 / ' + totSec + ' 节');
-  console.log('   翻译模块合计：' + totQ + ' 道可点选择题');
+${COURSE.quizModule ? `  console.log('   ${COURSE.quizLabel}合计：' + totQ + ' 道可点选择题');` : ''}
   // 断言：推送的模块章数必须与名单一致 —— 少了说明有章没传上去，
   // 多了说明**远端还有没归档掉的旧章**（2026-10-07 踩过），两种情况都必须炸。
   const target = all.filter((c) => c.module === ${JSON.stringify(MOD || '')});
