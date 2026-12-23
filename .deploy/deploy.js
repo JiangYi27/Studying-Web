@@ -66,16 +66,24 @@ const tgzName = FULL ? 'dist-full.tgz' : 'dist-incr.tgz';
 const tgzPath = path.join(localProj, '.deploy', tgzName);
 if (!fs.existsSync(distDir)) { console.error('缺少 dist/，请先 npm run build'); process.exit(1); }
 
-/* ⚠️ 线上 express 只从 dist/ 读三处：index.html、admin.html、assets/（见 server.js 里
-   sendFile 与 app.use('/assets') 那几处）。媒体 / 词库 / 题库 / 静态页（tasks.html、
+/* ⚠️ 线上 express 只从 dist/ 读三处：index.html、admin.html、assets/
+   （server.js:329 的 app.get(['/admin','/admin.html','/admin/*']) 与
+   app.use('/assets', express.static(dist/assets))，外加 app.get('*') 兜底里的
+   sendFile(dist/index.html)）。媒体 / 词库 / 题库 / 静态页（tasks.html、
    mindmap.html、collocations.html）服务的是 **public/**（server.js 的 express.static），
-   不在 dist/ —— 所以远端替换 dist/ 不会误伤它们，dist/ 里那几份是 vite publicDir 的冗余副本。
+   不在 dist/ —— 所以远端替换 dist/ 不会误伤它们。
 
-   增量包清单必须「只带真实存在的」：mind-map.html / badge-hex.html 已下线，
-   写死会让 tar 以 status 2 退出、execSync 抛异常，而旧代码 stdio:'ignore' 会把
-   tar 的报错吞掉，用户只看到一个不明的异常。改用 filter + 相对路径 + 系统 tar。 */
+   2026-12-23：vite 已设 build.copyPublicDir=false，dist 里不再有 public 的副本，
+   所以 tasks/mindmap/collocations 这几个 html 现在只存在于 public/。
+
+   ⚠️ vocabulary.html 留在「可选」档：它是 rollup 的构建入口、确实会产出到 dist，
+   但 **server.js 从来没有读过它** —— 根级 .html 会被 app.get('*') 里的
+   `res.redirect(req.path.replace(/\.html$/, ''))` 重定向到 /vocabulary，
+   再由 SPA 路由（router.js 的 path: 'vocabulary'）在 AppShell 内渲染。
+   也就是说 dist/vocabulary.html 是一份**线上不可达**的产物。
+   它不影响任何功能，所以不设成必需（设成必需只会让缺它时部署无故失败）。 */
 const REQUIRED_ENTRIES = ['index.html', 'admin.html', 'assets'];   // 缺任一 = 线上白屏 / 后台 404
-const OPTIONAL_ENTRIES = ['vocabulary.html', 'tasks.html', 'mindmap.html', 'collocations.html'];
+const OPTIONAL_ENTRIES = ['vocabulary.html'];
 const missingReq = REQUIRED_ENTRIES.filter((f) => !fs.existsSync(path.join(distDir, f)));
 if (missingReq.length) { console.error('dist 缺少必需入口:', missingReq.join(', ')); process.exit(1); }
 

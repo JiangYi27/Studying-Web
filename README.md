@@ -148,7 +148,12 @@ npm run dev
 
 ## 三个要注意的坑
 
-1. **`dist/` 不是 `public/` 的替代品，是补充。** Vite 的 `outDir` 故意放在 `publicDir` 之外，否则 `public/` 会被整份复制进 `dist/`，而且 `emptyOutDir` 清空时会把这些复制品一起删掉，构建一旦中断站点就白屏。静态文件走 `public/`，打包产物走 `dist/assets/`（由 `server.js` 显式映射 `/assets`）。
+1. **`dist/` 不是 `public/` 的替代品，是补充。** 静态文件走 `public/`（`server.js` 的 `express.static`），
+   打包产物走 `dist/assets/`（由 `server.js` 显式映射 `/assets`）。
+   2026-12-23 起 `vite.config.js` 设了 `build.copyPublicDir: false`，**`dist/` 里不再有 `public/` 的副本**
+   （165M → 5.4M，`deploy:full` 上传包同步变小）。⚠️ 别改成 `publicDir: false` —— 那会连 dev server
+   的静态服务一起关掉，本地 `npm run dev` 时 `/audio/`、`/image/` 等全部 404。
+   代价：改了 `public/` 下的文件必须单独 `node .deploy/push-dir.js public/xxx`，光推 `dist/` 线上不会变。
 
 2. **options API 的 `setup()` 没有编译期校验。** 模板用到的每个标识符都必须出现在 `setup()` 末尾的 `return` 里，
    漏一个就是**静默 undefined**（按钮点不动 / 列表渲染成空 / 图标不显示），而构建和 lint 全绿。

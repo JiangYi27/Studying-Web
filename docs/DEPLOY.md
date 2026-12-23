@@ -373,8 +373,16 @@ node .deploy/push-front-dist.js --restart   # 改了 server.js / config 时才�
 ### ⚠️ 改 `public/` 下的文件，光推 `dist/` 不够
 
 `server.js` 的 `express.static(public)` 才是 `/audio/`、`/image/`、`/wordbooks/`、
-`/exam/`、`/ds/` 这些路径的**实际来源**；`dist/` 里那几份只是 vite `publicDir`
-顺手复制的**冗余副本，线上从不读取**。
+`/exam/`、`/ds/` 这些路径的**实际来源**。
+
+**2026-12-23 起 `dist/` 里已经完全没有 `public/` 的副本了** —— `vite.config.js` 设了
+`build.copyPublicDir: false`，`dist` 从 165M 降到 5.4M，`deploy:full` 的上传包从
+165M 降到 1.4M。改之前 `dist` 里那 159M 是 vite 顺手复制的冗余副本，线上从未读取。
+
+> 为什么不用 `publicDir: false`：那会连 **dev server 的静态服务一起关掉**，
+> 本地 `npm run dev` 时 `/audio/`、`/image/`、`/wordbooks/`、`/exam/` 全部 404
+> （`server.proxy` 只代理了 `/api`、`/app`、`/reset-password`）。
+> `build.copyPublicDir: false` 只影响构建产物，dev 照常服务。
 
 所以只跑 `push-front-dist.js` 时：
 - 改了 `frontend/src/**` → 有效（新 JS/CSS 在 `dist/assets/`）
@@ -387,6 +395,10 @@ node .deploy/push-dir.js public/audio          # 确认无误再真推
 
 > `push-dir.js` **只覆盖同名文件，不删远端多出来的东西**。改名场景下旧文件会留在
 > 服务器上变成孤儿（占空间，但不影响访问），需要时自己上服务器删。
+>
+> 另注：远端 `dist/` 里目前还留着上次部署带上去的 public 副本（tasks.html、audio/、
+> image/ 等）。它们**不会被访问**（`express.static(public)` 先命中），只是占空间，
+> 下次跑 `deploy.js --full`（它会 `mv dist dist.bak` 再解压）就会自然清掉。
 
 **具体案例（2026-12-23）**：4 个 BGM 音频从 `After the Storm.mp3` 这类带空格/撇号的
 名字改成了 `after-the-storm.mp3`。`noise.js` 随之改请求新文件名 —— 如果只推了

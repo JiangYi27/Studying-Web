@@ -21,12 +21,17 @@ const RESTART = process.argv.slice(2).includes('--restart');
 
 // 入口清单分两档（2026-12-23 修）：
 //   · 必需 —— 线上 express 只从 dist/ 读 index.html / admin.html / assets/，缺任一即白屏或后台 404；
-//   · 可选 —— dist/ 顶层其余 html。**mind-map.html / badge-hex.html 已下线**，写死会让
-//     missing 检查直接 exit 1，脚本永远跑不了。
+//   · 可选 —— vocabulary.html。它是 rollup 构建入口、确实产出到 dist，但 **server.js 从不读它**
+//     （根级 .html 被 app.get('*') 重定向到 /vocabulary，由 SPA 路由在 AppShell 内渲染），
+//     属于线上不可达的产物，所以不设成必需。**mind-map.html / badge-hex.html 已下线**，
+//     写死会让 missing 检查直接 exit 1，脚本永远跑不了。
 // ⚠️ 媒体 / 词库 / 题库 / 静态页（tasks.html、mindmap.html、collocations.html）服务的是
 //    **public/**（server.js 的 express.static），不在 dist/ —— 远端替换 dist/ 不会误伤它们。
+//    vite 已设 build.copyPublicDir=false，dist 里不再有 public 副本。
+// ⚠️ assets/ 不写进 REQUIRED_ENTRIES：下面 tar 命令行末尾单独拼了 ' assets'，
+//    放进来会重复。存在性由下面单独校验。
 const REQUIRED_ENTRIES = ['index.html', 'admin.html'];
-const OPTIONAL_ENTRIES = ['vocabulary.html', 'tasks.html', 'mindmap.html', 'collocations.html'];
+const OPTIONAL_ENTRIES = ['vocabulary.html'];
 const distDir = path.join(localProj, 'dist');
 const tgzPath = path.join(__dirname, 'dist-incr.tgz');
 

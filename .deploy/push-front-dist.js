@@ -27,11 +27,14 @@ if (!fs.existsSync(distDir)) { console.error('缺少 dist/，请先 npm run buil
 //   · 必需 —— 线上 express 只从 dist/ 读 index.html / admin.html / assets/，缺任一即白屏或后台 404。
 //     旧版这里直接 filter 掉不存在的文件，index.html 缺失时会**静默**打一个不完整的包，
 //     解压上线后 SPA 直接 503 —— 必须硬校验。
-//   · 可选 —— dist/ 顶层其余 html。mind-map.html / badge-hex.html 已下线，写死会让 tar 失败。
+//   · 可选 —— vocabulary.html。它是 rollup 构建入口、确实产出到 dist，但 **server.js 从不读它**
+//     （根级 .html 被 app.get('*') 重定向到 /vocabulary，由 SPA 路由在 AppShell 内渲染），
+//     属于线上不可达的产物，所以不设成必需。
 // ⚠️ 媒体 / 词库 / 题库 / 静态页走 **public/**（server.js 的 express.static），不在 dist/ ——
-//    远端替换 dist/ 不会误伤它们。
+//    远端替换 dist/ 不会误伤它们。vite 已设 build.copyPublicDir=false，dist 里不再有 public 副本。
+//    反过来说：改了 public/ 下的东西必须单独 push-dir.js，光跑本脚本线上不会变。
 const REQUIRED_ENTRIES = ['index.html', 'admin.html', 'assets'];
-const OPTIONAL_ENTRIES = ['vocabulary.html', 'tasks.html', 'mindmap.html', 'collocations.html'];
+const OPTIONAL_ENTRIES = ['vocabulary.html'];
 const missing = REQUIRED_ENTRIES.filter((f) => !fs.existsSync(path.join(distDir, f)));
 if (missing.length) { console.error('dist 缺少必需入口:', missing.join(', ')); process.exit(1); }
 const tarFiles = REQUIRED_ENTRIES.concat(OPTIONAL_ENTRIES.filter((f) => fs.existsSync(path.join(distDir, f)))).join(' ');
