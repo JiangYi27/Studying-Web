@@ -40,14 +40,16 @@
 │   ├── index.html  admin.html  vocabulary.html    三个构建入口
 │   └── src/
 │       ├── pages/         一页一文件夹（HomeView.vue / CourseView.vue …）
-│       │   └── admin/     后台，AdminApp.vue + views/ 下 10 个子页面
+│       │   └── admin/     后台，AdminApp.vue + 10 个子页面（无 views/ 这层）
 │       ├── shell/         外壳：AppShell / 侧边栏 / 底部 tab / 新手引导
 │       ├── components/    跨页复用组件（弹窗、卡片、返回顶部）
 │       ├── stores/        Pinia：siteStore（站点配置）/ userStore（账号）
 │       ├── api/           接口封装（http.js 统一带 CSRF token）
 │       ├── hud/           悬浮挂件：专注时钟 / 音乐 / 等级徽章
 │       ├── network/       网络异常与存档失败提示
-│       ├── data/          静态数据表（徽章定义、成就图）
+│       ├── data/          静态数据表（徽章定义、成就图、课程模块、日历事件、408 目录）
+│       ├── lib/           跨页逻辑（主题 / 路由跳转 / 提醒 / 背景 / Markdown 增强 / 图标 / 偏好）
+│       ├── config/        纯常量开关（wordflashEntry）
 │       └── assets/        字体
 │
 ├── public/            ★ 不经构建、直接对外的静态文件
@@ -57,10 +59,10 @@
 │   ├── exam/              C 语言试卷
 │   └── *.html             备考计划 / 思维导图 / 固定搭配
 │
-├── routes/            路由。顶层 4 个 router，routes/admin/ 下按模块拆 11 个
+├── routes/            路由。顶层 3 个 router（api / auth / mp）+ routes/admin/ 下 11 个模块
 ├── models/            数据访问层（xxxModel.js），7 个模块
 ├── db/                mysql.js 连接池与建表 + database.js（账号/存档/审计）
-├── utils/             无状态工具：响应封装 / 邮箱验证码 / 小程序渲染 / 内容安全
+├── utils/             无状态工具：响应封装 / 邮箱验证码 / 小程序 HTML 转换 / 内容安全
 ├── middleware/        鉴权 / 管理员校验 / 请求日志 / async 错误包装
 ├── config/            配置。范式是「.js 存逻辑与默认值 + .json 存后台可改的数据」
 ├── knowledge/         ★ 课程内容源（Markdown），后台在线编辑的就是这里
@@ -69,9 +71,10 @@
 │   └── extension/  extension-mp/   拓展知识
 ├── views/             EJS 模板（只有 reset-password.ejs）
 ├── data/              运行时数据（用户存档、词表备份），已 gitignore
-├── scripts/           会重复跑的脚本（构建、导入、校验、预览）
+├── tools/             会重复跑的脚本（导入词表 / 生成主题 / 校验 / 截图）
+│   └── archive/           一次性脚本归档（只作历史参考，不跑）
 ├── .deploy/           部署与推送通道
-├── sources/           静态页的旧版工作副本（待归档）
+├── archive/           历史归档（旧版静态页、已下线的题库系统、旧 dist 备份）
 ├── docs/              文档
 └── dist/              构建产物（已 gitignore，可随时删掉重建）
 ```
@@ -87,15 +90,15 @@
 5. **是接口调用？** → `frontend/src/api/`
 6. **是全局状态？** → `frontend/src/stores/`
 7. **是静态数据表？** → `frontend/src/data/`
-8. **是无状态工具函数？** → `frontend/src/lib/`（待建，现状散在 `src/` 根级）
-9. **是纯常量/开关？** → `frontend/src/config/`（待建，现状散在 `src/` 根级）
+8. **是跨页逻辑（主题/跳转/提醒/背景/图标这类）？** → `frontend/src/lib/`
+9. **是纯常量/开关？** → `frontend/src/config/`
 10. **是图片/音频/视频/独立 html？** → `public/`
 11. **是后端路由？** → `routes/`（后台的进 `routes/admin/`）
 12. **是数据库操作？** → `models/`（按表/领域一个文件）
 13. **是请求拦截逻辑？** → `middleware/`
 14. **是配置？** → `config/`（可变数据写 `.json`，逻辑写 `.js`）
-15. **是会重复跑的脚本？** → `scripts/`，动词开头
-16. **是一次性脚本？** → `scripts/archive/`，别留在根目录
+15. **是会重复跑的脚本？** → `tools/`，动词开头
+16. **是一次性脚本？** → `tools/archive/`，别留在根目录
 17. **是部署相关？** → `.deploy/`
 
 命名规则见 [docs/NAMING.md](docs/NAMING.md)。

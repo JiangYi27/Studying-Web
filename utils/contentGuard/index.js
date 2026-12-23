@@ -363,7 +363,7 @@ function mutateCategory(cat, mutator) {
       .map(([, v]) => `${v.raw}\t${v.level}`);
     const head = comments.length ? comments : [
       `# ${cat} · **人工维护**的词表（后台「添加词条」写的就是这里）`,
-      '# 与同名的主词表分开：主词表由 scripts/import-lexicon.cjs 整份生成，重跑会覆盖；',
+      '# 与同名的主词表分开：主词表由 tools/import-lexicon.cjs 整份生成，重跑会覆盖；',
       '# 这个文件导入脚本不碰，所以手工加的词不会丢。',
       '# 格式：词<TAB>级别（log|mask|review|block）。',
     ];
