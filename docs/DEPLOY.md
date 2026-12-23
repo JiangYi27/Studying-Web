@@ -9,17 +9,18 @@
 
 1. [买域名](#1-买域名)
 2. [买服务器](#2-买服务器)
-3. [配置安全组/防火墙](#3-配置防火墙)
+3. [配置防火墙（安全组）](#3-配置防火墙安全组)
 4. [远程连接服务器](#4-远程连接服务器)
 5. [安装 Node.js](#5-安装-nodejs)
 6. [拉取代码到服务器](#6-拉取代码到服务器)
-7. [配置环境变量](#7-配置环境变量)
-8. [安装 PM2 守护进程](#8-安装-pm2-守护进程)
-9. [Nginx 反向代理](#9-nginx-反向代理)
-10. [免费 HTTPS 证书](#10-免费-https-证书)
-11. [域名解析](#11-域名解析)
-12. [ICP 备案（最花时间）](#12-icp-备案最花时间)
-13. [验证与日常维护](#13-验证与日常维护)
+7. [安装 MySQL（必装）](#65-安装-mysql必装不是可选)
+8. [配置环境变量](#7-配置环境变量)
+9. [安装 PM2 守护进程](#8-安装-pm2-守护进程)
+10. [Nginx 反向代理](#9-nginx-反向代理)
+11. [免费 HTTPS 证书](#10-免费-https-证书lets-encrypt)
+12. [域名解析](#11-域名解析)
+13. [ICP 备案（最花时间）](#12-icp-备案最花时间务必提前)
+14. [验证与日常维护](#13-验证与日常维护)
 
 ---
 
@@ -91,23 +92,50 @@ npm -v
 # 1) 安装 git（Ubuntu 通常自带，没有则装）
 sudo apt-get install -y git
 
-# 2) 建目录并克隆
+# 2) 建目录并克隆（目录名必须是 cstudy —— 部署脚本里写死了 /var/www/cstudy）
 sudo mkdir -p /var/www
 cd /var/www
-sudo git clone https://github.com/<你的GitHub用户名>/<仓库名>.git c-study
-cd c-study
+sudo git clone https://github.com/<你的GitHub用户名>/<仓库名>.git cstudy
+cd cstudy
 
 # 3) 目录权限：让 node 进程能写（data/ 目录需要可写）
-sudo chown -R $USER:$USER /var/www/c-study
+sudo chown -R $USER:$USER /var/www/cstudy
 
 # 4) 安装依赖 + 构建
 npm install
-npm run build        # 生成 public/index.prod.html（如果有 build 脚本）
+npm run build        # 产物在根目录 dist/（vite outDir），不是 public/
 ```
 
 > 若 GitHub 克隆慢或失败，可改用国内镜像：
-> `sudo git clone https://github.com.cnpmjs.org/<用户名>/<仓库名>.git c-study`
+> `sudo git clone https://github.com.cnpmjs.org/<用户名>/<仓库名>.git cstudy`
 > （或设置 `git config --global url."https://gitclone.com/github.com/".insteadOf "https://github.com/"`）
+
+## 6.5 安装 MySQL（必装，不是可选）
+
+**本项目强依赖 MySQL**，别跳过：
+
+- 登录会话存在 MySQL 里（`server.js` 用 `express-mysql-session`），没有 MySQL **登录直接不可用**；
+- 学习进度、词库进度等数据走 `db/mysql.js` + `models/*`，启动时会跑建库建表和迁移；
+- 启动流程里 `await db.migrateFromJson()` 在 `app.listen()` **之前**，数据库连不上服务起不来。
+
+```bash
+# 1) 装 MySQL Server
+sudo apt-get update
+sudo apt-get install -y mysql-server
+
+# 2) 启动并设开机自启
+sudo systemctl start mysql
+sudo systemctl enable mysql
+
+# 3) 设 root 密码（把 <强密码> 换成你自己的）
+sudo mysql -e "ALTER USER 'root'@'localhost' IDENTIFIED WITH mysql_native_password BY '<强密码>'; FLUSH PRIVILEGES;"
+
+# 4) 验证能连上
+mysql -u root -p -e "SELECT VERSION();"
+```
+
+库不用手动建 —— `db/mysql.js` 的 `ensureDatabase()` 会 `CREATE DATABASE IF NOT EXISTS`，
+建表也由代码完成（`createDatabaseTable: true` + 迁移脚本）。
 
 ## 7. 配置环境变量
 
@@ -120,11 +148,18 @@ nano .env
 ```
 
 在文件里填好这几项（**务必改**）：
+
 - `SESSION_SECRET`：生成一个随机串，如 `openssl rand -hex 32` 的输出。
   服务器上没有 openssl 的话，随便打一段长乱码也行，但别用默认值。
-- `USER_PASSWORD_ADMIN`：改成强密码（别再用 admin123）。
-- `USER_PASSWORD_TOM`：改成强密码。
+- `USER_PASSWORD_<用户名全大写>`：**每个账号一个变量**，`config/users.js` 里有哪些账号就配哪些。
+  目前只有 `ADMIN` 一个账号，所以是 `USER_PASSWORD_ADMIN`。改成强密码（别再用 admin123）。
+  注意：账号增删改在 `config/users.js`，不是在这里。
 - `PORT=3000`（保持，Nginx 会转发）。
+- `SESSION_SECURE`：上线走 HTTPS 就设 `true`，本地 HTTP 调试设 `false`（否则 cookie 被浏览器拒收，登录态存不上）。
+- `DB_HOST` / `DB_PORT` / `DB_USER` / `DB_PASSWORD` / `DB_NAME`：**MySQL 连接参数**，必须和上一步装的 MySQL 一致。
+  不配会退回默认值（`localhost / 3306 / root / 123456 / cstudy`）——密码默认值是弱密码，别依赖它。
+- `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` / `SMTP_FROM` / `SMTP_SECURE`：
+  邮箱验证码功能要用。不配则注册/找回密码等发信流程不可用。
 
 保存：`Ctrl + O` 回车，再 `Ctrl + X` 退出。
 
@@ -137,7 +172,7 @@ PM2 让 Node 进程崩溃自动重启、开机自启、日志管理。
 sudo npm install -g pm2
 
 # 2) 启动服务
-pm2 start server.js --name c-study
+pm2 start server.js --name cstudy
 
 # 3) 查看状态
 pm2 status
@@ -150,8 +185,8 @@ pm2 startup
 
 常用命令：
 ```bash
-pm2 logs c-study     # 看日志
-pm2 restart c-study  # 重启
+pm2 logs cstudy        # 看日志
+pm2 restart cstudy     # 重启
 pm2 status           # 看状态
 ```
 
@@ -166,19 +201,23 @@ pm2 status           # 看状态
 sudo apt-get install -y nginx
 
 # 2) 写站点配置
-sudo nano /etc/nginx/sites-available/c-study
+sudo nano /etc/nginx/sites-available/cstudy
 ```
 
 粘贴以下内容（把 `你的域名.com` 换成你的域名）：
 
+> 这份配置与仓库里的 `.deploy/nginx-cstudy.conf` 一致（线上在用的那份）。
+> 三处别漏：`client_max_body_size`（否则上传大文件直接 413）、
+> `Upgrade`/`Connection` 头（WebSocket 需要）、`X-Forwarded-Proto`
+> （`server.js` 里 `app.set('trust proxy', 1)` 靠它判断 HTTPS，缺了 secure cookie 会被拒收，登录后 CSRF 就崩）。
+
 ```nginx
 server {
     listen 80;
+    listen [::]:80;
     server_name 你的域名.com www.你的域名.com;
 
-    # 上传/代理超时放宽（视频等大文件）
-    proxy_read_timeout 300s;
-    proxy_send_timeout 300s;
+    client_max_body_size 50m;
 
     location / {
         proxy_pass http://127.0.0.1:3000;
@@ -187,6 +226,10 @@ server {
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_read_timeout 300s;
+        proxy_send_timeout 300s;
     }
 }
 ```
@@ -195,7 +238,7 @@ server {
 
 ```bash
 # 3) 启用站点
-sudo ln -s /etc/nginx/sites-available/c-study /etc/nginx/sites-enabled/
+sudo ln -s /etc/nginx/sites-available/cstudy /etc/nginx/sites-enabled/
 
 # 4) 测试配置语法
 sudo nginx -t
@@ -261,33 +304,69 @@ sudo certbot --nginx -d 你的域名.com -d www.你的域名.com
 **上线后检查清单**：
 - [ ] `https://你的域名.com` 能打开、能登录
 - [ ] 刷新页面登录态保持
-- [ ] 完成一个章节，进度保存成功（服务器上 `cat data/users/admin/c.json` 能看到变化）
-- [ ] 关闭再重开服务器，`pm2 status` 里 c-study 是 online（自启生效）
+- [ ] 完成一个章节，进度保存成功（MySQL 里 `SELECT * FROM user_data LIMIT 1;` 能看到变化）
+- [ ] 关闭再重开服务器，`pm2 status` 里 cstudy 是 online（自启生效）
 
 **日常命令**（都在服务器上）：
 ```bash
 pm2 status                    # 服务状态
-pm2 logs c-study              # 看日志（排查 500 错误等）
-pm2 restart c-study           # 改完代码重启
+pm2 logs cstudy               # 看日志（排查 500 错误等）
+pm2 restart cstudy            # 改完代码重启
 sudo systemctl status nginx   # Nginx 状态
 sudo certbot renew --dry-run  # 测试证书续期是否正常
 ```
 
-**更新代码**：
+**更新代码**（两种方式，二选一）：
+
+**方式 A：本地推（项目实际在用的方式，推荐）**
+
+在本地 Windows 上跑部署脚本，它会打包 → SFTP 上传 → 远端解压替换，不需要在服务器上 git pull：
+
 ```bash
-# 本地改完并 git push 后，在服务器上：
-cd /var/www/c-study
-git pull
-npm install        # 如果有新依赖
-npm run build      # 如果有构建
-pm2 restart c-study
+npm run build                        # 先构建，产物在 dist/
+node .deploy/push-front-dist.js      # 只推前端静态文件，不重启 pm2
+node .deploy/push-front-dist.js --restart   # 改了 server.js / config 时才需要重启
 ```
 
-**备份用户数据**（重要，文件存储所以尤其要勤备份）：
+| 脚本 | 作用 |
+|---|---|
+| `.deploy/push-front-dist.js` | **只推前端**（dist/），日常改页面用这个。默认不重启 |
+| `.deploy/deploy.js` | 前端 + 后端源码一起推（会覆盖线上 routes/models 等） |
+| `.deploy/deploy-frontend.js` | 前端增量包，入口清单与上面一致 |
+
+三个脚本都做了三件保护：必需入口缺失直接 exit 1、远端旧 `dist/` 移成 `dist.bak`（可回滚）、
+默认不重启 pm2。回滚：`ssh` 上去 `cd /var/www/cstudy && rm -rf dist && mv dist.bak dist`。
+
+> ⚠️ 前端静态文件替换**不需要**重启 Node —— `express.static` / `sendFile` 每次读盘。
+> 强制重启只会造成短暂服务中断。
+
+**方式 B：服务器上拉**
+
 ```bash
-tar czf backup-$(date +%F).tgz data/
+# 本地改完并 git push 后，在服务器上：
+cd /var/www/cstudy
+git pull
+npm install        # 如果有新依赖
+npm run build      # 前端有改动才需要
+pm2 restart cstudy
 ```
-把生成的 `.tgz` 下载到本地保存（可用 `scp` 或 WinSCP）。
+
+**备份数据（重要）**：
+
+真实学习数据在 **MySQL**（`user_data` 表，按 用户名 × 站点 存），
+`data/users/<用户>/c.json` 是迁移前的旧格式，现在不再写入 —— 只 `tar` 目录**备份不到数据**。
+
+```bash
+# 1) 备份 MySQL（必须）
+mysqldump -u root -p --single-transaction --routines cstudy | gzip > backup-$(date +%F).sql.gz
+
+# 2) 备份 data/ 里的非数据库内容（词库镜像、内容安全记录、VIP 配置等）
+tar czf backup-data-$(date +%F).tgz data/
+```
+
+把生成的 `.sql.gz` 和 `.tgz` 下载到本地保存（可用 `scp` 或 WinSCP）。
+项目里也有自带的备份：`db.backupDatabase()` 会把四张表的一致快照写成 `data/backups/backup-<时间戳>.json`
+（可在后台管理页触发）。
 
 ---
 
@@ -297,16 +376,24 @@ tar czf backup-$(date +%F).tgz data/
 检查防火墙放行 22 端口；确认用公网 IP；确认 root 密码正确；阿里云轻量默认禁止密码登录的情况很少，若还不行到控制台"重置密码"。
 
 **Q: npm install 报权限错误？**
-确保执行了 `sudo chown -R $USER:$USER /var/www/c-study`。
+确保执行了 `sudo chown -R $USER:$USER /var/www/cstudy`。
 
 **Q: 域名解析了但访问不了？**
 - 备案没通过 → 未备案域名无法用国内 80/443。
 - 防火墙没放行 80/443。
 - Nginx 配置没生效 → `sudo nginx -t` 先测语法，`sudo systemctl reload nginx` 重载。
-- `pm2 status` 看 Node 是否在跑，`pm2 logs c-study` 看有无报错。
+- `pm2 status` 看 Node 是否在跑，`pm2 logs cstudy` 看有无报错。
 
 **Q: 证书申请失败？**
 先确保域名已解析到本服务器（`nslookup 你的域名` 返回你的 IP），再跑 certbot。
 
 **Q: 要不要数据库？**
-个人学习站**不需要**。文件存储足够（详见部署文档的"数据库考量"）。将来多人并发再考虑 SQLite。
+**必须要 MySQL**，见 6.5 节。会话存在 MySQL 里（没有它登录不可用），学习数据也在 MySQL 里，
+启动时还会跑建库建表和迁移 —— 数据库连不上服务起不来。
+
+**Q: 装完 MySQL，服务起不来 / 登录登不上？**
+按顺序查：
+- `pm2 logs cstudy` 看具体报错；
+- `.env` 里的 `DB_PASSWORD` 是否和 MySQL root 密码一致（不配会退回默认 `123456`）；
+- MySQL 是否在跑：`sudo systemctl status mysql`；
+- `SESSION_SECURE` 是不是 `true` 但站点还在用 HTTP —— 浏览器会拒收 secure cookie，登录态存不上。
