@@ -14,7 +14,6 @@
   --bg-primary: #f0f4f8;
   --bg-secondary: #ffffff;
   --bg-tertiary: #f8fafc;
-  --bg-card: rgba(255, 255, 255, 0.88);
 
   /* ---- 文字色 ---- */
   --text: #0b1017;
@@ -40,15 +39,9 @@
   --glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 -1px 0 rgba(120, 130, 200, 0.08);
 
   /* ---- 玻璃效果 · 液态玻璃（高级仪表盘） ---- */
-  --liquid-glass-bg: rgba(255, 255, 255, 0.45);
-  --liquid-glass-border: rgba(255, 255, 255, 0.6);
-  --liquid-glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.08), inset 0 1px 1px rgba(255, 255, 255, 0.5), inset 0 -1px 1px rgba(0, 0, 0, 0.03);
-  --liquid-glass-blur: blur(24px) saturate(200%) brightness(1.05);
-  --liquid-glass-glow: 0 0 40px rgba(var(--accent-rgb), 0.08);
 
   /* ---- 玻璃效果 · 强（下拉/弹窗/Toast） ---- */
   --glass-bg-strong: rgba(255, 255, 255, 0.85);
-  --glass-shadow-strong: 0 8px 32px rgba(0, 0, 0, 0.1);
   --glass-bg-topbar: rgba(255, 255, 255, 0.75);
   --glass-bg-sidebar: rgba(255, 255, 255, 0.7);
   --glass-bg-panel: rgba(255, 255, 255, 0.8);
@@ -60,10 +53,7 @@
    * 一旦跟着降到 30% 底下的字就透上来、文字不可读；
    * 所以这里由 theme.js 单独写入，alpha 有 0.86 的保底。 */
   --glass-overlay-bg: rgba(255, 255, 255, 0.86);
-  --glass-overlay-border: rgba(255, 255, 255, 0.7);
   --glass-overlay-blur: blur(28px) saturate(190%) brightness(1.04);
-  --glass-overlay-shadow: 0 18px 50px rgba(15, 23, 42, 0.16), 0 2px 8px rgba(15, 23, 42, 0.08);
-  --glass-overlay-inset: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 -1px 0 rgba(15, 23, 42, 0.05);
 
   /* ---- 玻璃效果 · 顶栏玻璃按钮（个人中心 / 经验条 / 时钟 / 全屏 / 音乐）----
    * 手法照抄参考文件 Day03 的 .glass：
@@ -74,12 +64,7 @@
    * 「看着真」不靠更白，靠**背后有东西可透**（见 #shellBgBlobs）+ 厚模糊。
    * 这组不参与「界面透明度」滑块 —— 顶栏按钮太小，透明了就找不到了。 */
   --glass-btn-bg: rgba(255, 255, 255, 0.55);
-  --glass-btn-border: rgba(255, 255, 255, 0.7);
   --glass-btn-blur: blur(20px) saturate(1.4);
-  --glass-btn-shadow: 0 4px 14px rgba(120, 130, 200, 0.13);
-  --glass-btn-shadow-hover: 0 8px 22px rgba(120, 130, 200, 0.2);
-  --glass-btn-inset: inset 0 1px 0 rgba(255, 255, 255, 0.85);
-  --glass-btn-hover-bg: rgba(255, 255, 255, 0.72);
 
   /* ---- 玻璃效果 ·「真玻璃」锁定组（Day03 原样搬过来的，不受任何设置影响）----
    * ⚠️ 为什么单独开一组，而不是接着用上面的 --glass-btn-*：
@@ -139,14 +124,12 @@ html.hero-light {
   /* ---- 输入框 ---- */
   --input-bg: rgba(248, 250, 252, 0.8);
   --input-bg-focus: rgba(255, 255, 255, 0.95);
-  --input-border: rgba(226, 232, 240, 0.5);
   --input-shadow-focus: 0 0 0 3px rgba(var(--accent-rgb), 0.1), 0 4px 12px rgba(0, 0, 0, 0.05);
 
   /* ---- 悬停背景 ---- */
   --hover: rgba(var(--accent-rgb), 0.06);
   --hover-bg: rgba(var(--accent-rgb), 0.06);
   --hover-bg-strong: rgba(var(--accent-rgb), 0.1);
-  --hover-bg-accent: rgba(var(--accent-rgb), 0.08);
   --bg-active: rgba(var(--accent-rgb), 0.1);
 
   /* ---- 主题色（靛蓝，对齐原版）----
@@ -158,16 +141,13 @@ html.hero-light {
    * DEFAULT_ACCENT 保持一致。 */
   --accent: #4338ca;
   --accent-light: color-mix(in srgb, var(--accent) 72%, #fff);
-  --accent-hover:  color-mix(in srgb, var(--accent) 86%, #fff);
   --accent-dark:   color-mix(in srgb, var(--accent) 84%, #000);
   --accent-dim: rgba(var(--accent-rgb), 0.1);
   --accent-rgb: 67, 56, 202;   /* = #4338ca */
 
   /* ---- 语义色 ---- */
   --success: #10b981;
-  --success-light: #34d399;
   --warning: #f59e0b;
-  --warning-light: #fbbf24;
   --danger: #ef4444;
   --info: #3b82f6;
 
@@ -177,7 +157,6 @@ html.hero-light {
   --topbar-height: 56px;
 
   /* ---- 圆角体系 ---- */
-  --radius-xs: 4px;
   --radius-sm: 8px;
   --radius: 14px;              /* 兼容旧别名，页面通用圆角 */
   --radius-md: 14px;
@@ -194,7 +173,6 @@ html.hero-light {
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.05);
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.07), 0 1px 2px rgba(0, 0, 0, 0.04);
   --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.09), 0 1px 4px rgba(0, 0, 0, 0.05);
-  --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.06);
 
   /* ---- 字体 ---- */
   --font-sans: 'Inter', 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei UI', 'Microsoft YaHei',
@@ -203,37 +181,8 @@ html.hero-light {
   --font-size: 16px;
 
   /* ---- 仪表盘专用 ---- */
-  --dash-card-width: 220px;
-  --dash-card-height: 110px;
-  --dash-panel-min-height: 280px;
-  --dash-chart-height: 220px;
-  --dash-glow-accent: 0 0 24px rgba(var(--accent-rgb), 0.12);
-  --dash-glow-success: 0 0 24px rgba(16, 185, 129, 0.12);
-  --dash-glow-warning: 0 0 24px rgba(245, 158, 11, 0.12);
-  --dash-glow-info: 0 0 24px rgba(59, 130, 246, 0.12);
-  --dash-glow-purple: 0 0 24px rgba(139, 92, 246, 0.12);
-  --dash-glow-pink: 0 0 24px rgba(236, 72, 153, 0.12);
 
   /* ---- 游戏化变量（奖励 / 关卡样式，始终有效） ---- */
-  --game-gold: #fbbf24;
-  --game-gold-dark: #d97706;
-  --game-gold-dim: #92400e;
-  --game-emerald: #10b981;
-  --game-emerald-glow: #34d399;
-  --game-crimson: #ef4444;
-  --game-crimson-glow: #f87171;
-  --game-violet: #8b5cf6;
-  --game-violet-glow: #a78bfa;
-  --game-slate: #64748b;
-  --game-surface: #111720;
-  --game-surface-raised: #1a2332;
-  --game-glow-gold: 0 0 24px rgba(251, 191, 36, 0.45);
-  --game-glow-emerald: 0 0 20px rgba(16, 185, 129, 0.45);
-  --game-glow-crimson: 0 0 16px rgba(239, 68, 68, 0.35);
-  --game-glow-violet: 0 0 28px rgba(139, 92, 246, 0.5);
-  --game-hud-bg: rgba(12, 16, 24, 0.9);
-  --game-hud-border: rgba(251, 191, 36, 0.2);
-  --game-font: 'Inter', 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei UI', 'Microsoft YaHei', 'Noto Sans SC', system-ui, sans-serif;
 }
 
 /* 移动端默认字号放大：桌面 16px / 移动 18px（用户自定义字号时由 theme.js 显式覆盖） */
@@ -288,18 +237,13 @@ html.particle-dark {
   --glass-border: rgba(148, 163, 184, 0.28);
   --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
   --glass-bg-strong: rgba(10, 15, 28, 0.88);
-  --glass-shadow-strong: 0 8px 32px rgba(0, 0, 0, 0.55);
   --glass-bg-topbar: rgba(10, 15, 28, 0.78);
   --glass-bg-sidebar: rgba(10, 15, 28, 0.78);
   --glass-bg-panel: rgba(10, 15, 28, 0.9);
   --glass-overlay-bg: rgba(10, 15, 28, 0.86);
-  --glass-overlay-border: rgba(148, 163, 184, 0.24);
-  --glass-overlay-shadow: 0 18px 50px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.35);
-  --glass-overlay-inset: inset 0 1px 0 rgba(255, 255, 255, 0.10);
 
   --input-bg: rgba(10, 15, 28, 0.78);
   --input-bg-focus: rgba(20, 28, 46, 0.92);
-  --input-border: rgba(148, 163, 184, 0.32);
   --hover: rgba(255, 255, 255, 0.08);
   --hover-bg: rgba(255, 255, 255, 0.08);
   --hover-bg-strong: rgba(255, 255, 255, 0.13);
@@ -307,7 +251,6 @@ html.particle-dark {
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.4);
   --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.45);
-  --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.55);
 
   /* 锁定玻璃组也翻暗：否则白字压在白玻璃上仍然不可读 */
   --fz-bg: rgba(12, 18, 32, 0.62);

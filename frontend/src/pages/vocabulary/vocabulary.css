@@ -12,7 +12,6 @@
   --brand-primary-foreground: #ffffff;
   --brand-bg: var(--bg, #f0f4f8);
   --brand-card: #ffffff;
-  --brand-card-foreground: #1a1d29;
   --brand-border: #e4e7ee;
   --brand-ink: #1a1d29;
   --brand-ink-2: #5a6178;
@@ -46,7 +45,6 @@
   --vgap: clamp(8px, 1.6vh, 14px);         /* 主区各块之间的间隙 */
   --side-pad-y: clamp(10px, 1.7vh, 16px);  /* 侧栏上下内边距 */
   --card-pad: clamp(16px, 2.8vh, 30px);    /* 翻转卡内边距 */
-  --card-foot-safe: clamp(44px, 7vh, 70px);/* 正面给 card-foot 留的安全带 */
   --stat-pad: clamp(8px, 1.4vh, 14px);     /* 统计卡内边距（默认档） */
   --stat-pad-b: clamp(7px, 1.2vh, 11px);   /* 统计卡内边距（B 布局档） */
 
@@ -1430,7 +1428,6 @@
      派生色仍在这里重算一遍 —— 声明在 .vocab-app 上时，里面的 var(--accent)
      按本元素的取值解析；不重算就会停在 base.css 用默认靛蓝算出来的那套旧值上。 */
   --accent-light: color-mix(in srgb, var(--accent) 72%, #fff);
-  --accent-hover: color-mix(in srgb, var(--accent) 86%, #fff);
   --accent-dark: color-mix(in srgb, var(--accent) 84%, #000);
   --accent-dim: rgba(var(--accent-rgb), 0.1);
 }

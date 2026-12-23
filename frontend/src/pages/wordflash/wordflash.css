@@ -107,6 +107,7 @@
   /* 卡片底色取词族主色 —— 十张卡各有身份，又不会抢走站内主色。
      ⛔ 底不能用 --bg-card 也不能写 #fff：--bg-card 在 html.particle-dark 下
         没被覆写（仍是白色 88%），暗色粒子里会跳出一排白卡。
+        （注：--bg-card 已于 2026-12-23 作为死变量清理，全项目无人使用。）
         改用 --glass-bg（暗色主题下是深玻璃），混色用 transparent 而不是白色。 */
   background:
     radial-gradient(120% 120% at 0% 0%, color-mix(in srgb, var(--tint-a) 15%, transparent) 0%, transparent 62%),

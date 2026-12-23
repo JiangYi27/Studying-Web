@@ -4,7 +4,6 @@
 /* ---- 字体变量 ---- */
 :root {
   --rnk-display: 'Sora', 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
-  --rnk-mono: 'JetBrains Mono', 'Sora', 'Consolas', monospace;
 }
 
 /* ---- 视图容器 ---- */
