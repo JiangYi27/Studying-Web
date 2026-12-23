@@ -206,14 +206,27 @@ sudo nano /etc/nginx/sites-available/cstudy
 
 粘贴以下内容（把 `你的域名.com` 换成你的域名）：
 
-> 这份配置与仓库里的 `.deploy/nginx-cstudy.conf` 一致（线上在用的那份）。
+> ⚠️ **下面是「从零装机」的最小可用版，不是线上那份。**
+> 线上实际跑的是 `/etc/nginx/conf.d/cstudy.conf`（2026-12-02 加固版 + 2026-12-23 补 gzip），
+> 仓库里的 `.deploy/nginx-cstudy.conf` 是它的**逐字节副本**，两者正文完全一致。
+> 线上比下面这段多出：限速（`limit_req` 20r/s、API 8r/s、`limit_conn` 30）、
+> 扫描器 UA 拦截、注入特征拦截、隐藏文件拒绝、`server_tokens off`、
+> Certbot HTTPS，以及 **80 端口直接返回 404**（全站强制 HTTPS）。
+>
+> 也就是说：`sites-available/` + `sites-enabled/` 这套路径**在这台机器上是空的**，
+> 别去那儿找配置。
+>
 > 三处别漏：`client_max_body_size`（否则上传大文件直接 413）、
 > `Upgrade`/`Connection` 头（WebSocket 需要）、`X-Forwarded-Proto`
 > （`server.js` 里 `app.set('trust proxy', 1)` 靠它判断 HTTPS，缺了 secure cookie 会被拒收，登录后 CSRF 就崩）。
 >
-> **gzip 段是 2026-12-23 补的**：此前站点完全没开压缩，5.4M 的 JS/CSS、词库 JSON、
-> 课件 HTML 全部裸传输。`server.js` 里那段 `compression` 中间件至今仍是注释状态，
-> 压缩统一交给 Nginx 做（别再两边都开，重复压缩白烧 CPU）。
+> **gzip 段是 2026-12-23 补的**：此前站点等于零压缩 —— `gzip on` 其实早就在
+> `/etc/nginx/nginx.conf` 里（Ubuntu 默认），但 `gzip_types` 被注释掉，且 nginx 默认
+> `gzip_proxied off`，而全站都是 `proxy_pass` 到 Node，所以**一点都没压**。
+> 真正起作用的是补上的 `gzip_proxied any` + `gzip_types`。
+> 实测 JS 6020 → 2682 字节（压 60%）。
+> `server.js` 里那段 `compression` 中间件至今仍是注释状态，压缩统一交给 Nginx
+> （别再两边都开，重复压缩白烧 CPU）。
 
 ```nginx
 server {
@@ -272,12 +285,22 @@ sudo systemctl reload nginx
 **验证 gzip 生效**（在服务器上跑）：
 
 ```bash
-curl -sI -H 'Accept-Encoding: gzip' http://127.0.0.1/assets/<任意js文件名> | grep -i content-encoding
+# ⚠️ 线上 80 端口返回 404（全站强制 HTTPS），必须走 https 并加 -k 跳过自签校验
+JS=$(ls /var/www/cstudy/dist/assets/*.js | head -1 | sed 's|^/var/www/cstudy/dist||')
+curl -skI -H 'Accept-Encoding: gzip' "https://127.0.0.1$JS" | grep -i content-encoding
 # 期望看到：content-encoding: gzip
+
+# 对比压缩前后体积
+A=$(curl -sk -H 'Accept-Encoding: identity' -o /dev/null -w '%{size_download}' "https://127.0.0.1$JS")
+B=$(curl -sk -H 'Accept-Encoding: gzip'     -o /dev/null -w '%{size_download}' "https://127.0.0.1$JS")
+echo "原始 $A 字节 → gzip $B 字节"
 ```
 
 如果看到的是 `content-encoding: identity` 或没有这一行，说明 `gzip_types` 没匹配上，
 检查该文件扩展名是否在列表里。
+
+> 用 `http://127.0.0.1/...` 测会得到 404，容易误判成"gzip 没生效"——其实根本没到
+> gzip 那一步。这条命令在 2026-12-23 之前写的正是 http 版本，是错的。
 
 ## 10. 免费 HTTPS 证书（Let's Encrypt）
 
@@ -395,15 +418,23 @@ node .deploy/push-dir.js public/audio          # 确认无误再真推
 
 > `push-dir.js` **只覆盖同名文件，不删远端多出来的东西**。改名场景下旧文件会留在
 > 服务器上变成孤儿（占空间，但不影响访问），需要时自己上服务器删。
->
-> 另注：远端 `dist/` 里目前还留着上次部署带上去的 public 副本（tasks.html、audio/、
-> image/ 等）。它们**不会被访问**（`express.static(public)` 先命中），只是占空间，
-> 下次跑 `deploy.js --full`（它会 `mv dist dist.bak` 再解压）就会自然清掉。
 
-**具体案例（2026-12-23）**：4 个 BGM 音频从 `After the Storm.mp3` 这类带空格/撇号的
+**具体案例（2026-12-23，已完成）**：4 个 BGM 音频从 `After the Storm.mp3` 这类带空格/撇号的
 名字改成了 `after-the-storm.mp3`。`noise.js` 随之改请求新文件名 —— 如果只推了
 `dist/`（新 JS）而没推 `public/audio`（新文件），线上会 404，面板显示
 「音频加载失败，请检查文件」。**改名必须两边一起推。**
+
+实际处置顺序（顺序不能反）：
+1. `push-dir.js public/audio` → 新旧文件并存，站点正常
+2. `push-front-dist.js` → 线上 JS 切到新名（会自动把旧 `dist` 移成 `dist.bak` 可回滚）
+3. 确认线上 JS 已不含旧名后，才把 4 个旧名 mp3 备份到
+   `/var/www/cstudy/.deploy-backup/audio-old-20261223/`（33M）并从 `public/audio/` 移除
+
+> 第 2 步之前删旧文件 = 背景音乐立刻 404。判断依据是 `grep -l '旧名.mp3' dist/assets/*.js`。
+>
+> 顺带一提：删掉旧名后请求它们会返回 **302 → 首页 HTML**，不是 404。
+> 这是 `server.js` 兜底路由的行为（`app.get('*')` 把未命中路径重定向进 SPA），
+> 排查时别被这个 302 误导。
 
 **方式 B：服务器上拉**
 
