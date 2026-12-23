@@ -805,7 +805,33 @@ export default {
   name: 'VocabularyView',
   components: { VocabularyPlay },
   setup() {
+    /* ══ 00 · setup() 分区导航 ════════════════════════════════
+       这个 setup 有 1700+ 行。改之前先在这里定位，别从头读到尾。
+
+       ⚠️ options API 的 setup() 没有编译期校验：模板用到的每一个标识符
+          都必须出现在文件末尾的 return 里，漏一个就是静默 undefined
+          （按钮点不动 / 列表渲染成空 / 图标不显示，而构建和 lint 全绿）。
+          改完请跑：node tools/check-vue-expose.cjs
+
+       01 手机端独立分支        12 词书索引与换书       23 答题判定
+       02 词书元数据与分组      13 视图切换             24 结算页出口动作
+       03 主导航与侧栏滑块      14 「今天」会话编排     25 返回上一页
+       04 词库视图状态          15 卡面计算属性         26 词库视图
+       05 卡片与队列状态        16 掌握度统计           27 统计视图
+       06 会话状态              17 额度与进度条         28 例句高亮
+       07 学习设置              18 布局 / 点阵 / 标题   29 初始化与全局事件
+       08 本地存储读写层        19 巩固题源与结算文案   30 v2 会话（新版卡片）
+       09 进度 / 打卡 / 统计写入 20 结算页动作生成       31 模板暴露面 return
+       10 词条解析与加载        21 结算页交互
+       11 队列构建              22 发音 / 翻转 / 收藏
+       ════════════════════════════════════════════════════════════════════════ */
+
     const router = useRouter();
+
+    /* ══ 01 · 手机端独立分支（照小程序 pages/vocab） ══════
+       桌面侧栏 + 主区一行不动；手机上换成「首页 → 五入口 → 今日词卡 → 会话」。
+       mView 决定手机端停在哪一屏；mXxx 系列是这一屏上的入口动作。
+       ════════════════════════════════════════════════════════════════════════ */
 
     /* ===== 手机端独立分支：照小程序 pages/vocab =====
        桌面侧栏 + 主区一行不动；手机上换成「首页 → 五入口 → 今日词卡 → 会话」的结构。 */
@@ -851,6 +877,11 @@ export default {
         : (tab.value === 'review' ? '复习' : (sessionStarted.value ? '今天' : '背新词'))
     ));
 
+    /* ══ 02 · 词书元数据与分组 ════════════════════════════════════════
+       bookMeta 由 loadBookIndex 异步填充（见 12）；lists / bookGroups 是它的派生视图。
+       needPick（必须先选书，不能关）与 pickerOpen（侧栏主动打开，可以关）分工不同，别混用。
+       ════════════════════════════════════════════════════════════════════════ */
+
     // ---- 词书元数据（异步加载，见 init 里的 loadBookIndex）----
     const bookMeta = ref([]);
     const lists = computed(() => bookMeta.value.map((b) => ({
@@ -893,6 +924,11 @@ export default {
     // 书封主色（由脚本从封面 SVG 抽出写进 index.json）→ 翻转卡顶部细线，换书即变
     const curAccent = computed(() => (curBook.value && curBook.value.color) || '#4f46e5');
 
+    /* ══ 03 · 主导航与侧栏滑块 ════════════════════════════════════════
+       tab = learn / review / words / stats / settings，是整个页面的第一级状态。
+       ⚠️ tab 有多个 watch 在监听（滑块、v2 重建队列），改它会牵动多处。
+       ════════════════════════════════════════════════════════════════════════ */
+
     const tab = ref('learn');
 
     // 侧栏选中滑块：一枚小卡片随 今天/复习/词库/收藏/统计/设置 平滑滑动，
@@ -921,11 +957,21 @@ export default {
       });
     });
 
+    /* ══ 04 · 词库视图状态 ════════════════════════════════════════════
+       wordsViewMode（书列表 / 书内词表）+ 筛选 + 搜索 + visibleLimit 增量渲染上限。
+       ⚠️ visibleLimit 是「一本 4000+ 词不全量渲染」的唯一闸门，换筛选时会被 watch 打回第一批。
+       ════════════════════════════════════════════════════════════════════════ */
+
     const wordsViewMode = ref('libraries');
     const currentFilter = ref('all');
     const wordSearch = ref('');
     const visibleLimit = ref(VISIBLE_STEP);
     const loading = ref(true);
+
+    /* ══ 05 · 卡片与队列状态 ══════════════════════════════════════════
+       wordData 是当前这本词书的全部词条；learnQueue / reviewQueue 是本轮要过的词。
+       curRec 读的是 localStorage 的 progress（非响应式）—— 必须 void dataVersion 建依赖。
+       ════════════════════════════════════════════════════════════════════════ */
 
     const wordData = ref([]);
     const learnQueue = ref([]);
@@ -941,6 +987,12 @@ export default {
     const isFlipped = ref(false);
     const modalOpen = ref(false);
     const modalWord = ref(null);
+
+    /* ══ 06 · 会话状态（今天 / 巩固） ══════════════════════════════
+       sessionXxx 是「今天」这一次会话的账；cramXxx 是巩固模式的账，两套并行互不覆盖。
+       ⚠️ 分母类字段（sessionReviewTotal）必须是「建队那刻的全部到期词」，不能是批长，
+          否则 refill 补队时进度条会显得像在倒退。
+       ════════════════════════════════════════════════════════════════════════ */
 
     const sessionMastered = ref(0);
     const sessionTotal = ref(0);
@@ -968,6 +1020,11 @@ export default {
     const cramMode = ref(null);   // null | 'all' | 'unmastered' | 'today' | 'fav' | 'wrong'
     const extraStudy = ref(false);
     const cramCovered = ref({});  // 巩固模式本轮已经铺开过的词，用于「下一批」不重复
+
+    /* ══ 07 · 学习设置 ════════════════════════════════════════════════
+       settings 走 kGet / kSet 持久化；loadSettings 负责把脏数据夹回 SETTING_RANGE。
+       updateSetting 改完会按新规模重排队列（仅当屏幕上没有卡片时）。
+       ════════════════════════════════════════════════════════════════════════ */
 
     // ---- 设置 ----
     const settings = ref(loadSettings());
@@ -1033,6 +1090,11 @@ export default {
       : settings.value[key] <= settingMin(key));
     const mSettingUpDisabled = (key) => settings.value[key] >= settingMax(key);
 
+    /* ══ 08 · 本地存储读写层 ══════════════════════════════════════════
+       全部经 kGet / kSet 适配层（本地 + 云端同步），不要绕过它直接碰 localStorage。
+       键名口径：progress / checkins / favs / settings / todayStats / dayStats_<date>。
+       ════════════════════════════════════════════════════════════════════════ */
+
     // 读全局数据；首次访问时把旧版"按词库分散存储"的数据合并迁移过来
     function loadGlobal(k, fallback, merge) {
       const g = kGet(k, null);
@@ -1069,6 +1131,13 @@ export default {
     }
     function saveStats(s) { s.date = today(); kSet('todayStats', s); }
     function loadFavs() { return kGet('favs', []); }
+
+    /* ══ 09 · 进度 / 打卡 / 统计写入 ════════════════════════════
+       ⚠️ dataVersion 是「非响应式存储数据」的刷新开关：任何读 progress / checkins /
+          dayStats 的 computed 都必须先 void dataVersion.value 建依赖，
+          否则数据写进去了界面不动 —— 这是本文件最容易漏的一处。
+       打卡有门槛（当日答题数达标才点亮），避免「打开页面就打卡」。
+       ════════════════════════════════════════════════════════════════════════ */
 
     // 词汇数据经 vocabSync 存取：写后 bump 版本号，让依赖它的 computed 重算
     const dataVersion = ref(0);
@@ -1122,6 +1191,12 @@ export default {
         stats.value = { date: today(), learned: 0, reviewed: 0, correct: 0, fuzzy: 0, wrong: 0 };
       }
     }
+
+    /* ══ 10 · 词条解析与加载 ══════════════════════════════════════════
+       parseWord 与后端 routes/mpRouter.js 的 parseVocabWord 是同一套字段口径；
+       id 统一用小写单词本身 —— 换书后同一个词的进度 / 收藏可以共享。
+       loadWordData 带 LRU 缓存（wordCache），换书回来不重新拉整本。
+       ════════════════════════════════════════════════════════════════════════ */
 
     // ---- 解析词条 ----
     // 统一词条解析（与后端 routes/mpRouter.js 的 parseVocabWord 是同一套字段）
@@ -1209,6 +1284,11 @@ export default {
       loading.value = false;
     }
 
+    /* ══ 11 · 队列构建 ════════════════════════════════════════════════
+       cramPool 按 mode 筛题源；buildQueues 按「巩固 / 正常学习」两条路分别建队。
+       巩固模式忽略到期时间、也不消耗今日新词额度。
+       ════════════════════════════════════════════════════════════════════════ */
+
     function shuffle(arr) { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; }
 
     // 巩固 / 自由练习的题源（'today' 用「今天练过的词」判定，刷新页面也不会丢）
@@ -1270,6 +1350,11 @@ export default {
       const b = lists.value.find((x) => x.key === currentList.value);
       return b ? b.name : '';
     }
+
+    /* ══ 12 · 词书索引与换书 ══════════════════════════════════════════
+       indexPromise 保证索引只拉一次（并发调用共用同一个 Promise）。
+       applyBook 是换书的唯一入口：切 currentList → 拉词 → 重建队列。
+       ════════════════════════════════════════════════════════════════════════ */
 
     // ---- 词书元数据 ----
     let indexPromise = null;
@@ -1335,6 +1420,10 @@ export default {
     function openPicker() { if (currentList.value) pickerOpen.value = true; }
     function closePicker() { pickerOpen.value = false; }
 
+    /* ══ 13 · 视图切换 ════════════════════════════════════════════════
+       switchView 切 tab 并负责各 tab 的入场副作用；renderFirstLearnCard 铺第一张卡。
+       ════════════════════════════════════════════════════════════════════════ */
+
     function switchView(view) {
       tab.value = view;
       moreOpen.value = false;   // 换视图时收起「更多练习」，免得下次进来是展开的
@@ -1383,6 +1472,11 @@ export default {
       isFlipped.value = false;
       autoSpeak(w.word, 500);
     }
+
+    /* ══ 14 · 「今天」会话编排 ════════════════════════════════════════
+       一次建好「先清到期复习、再学新词」两条队列，走完统一出结算页。
+       setStage / refillReviewQueue / skipReview / resumeToday 都是这段编排的零件。
+       ════════════════════════════════════════════════════════════════════════ */
 
     // ---- 「今天」会话：建队 / 阶段渲染 / 阶段衔接 ----
     // 两套队列语义刻意保留，不在这里统一：
@@ -1464,6 +1558,10 @@ export default {
       return tab.value === 'learn' && !cramActive.value && sessionStage.value === 'review';
     }
 
+    /* ══ 15 · 卡面计算属性 ════════════════════════════════════════════
+       只做「当前词 → 卡面要显示什么」的派生，不写数据。
+       ════════════════════════════════════════════════════════════════════════ */
+
     // ---- computed ----
     const allTrans = computed(() => (currentWord.value && currentWord.value.allTrans) || []);
     const defList = computed(() => ((currentWord.value && currentWord.value.definition) || '').split(/[；;]/).filter((d) => d.trim()));
@@ -1477,6 +1575,11 @@ export default {
       if (w.allTrans && w.allTrans.length) return w.allTrans.map((t) => (t.pos ? t.pos + ' ' : '') + t.def).join('；');
       return w.definition || '';
     }
+
+    /* ══ 16 · 掌握度统计 ══════════════════════════════════════════════
+       levelToState / STATE_META 定义档位口径；stateCounts 一次性数完各状态。
+       下面的 count / pct 全是 stateCounts 的拆解，模板里的环和条都读这里。
+       ════════════════════════════════════════════════════════════════════════ */
 
     // ---- stats computed ----
     // 注意：这些 computed 的数据源是词汇镜像（非响应式），必须读 dataVersion 建立依赖，否则答题后数字不更新
@@ -1545,6 +1648,11 @@ export default {
       }
       return n;
     });
+    /* ══ 17 · 额度与进度条 ════════════════════════════════════════════
+       今日额度（quotaLeft）与本轮进度（roundDone / roundTotal）是两套独立的进度。
+       ⚠️ roundTotal 用「本轮实际要过的词数」，别用「当前队列长度」—— 队列会被重排 / 出队。
+       ════════════════════════════════════════════════════════════════════════ */
+
     const newPerDay = computed(() => settings.value.newPerDay);
     const unlimitedDaily = computed(() => newPerDay.value === UNLIMITED);
     const quotaLeft = computed(() => (unlimitedDaily.value ? Infinity : Math.max(0, newPerDay.value - (stats.value.learned || 0))));
@@ -1571,6 +1679,12 @@ export default {
     const dailyValue = computed(() => (unlimitedDaily.value ? (stats.value.learned || 0) + ' / 不限' : (stats.value.learned || 0) + ' / ' + newPerDay.value));
     const dailyPct = computed(() => (unlimitedDaily.value ? 100 : Math.min(100, Math.round(((stats.value.learned || 0) / newPerDay.value) * 100))));
 
+    /* ══ 18 · 布局 / 点阵 / 标题 ════════════════════════════════
+       vocabLayout（A 专注 / B 进度）是用户自选的两套界面布局，默认 B。
+       ⚠️ vocabLayout、setLayout、roundDots 都必须出现在 return 里，否则布局类名会渲染成
+          layout-undefined、点阵遍历 undefined（一排空隙，看着像没数据）。
+       ════════════════════════════════════════════════════════════════════════ */
+
     /* ---- 学习界面布局：A 专注 / B 进度（用户自选，默认 B） ----
        2026-10-08 起走 userPrefs 双写（本地即时 + 云端同步），换设备后版式一致。
        仍然**不走 vocabSync**：那是学习数据通道，界面偏好混进去会被后端白名单挡掉。 */
@@ -1596,6 +1710,12 @@ export default {
     });
 
     const viewTitle = computed(() => ({ learn: '今天', review: '复习单词', words: '我的词库', stats: '学习统计', settings: '设置' })[tab.value] || '背单词');
+
+    /* ══ 19 · 巩固题源与结算文案 ══════════════════════════════════════
+       前半段是各题源的规模（只背没掌握的 / 只背答错过的 / 今天练过的 …）。
+       后半段 completeReason → Title / Desc 是结算页文案的唯一来源；
+       文案和「能继续背什么」必须对得上，不能出现自相矛盾的按钮。
+       ════════════════════════════════════════════════════════════════════════ */
 
     // complete 页：区分「本轮有没记住的 / 本轮完成 / 今日额度用完 / 整本学完 / 复习完成」，
     // 每种情况都必须留至少一条继续背的出口，不允许出现"背完就再也背不了"的死路
@@ -1701,6 +1821,12 @@ export default {
       ? Math.min(settings.value.batchSize, unrecordedCount.value)
       : Math.min(quotaLeft.value, unrecordedCount.value)));
 
+    /* ══ 20 · 结算页动作生成 ══════════════════════════════════════════
+       ⚠️ completeActions 是「任何情况下都至少留一条出路」的唯一实现处 ——
+          删任何一个 push 之前先确认兜底还在，不允许出现死路。
+       primaryAction / moreActions 只是把同一份出口重新摆成「1 主 + 折叠」，没有删项。
+       ════════════════════════════════════════════════════════════════════════ */
+
     // 结算页动作：按「能继续背什么」动态生成，保证永远至少有一条出路
     const completeActions = computed(() => {
       const acts = [];
@@ -1753,6 +1879,11 @@ export default {
     // 本轮还有词没记住时不打勾（改沙漏 + 琥珀），别给一个假的「完成」
     const doneOk = computed(() => completeReason.value !== 'round-pending');
 
+    /* ══ 21 · 结算页交互 ══════════════════════════════════════════════
+       结算页点单词看详情：先从当前书里找完整词条，找不到（收藏是跨书的）用精简字段兜底，
+       保证「点了有反应」，而不是看起来能点却没动静。
+       ════════════════════════════════════════════════════════════════════════ */
+
     // 结算页点单词看详情：先从当前书里找完整词条；
     // 找不到（该词属于别的书 —— favs 是跨书的）就用当天记录里的精简字段兜底，
     // 保证「点了有反应」，而不是看起来能点却没动静。
@@ -1772,6 +1903,12 @@ export default {
       switchView('learn');
       startCram('fav');
     }
+
+    /* ══ 22 · 发音 / 翻转 / 收藏 ════════════════════════════════
+       toggleFavById 是收藏的唯一入口（翻转卡、词库列表、结算页、生词本四处都走它），
+       免得再出现「某个入口漏写字段」的口径分叉。
+       ⚠️ favs 是全局一份、跨书共享，所以额外记 bookId 用来标「这个词来自哪本」。
+       ════════════════════════════════════════════════════════════════════════ */
 
     // ---- 发音 / 翻转 ----
     function speak(word) {
@@ -1820,6 +1957,12 @@ export default {
       toggleFavById(w.id);
     }
     function toggleWordFav(w) { if (w) toggleFavById(w.id); }
+
+    /* ══ 23 · 答题判定 ════════════════════════════════════════════════
+       answer 是唯一入口，按 isReviewStage() 分流到 answerLearn / answerReview。
+       ⚠️ 不能再用 tab 判断阶段：「今天」会话里复习阶段也是 tab === 'learn'。
+       requeueThisRound 是「答错挪队尾」的实现，靠移动而不是追加副本保持队列长度恒定。
+       ════════════════════════════════════════════════════════════════════════ */
 
     // ---- 答题 ----
     // 判定不再要求先翻面。
@@ -1991,6 +2134,11 @@ export default {
       }
     }
 
+    /* ══ 24 · 结算页出口动作 ══════════════════════════════════════════
+       再来一轮 / 继续学新词 / 进巩固 / 下一批 / 退出巩固 / 我已经会了。
+       每个动作都要保证点完能落到「有卡片可背」的状态。
+       ════════════════════════════════════════════════════════════════════════ */
+
     // 结算页：把本轮没记住的词再来一遍（不重新取词）
     function redoRound() {
       sessionRoundDone.value = false;
@@ -2090,10 +2238,19 @@ export default {
       autoSpeak(w.word, 300);
     }
 
+    /* ══ 25 · 返回上一页 ══════════════════════════════════════════════
+       独立小工具，没有同类分组：优先走浏览器历史，没有历史才回首页。
+       ════════════════════════════════════════════════════════════════════════ */
+
     function goBack() {
       if (window.history && window.history.length > 1) window.history.back();
       else router.push('/home');
     }
+
+    /* ══ 26 · 词库视图 ════════════════════════════════════════════════
+       进度按单词全局记账 → 只有「当前在背的这本」算得出已学 / 已掌握，
+       其余书只报总词数（算别的书要把整本拉下来，22 本不划算）。
+       ════════════════════════════════════════════════════════════════════════ */
 
     // ---- 词库 ----
     // 进度是全局按单词记账 → 只有「当前在背的这本」能算出已学/已掌握
@@ -2176,6 +2333,10 @@ export default {
       modalOpen.value = true;
     }
 
+    /* ══ 27 · 统计视图 ════════════════════════════════════════════════
+       近 7 天柱状、30 天热力图、掌握环、答题分布，全部由 storage 派生，只读不写。
+       ════════════════════════════════════════════════════════════════════════ */
+
     // ---- 统计视图 ----
     const weekData = computed(() => {
       void dataVersion.value;
@@ -2239,6 +2400,11 @@ export default {
       ];
     });
 
+    /* ══ 28 · 例句高亮 ════════════════════════════════════════════════
+       ⚠️ 返回值是 HTML 字符串（模板用 v-html 渲染），每一段拼接前都必须过 esc，
+          否则词库里的原始文本会把标签直接注进页面。
+       ════════════════════════════════════════════════════════════════════════ */
+
     // 例句高亮
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
     function highlightExample(text) {
@@ -2248,6 +2414,11 @@ export default {
       const pattern = new RegExp('\\b(' + word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?:s|es|ed|ing|d|ly|er|est|ment|ness|tion|able|ible)?)\\b', 'gi');
       return text.split(pattern).map((seg, i) => i % 2 === 1 ? '<span class="target-word">' + esc(seg) + '</span>' : esc(seg)).join('');
     }
+
+    /* ══ 29 · 初始化与全局事件 ════════════════════════════════════════
+       init：先同步云端词汇数据 → 拉词书索引 → 校验本地记的书还在不在 → 锚点直达。
+       键盘快捷键只在学习 / 复习页生效；方向键不参与判定（主区是可滚动容器）。
+       ════════════════════════════════════════════════════════════════════════ */
 
     // 初始化
     async function init() {
@@ -2300,6 +2471,12 @@ export default {
       window.removeEventListener('keydown', onKeydown);
       vocabFlushOnLeave();
     });
+
+    /* ══ 30 · v2 会话（2026-11-28 新版卡片） ════════════
+       ⚠️ v2 与上面 11 / 14 / 23 那套旧会话并存，两套都还在跑。
+          改动前先确认动的是哪一套：v2 走 v2Queue + onV2Grade，旧套走 learnQueue + answer。
+       空态文案（emptyKind / emptyTitle / emptyHint）只服务 v2。
+       ════════════════════════════════════════════════════════════════════════ */
 
     // ===== v2 会话（2026-11-28）=====
     const v2Queue = ref([]);
@@ -2477,6 +2654,12 @@ export default {
     nextTick(() => {
       if (tab.value === 'learn' || tab.value === 'review') startV2(tab.value);
     });
+
+    /* ══ 31 · 模板暴露面 return ════════════════════════════════
+       ⚠️ 这是全文件最要紧的一段：模板用到的每一个标识符都必须列在这里。
+          漏一个 = 静默 undefined，构建和 lint 全绿，问题只在界面上出现。
+          改完跑：node tools/check-vue-expose.cjs
+       ════════════════════════════════════════════════════════════════════════ */
 
     return {
       vocabNavEl, navSliderStyle, navSliderReady,
