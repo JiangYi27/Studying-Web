@@ -3,8 +3,8 @@ import { computed, ref, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router';
 import { useSiteStore } from '@/stores/siteStore';
 import { useUserStore } from '@/stores/userStore';
-import { COURSE_MODULES } from '@/courseModules';
-import { useCourseEntry } from '@/courseResume';
+import { COURSE_MODULES } from '@/data/courseModules';
+import { useCourseEntry } from '@/lib/courseResume';
 
 const props = defineProps({ collapsed: { type: Boolean, default: false } });
 

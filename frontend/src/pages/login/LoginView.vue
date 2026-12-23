@@ -422,12 +422,12 @@
 </template>
 
 <script>
-import { iconHref } from '@/uiIcon';
+import { iconHref } from '@/lib/uiIcon';
 import './login.css';
 import http, { loadCsrfToken, setCsrfToken } from '@/api/http';
 import { useUserStore } from '@/stores/userStore';
-import { prefetchTransferVideo, versionedVideoSrc } from '@/transferVideo';
-import { prewarmParticleBackground } from '@/bgWallpaper';
+import { prefetchTransferVideo, versionedVideoSrc } from '@/lib/transferVideo';
+import { prewarmParticleBackground } from '@/lib/bgWallpaper';
 import TransferVideo from './TransferVideo.vue';
 
 // 手机端海报优先用 WebP（同画质体积省 ~46%）；极老浏览器回退 JPG。

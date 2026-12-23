@@ -1,5 +1,5 @@
 <script setup>
-import { iconHref } from '@/uiIcon';
+import { iconHref } from '@/lib/uiIcon';
 import { ref, reactive, computed, watch, onBeforeUnmount, nextTick } from 'vue';
 import http from '@/api/http';
 

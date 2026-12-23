@@ -52,7 +52,7 @@
 </template>
 
 <script setup>
-import { iconHref } from '@/uiIcon';
+import { iconHref } from '@/lib/uiIcon';
 /**
  * 幸运刮刮乐弹窗（主页欢迎区入口）
  * - 抽签 / 每日一次 / 经验发放全部由服务端完成；这里只负责刮开动画和展示

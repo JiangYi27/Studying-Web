@@ -1,5 +1,5 @@
 <script setup>
-import { iconHref } from '@/uiIcon';
+import { iconHref } from '@/lib/uiIcon';
 /**
  * 全局网络状态横幅
  * 只负责展示，不自己判断网络 —— 状态全部来自 watchNetwork.js。

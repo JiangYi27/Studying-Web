@@ -311,21 +311,21 @@
 </template>
 
 <script setup>
-import { iconHref } from '@/uiIcon';
+import { iconHref } from '@/lib/uiIcon';
 import { ref, reactive, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue';
 import http, { onUnauthorized, toasts, confirmState, resolveConfirm, toast, queryAdminLeave, dismissToast, setAdminCsrfToken } from './api.js';
 import { useSiteStore } from './stores/site.js';
 
-import DashboardView from './views/DashboardView.vue';
-import UsersView from './views/UsersView.vue';
-import ContentView from './views/ContentView.vue';
-import SitesView from './views/SitesView.vue';
-import ExtensionsView from './views/ExtensionsView.vue';
-import NoticesView from './views/NoticesView.vue';
-import ContentGuardView from './views/ContentGuardView.vue';
-import VipView from './views/VipView.vue';
-import AppearanceView from './views/AppearanceView.vue';
-import SystemView from './views/SystemView.vue';
+import DashboardView from './DashboardView.vue';
+import UsersView from './UsersView.vue';
+import ContentView from './ContentView.vue';
+import SitesView from './SitesView.vue';
+import ExtensionsView from './ExtensionsView.vue';
+import NoticesView from './NoticesView.vue';
+import ContentGuardView from './ContentGuardView.vue';
+import VipView from './VipView.vue';
+import AppearanceView from './AppearanceView.vue';
+import SystemView from './SystemView.vue';
 
 const version = __APP_VERSION__;
 

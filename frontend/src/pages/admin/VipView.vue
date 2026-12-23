@@ -216,7 +216,7 @@
 </template>
 
 <script setup>
-import { iconHref } from '@/uiIcon';
+import { iconHref } from '@/lib/uiIcon';
 /**
  * VIP 会员管理 · 后台
  *
@@ -225,7 +225,7 @@ import { iconHref } from '@/uiIcon';
  * ⚠️ 数值口径（各档经验上限）不在这一页改，避免误改把全站额度调乱。
  */
 import { ref, reactive, onMounted } from 'vue';
-import { get, put, post, del, toast, confirmDialog } from '../api';
+import { get, put, post, del, toast, confirmDialog } from './api';
 
 const loading = ref(true);
 const switching = ref(false);

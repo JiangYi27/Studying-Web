@@ -15,6 +15,8 @@ frontend/dist/
 #    确认线上不需要回滚后可直接删除整个目录。
 archive/dist-old/
 archive/dist-orphans/
+# 构建验证时移走的旧 dist（每次 npm run build 前移走，验证完即可删）
+archive/dist-old-*
 
 # 运行时数据（数据库 / 用户数据）
 data/

@@ -1,5 +1,5 @@
 <script setup>
-import { iconHref } from '@/uiIcon';
+import { iconHref } from '@/lib/uiIcon';
 /**
  * 一分钟单词 —— 「词缀串词」短片式记忆
  *

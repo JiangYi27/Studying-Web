@@ -6,7 +6,7 @@
  * 后台勾选「重新推送」会让 revision +1，已读过的用户就会再看一次。
  */
 import http from '@/api/http';
-import { isNoticeSeen, addNoticeSeen } from '@/userPrefs';
+import { isNoticeSeen, addNoticeSeen } from '@/lib/userPrefs';
 
 export const NOTICE_SEEN_PREFIX = 'c_notice_seen_';
 

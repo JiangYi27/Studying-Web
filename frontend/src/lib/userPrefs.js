@@ -17,7 +17,7 @@
  * ⚠️ 为什么带 `at` 而不是"云端有值就用云端"：本机刚改完、云端还没写上去的那一小段，
  *    如果无条件采纳云端，会把用户刚做的改动顶回去。
  *
- * ⚠️ 这些字段**不登记**进 `utils/userDataMerge.js` 的 `INDEPENDENT_FIELDS`：
+ * ⚠️ 这些字段**不登记**进 `utils/studyDataMerge.js` 的 `INDEPENDENT_FIELDS`：
  *    那个列表的语义是"只能由专用接口修改，user-data 提交一律丢弃"。
  *    风险是"读回来→改一个字段→整份 POST"的页面（PracticeView / SettingsView）
  *    在**开了很久的标签页**里可能拿旧快照盖掉新值 —— 已评估为可接受

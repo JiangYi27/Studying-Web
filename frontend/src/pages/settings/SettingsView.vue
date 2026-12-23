@@ -1,12 +1,12 @@
 <script setup>
-import { iconHref } from '@/uiIcon';
+import { iconHref } from '@/lib/uiIcon';
 import { ref, reactive, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import http from '@/api/http';
 import { useSiteStore } from '@/stores/siteStore';
 import { useUserStore } from '@/stores/userStore';
-import { DEFAULT_PREFS, collectPrefs, mergePrefs, applyTheme, GRADIENTS, HERO_THEMES, THEME_COLORS, DEFAULT_ACCENT, setVipAppearance, setAppearanceLock, setSiteDefaults } from '@/theme';
-import { PARTICLE_EFFECTS, applyBackground, postFxToFrame } from '@/bgWallpaper';
+import { DEFAULT_PREFS, collectPrefs, mergePrefs, applyTheme, GRADIENTS, HERO_THEMES, THEME_COLORS, DEFAULT_ACCENT, setVipAppearance, setAppearanceLock, setSiteDefaults } from '@/lib/theme';
+import { PARTICLE_EFFECTS, applyBackground, postFxToFrame } from '@/lib/bgWallpaper';
 import { useExp } from '@/hud/exp';
 import TierBadge from '@/hud/TierBadge.vue';
 import FeedbackModal from '@/components/FeedbackModal.vue';
@@ -223,7 +223,7 @@ async function loadData() {
  * ⚠️ 原写法是「拿 dataCache 整份 POST」。看着安全（读取-合并-写回），
  * 其实 dataCache 是**页面打开那一刻**的快照：设置页开着的时候，另一端
  * （小程序）写入的错题本 / 任务 / 书签会被这份旧快照整体盖掉。
- * 而这三个字段**不在** `utils/userDataMerge` 的合并保护名单里
+ * 而这三个字段**不在** `utils/studyDataMerge` 的合并保护名单里
  * （受保护的只有 badges / vocab / 学习统计 / progress·notes·extFavorites），
  * 服务端救不回来 —— 用户看到的就是"小程序刚记的错题没了"。
  *

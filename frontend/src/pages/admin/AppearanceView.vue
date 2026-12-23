@@ -178,8 +178,8 @@
 
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue';
-import http, { toast, confirmDialog } from '../api.js';
-import { useSiteStore } from '../stores/site.js';
+import http, { toast, confirmDialog } from './api.js';
+import { useSiteStore } from './stores/site.js';
 
 const siteStore = useSiteStore();
 

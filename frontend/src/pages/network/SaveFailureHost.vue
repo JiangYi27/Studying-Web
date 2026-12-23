@@ -1,5 +1,5 @@
 <script setup>
-import { iconHref } from '@/uiIcon';
+import { iconHref } from '@/lib/uiIcon';
 /**
  * 全局「保存失败」提示：任一页面保存失败都会在这里汇总提示，
  * 用户可一键重试全部，或单独忽略某处。挂在 AppShell，与网络横幅独立。

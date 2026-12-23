@@ -291,14 +291,14 @@
 </template>
 
 <script>
-import { iconHref } from '@/uiIcon';
+import { iconHref } from '@/lib/uiIcon';
 import { ref, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import http from '@/api/http';
 import { reportSaveFailed, reportSaveOk } from '@/network/saveHealth';
 import { useSiteStore } from '@/stores/siteStore';
-import { pathForSection } from '@/courseModules';
-import { useCourseEntry, adoptServerResume } from '@/courseResume';
+import { pathForSection } from '@/data/courseModules';
+import { useCourseEntry, adoptServerResume } from '@/lib/courseResume';
 import './dashboard.css';
 
 const PAGE_SIZE = 15;

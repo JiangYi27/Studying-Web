@@ -8,7 +8,7 @@ const router = express.Router();
 const path = require('path');
 const fs = require('fs');
 const config = require('../../config');
-const { ok, fail } = require('../../utils/response');
+const { ok, fail } = require('../../utils/respond');
 
 const sitesFile = path.join(__dirname, '..', '..', 'config', 'sites.js');
 

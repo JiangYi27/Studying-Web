@@ -1,5 +1,5 @@
 <script setup>
-import { iconHref } from '@/uiIcon';
+import { iconHref } from '@/lib/uiIcon';
 /**
  * 收件箱：所有人看「管理员发给自己的信」；管理员还能写新信、看「已发出」。
  * 与反馈信箱（/mailbox）联动：对反馈点「回复 TA」发出的信会出现在「已发出」里。

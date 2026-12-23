@@ -15,7 +15,7 @@ const db = require('../../db/database');          // 审计日志 addAuditLog
 const expEngine = require('../../models/expModel'); // 等级上限与经验曲线（服务端权威）
 const { clearUsersCache } = require('../authRouter'); // 写账号后清登录缓存，让可访问站点立即生效
 const { requireAdmin } = require('../../middleware/requireAdmin');
-const { ok, fail } = require('../../utils/response');
+const { ok, fail } = require('../../utils/respond');
 
 const VALID_ROLES = ['学习者', '管理员'];
 

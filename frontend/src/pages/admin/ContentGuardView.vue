@@ -258,7 +258,7 @@
 </template>
 
 <script setup>
-import { iconHref } from '@/uiIcon';
+import { iconHref } from '@/lib/uiIcon';
 /**
  * 内容安全检查 · 管理后台
  *
@@ -272,7 +272,7 @@ import { iconHref } from '@/uiIcon';
 import { ref, computed, onMounted } from 'vue';
 import {
   get, post, del, toast, confirmDialog,
-} from '../api';
+} from './api';
 
 const loading = ref(false);
 const tab = ref('logs');

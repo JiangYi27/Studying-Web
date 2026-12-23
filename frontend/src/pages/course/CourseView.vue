@@ -210,17 +210,17 @@
 </template>
 
 <script>
-import { iconHref } from '@/uiIcon';
+import { iconHref } from '@/lib/uiIcon';
 import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import http from '@/api/http';
 import { reportSaveFailed, reportSaveOk } from '@/network/saveHealth';
 import { useExp } from '@/hud/exp';
-import { enhanceMarkdown } from '@/md-enhance';
-import { moduleInfo, rememberModule, modulesForSite } from '@/courseModules';
+import { enhanceMarkdown } from '@/lib/mdEnhance';
+import { moduleInfo, rememberModule, modulesForSite } from '@/data/courseModules';
 import { useSiteStore } from '@/stores/siteStore';
 import { useUserStore } from '@/stores/userStore';
-import { rememberSection, resumeOf, adoptServerResume } from '@/courseResume';
+import { rememberSection, resumeOf, adoptServerResume } from '@/lib/courseResume';
 import '@/markdown.css';
 import './course.css';
 

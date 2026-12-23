@@ -17,7 +17,7 @@
 const express = require('express');
 const router = express.Router();
 const siteDefaults = require('../../config/site-defaults');
-const { ok, fail } = require('../../utils/response');
+const { ok, fail } = require('../../utils/respond');
 
 /** 审计。改默认外观会影响新用户的初始体验，留痕便于回溯"谁什么时候改的" */
 async function audit(req, action, detail) {

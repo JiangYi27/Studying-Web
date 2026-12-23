@@ -1,5 +1,5 @@
 <script setup>
-import { iconHref } from '@/uiIcon';
+import { iconHref } from '@/lib/uiIcon';
 /**
  * 新手引导：聚光灯 + 箭头指向气泡
  * - 深色遮罩 + 目标元素挖孔高亮（box-shadow 无限扩散）

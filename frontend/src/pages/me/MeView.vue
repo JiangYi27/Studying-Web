@@ -1,5 +1,5 @@
 <script setup>
-import { iconHref } from '@/uiIcon';
+import { iconHref } from '@/lib/uiIcon';
 /**
  * 「我的」页 —— 手机端底部第 5 个 tab
  *
@@ -22,7 +22,7 @@ import { useSiteStore } from '@/stores/siteStore';
 import { useExp } from '@/hud/exp';
 import FeedbackModal from '@/components/FeedbackModal.vue';
 // 一分钟单词暂时下架：开关集中在这里，恢复时改 wordflash-entry.js 一处即可
-import { WORD_FLASH_ENTRY_ENABLED } from '@/wordflash-entry';
+import { WORD_FLASH_ENTRY_ENABLED } from '@/config/wordflashEntry';
 
 const wordFlashEnabled = WORD_FLASH_ENTRY_ENABLED;
 

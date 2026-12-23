@@ -163,11 +163,11 @@
 </template>
 
 <script setup>
-import { iconHref } from '@/uiIcon';
+import { iconHref } from '@/lib/uiIcon';
 import { ref, reactive } from 'vue';
-import http, { toast, confirmDialog } from '../api.js';
-import { ALL_FEATURES, featureName } from '../features.js';
-import { useSiteStore } from '../stores/site.js';
+import http, { toast, confirmDialog } from './api.js';
+import { ALL_FEATURES, featureName } from './features.js';
+import { useSiteStore } from './stores/site.js';
 
 // 站点增删会改变全局站点列表 → 必须同步 siteStore，否则顶栏站点下拉与其它视图停留在旧列表
 const siteStore = useSiteStore();

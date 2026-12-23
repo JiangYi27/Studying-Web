@@ -33,8 +33,8 @@
 </template>
 
 <script>
-import { iconHref } from '@/uiIcon';
-import { columnOf, hrefOf, groupedLectures } from '@/408-catalog';
+import { iconHref } from '@/lib/uiIcon';
+import { columnOf, hrefOf, groupedLectures } from '@/data/catalog408';
 
 export default {
   name: 'CnView',

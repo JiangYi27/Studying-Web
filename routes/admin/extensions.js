@@ -10,7 +10,7 @@ const fs = require('fs');
 const multer = require('multer');
 const extensionModel = require('../../models/extensionModel');
 const extensionRecommended = require('../../config/extension-recommended');
-const { ok, fail } = require('../../utils/response');
+const { ok, fail } = require('../../utils/respond');
 
 const extDir = path.join(__dirname, '..', '..', 'knowledge', 'extension');
 

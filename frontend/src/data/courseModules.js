@@ -23,7 +23,7 @@
  *    对不上会筛出 0 章。
  * ⚠️ 新增模块：这里加一条（带 site）+ router.js 自动生成路由即可，侧边栏不用动。
  */
-import { readPref, writePref } from '@/userPrefs';
+import { readPref, writePref } from '@/lib/userPrefs';
 
 export const COURSE_MODULES = [
   {

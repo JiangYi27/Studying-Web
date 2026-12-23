@@ -10,8 +10,8 @@ const rateLimit = require('express-rate-limit');
 const config = require('../../config');             // config/index：含静态账号 passwordHash/_envPassword
 const staticUsersConfig = require('../../config/users');
 const store = require('../../config/store');
-const { logout } = require('../../middleware/sessionHandlers');
-const { ok, fail } = require('../../utils/response');
+const { logout } = require('../../middleware/logout');
+const { ok, fail } = require('../../utils/respond');
 
 const router = express.Router();
 

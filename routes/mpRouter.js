@@ -22,7 +22,7 @@ const vipModel = require('../models/vipModel');
 const noticeModel = require('../models/noticeModel');
 const expEngine = require('../models/expModel');
 const mpAuth = require('../middleware/mpAuth');
-const mpRender = require('../utils/mpRender');
+const mpRender = require('../utils/mpHtml');
 const bcrypt = require('bcryptjs');
 const crypto = require('node:crypto');
 const store = require('../config/store');
@@ -36,7 +36,7 @@ const {
   mergeStudyStats,
   mergeVocab,
   mergeBadges,
-} = require('../utils/userDataMerge');
+} = require('../utils/studyDataMerge');
 
 // 登录限流：与 Web 端同档，防暴力破解
 const loginLimiter = rateLimit({
@@ -77,7 +77,7 @@ function dateKeyOf(d) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-/** 按 studyRecords 逐日回溯算连击（口径同 Web 端 / utils/userDataMerge） */
+/** 按 studyRecords 逐日回溯算连击（口径同 Web 端 / utils/studyDataMerge） */
 function calcStreakFromRecords(records, todayKey) {
   const rec = records || {};
   const has = (k) => num(rec[k]) > 0;
@@ -899,7 +899,7 @@ router.get('/user-data', async (req, res) => {
 
 /**
  * POST /api/mp/user-data
- * 合并规则与 Web 端完全一致（见 utils/userDataMerge）：
+ * 合并规则与 Web 端完全一致（见 utils/studyDataMerge）：
  * 服务端权威字段保留、学习统计跨设备取大、vocab 按键合并、badges 按 id 取并集。
  * 小程序只写自己关心的字段（vocab / badges），其余字段由服务端保留。
  */

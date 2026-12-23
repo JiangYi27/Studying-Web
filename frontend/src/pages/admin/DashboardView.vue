@@ -403,10 +403,10 @@
 </template>
 
 <script setup>
-import { iconHref } from '@/uiIcon';
+import { iconHref } from '@/lib/uiIcon';
 import { ref, reactive, computed, watch } from 'vue';
-import http from '../api.js';
-import { useSiteStore } from '../stores/site.js';
+import http from './api.js';
+import { useSiteStore } from './stores/site.js';
 
 const loading = ref(true);
 

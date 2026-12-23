@@ -264,19 +264,19 @@
 </template>
 
 <script>
-import { iconHref } from '@/uiIcon';
+import { iconHref } from '@/lib/uiIcon';
 import { ref, reactive, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue';
 import { useRouter } from 'vue-router';
 import http from '@/api/http';
 import { useSiteStore } from '@/stores/siteStore';
 import { useUserStore } from '@/stores/userStore';
-import { readPref, writePref } from '@/userPrefs';
-import { enhanceMarkdown } from '@/md-enhance';
+import { readPref, writePref } from '@/lib/userPrefs';
+import { enhanceMarkdown } from '@/lib/mdEnhance';
 import { getExtCover } from './ext-covers';
 import {
   isFavoriteDoc, initExtFavorites, applyFavorites,
   loadExtFavorites, saveExtFavorite, detachFavClicks, markChineseForSelfTest,
-} from '@/ext-favorite';
+} from '@/lib/extFavorite';
 import '@/markdown.css';
 import './extension.css';
 

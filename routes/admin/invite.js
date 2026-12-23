@@ -10,7 +10,7 @@ const express = require('express');
 const router = express.Router();
 const invite = require('../../config/invite');
 const db = require('../../db/database');
-const { ok, fail } = require('../../utils/response');
+const { ok, fail } = require('../../utils/respond');
 
 async function audit(req, action, detail) {
   try {

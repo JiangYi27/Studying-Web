@@ -1,7 +1,7 @@
 /**
  * 知识内容管理路由（markdown 文件 CRUD）
  * 依赖：express, fs, path, contentModel
- * 统一响应契约：成功 ok(res, data)、失败 fail(res, status, code, msg)（见 utils/response.js）
+ * 统一响应契约：成功 ok(res, data)、失败 fail(res, status, code, msg)（见 utils/respond.js）
  */
 const express = require('express');
 const router = express.Router();
@@ -9,7 +9,7 @@ const path = require('path');
 const fs = require('fs');
 const config = require('../../config');
 const db = require('../../db/database');
-const { ok, fail } = require('../../utils/response');
+const { ok, fail } = require('../../utils/respond');
 
 const contentBase = path.join(__dirname, '..', '..', 'knowledge');
 

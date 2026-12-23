@@ -9,7 +9,7 @@
 const express = require('express');
 const router = express.Router();
 const noticeModel = require('../../models/noticeModel');
-const { ok, created, fail } = require('../../utils/response');
+const { ok, created, fail } = require('../../utils/respond');
 
 async function audit(req, action, detail) {
   try {

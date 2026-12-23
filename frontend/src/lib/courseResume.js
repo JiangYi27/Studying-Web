@@ -30,7 +30,7 @@
  */
 import { ref, computed } from 'vue';
 import http from '@/api/http';
-import { COURSE_MODULES, DEFAULT_COURSE_PATH, lastModule, pathForModule, modulesForSite } from '@/courseModules';
+import { COURSE_MODULES, DEFAULT_COURSE_PATH, lastModule, pathForModule, modulesForSite } from '@/data/courseModules';
 import { useSiteStore } from '@/stores/siteStore';
 
 /**

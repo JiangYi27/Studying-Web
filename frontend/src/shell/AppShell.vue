@@ -1,5 +1,5 @@
 <script setup>
-import { iconHref } from '@/uiIcon';
+import { iconHref } from '@/lib/uiIcon';
 import { ref, computed, onMounted, onBeforeUnmount, nextTick, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import AppSidebar from './AppSidebar.vue';
@@ -12,18 +12,18 @@ import { useSiteStore } from '@/stores/siteStore';
 import { useUserStore } from '@/stores/userStore';
 import { loadCsrfToken } from '@/api/http';
 import http from '@/api/http';
-import { initPrefs } from '@/userPrefs';
-import { collectPrefs, applyTheme, setVipAppearance, setAppearanceLock, setSiteDefaults } from '@/theme';
-import { applyBackground } from '@/bgWallpaper';
+import { initPrefs } from '@/lib/userPrefs';
+import { collectPrefs, applyTheme, setVipAppearance, setAppearanceLock, setSiteDefaults } from '@/lib/theme';
+import { applyBackground } from '@/lib/bgWallpaper';
 import { useExp } from '@/hud/exp';
 import TierBadge from '@/hud/TierBadge.vue';
 import { useNoise } from '@/hud/noise';
-import { startStudyReminder, stopStudyReminder } from '@/reminder';
+import { startStudyReminder, stopStudyReminder } from '@/lib/reminder';
 import { startHeartbeat, stopHeartbeat } from '@/api/heartbeat';
 import MobileTabBar from './MobileTabBar.vue';
 import NetworkBanner from '@/pages/network/NetworkBanner.vue';
 import SaveFailureHost from '@/pages/network/SaveFailureHost.vue';
-import { COURSE_ROUTE_NAMES } from '@/courseModules';
+import { COURSE_ROUTE_NAMES } from '@/data/courseModules';
 import '@/hud/hud.css';
 
 const router = useRouter();

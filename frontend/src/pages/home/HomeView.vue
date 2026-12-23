@@ -413,7 +413,7 @@
 </template>
 
 <script>
-import { iconHref } from '@/uiIcon';
+import { iconHref } from '@/lib/uiIcon';
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { useRouter } from 'vue-router';
 import http from '@/api/http';
@@ -421,11 +421,11 @@ import { useSiteStore } from '@/stores/siteStore';
 import { useUserStore } from '@/stores/userStore';
 import { useExp } from '@/hud/exp';
 import ScratchModal from '@/components/ScratchModal.vue';
-import { pathForSection } from '@/courseModules';
-import { useCourseEntry, useResumeLatest, guessSection, adoptServerResume } from '@/courseResume';
+import { pathForSection } from '@/data/courseModules';
+import { useCourseEntry, useResumeLatest, guessSection, adoptServerResume } from '@/lib/courseResume';
 // 一分钟单词暂时下架：一个开关管住首页与「我的」两个入口，恢复时改 wordflash-entry.js 即可
-import { WORD_FLASH_ENTRY_ENABLED } from '@/wordflash-entry';
-import { evTypeCls, mainEventOf, nextExamFrom, typeLabel } from '@/calendarEvents';
+import { WORD_FLASH_ENTRY_ENABLED } from '@/config/wordflashEntry';
+import { evTypeCls, mainEventOf, nextExamFrom, typeLabel } from '@/data/calendarEvents';
 import './home.css';
 
 const wordFlashEnabled = WORD_FLASH_ENTRY_ENABLED;

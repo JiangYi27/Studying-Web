@@ -1,5 +1,5 @@
 <script setup>
-import { iconHref } from '@/uiIcon';
+import { iconHref } from '@/lib/uiIcon';
 /**
  * 「学习」tab —— 课程首页
  *
@@ -17,8 +17,8 @@ import { ref, computed, onMounted, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import http from '@/api/http';
 import { useSiteStore } from '@/stores/siteStore';
-import { modulesForSite } from '@/courseModules';
-import { resumeLatest, resumeOf } from '@/courseResume';
+import { modulesForSite } from '@/data/courseModules';
+import { resumeLatest, resumeOf } from '@/lib/courseResume';
 
 const router = useRouter();
 const siteStore = useSiteStore();

@@ -10,10 +10,10 @@ const mysql = require('./db/mysql');
 const db = require('./db/database');
 const apiRouter = require('./routes/apiRouter');
 const authRouter = require('./routes/authRouter');
-const adminRouter = require('./routes/adminRouter');
+const adminRouter = require('./routes/admin');
 const mpRouter = require('./routes/mpRouter');
 const requestLogger = require('./middleware/requestLogger');
-const { wrapRouterAsync } = require('./middleware/wrapAsyncRouter');
+const { wrapRouterAsync } = require('./middleware/wrapRouterAsync');
 
 // 静态资源压缩（需要运行: npm install compression）
 // const compression = require('compression');
@@ -375,7 +375,7 @@ app.get('*', (req, res) => {
 
 // ==================== 全局错误中间件 ====================
 // 必须放在所有路由（含上面的 SPA 兜底）之后：Express 靠 4 个参数识别错误处理器。
-// 配合 middleware/wrapAsyncRouter.js，async 路由抛错也会落到这里，
+// 配合 middleware/wrapRouterAsync.js，async 路由抛错也会落到这里，
 // 而不是让请求一直挂着等前端 15s 超时。
 app.use((err, req, res, next) => {
   console.error('[HTTP] 未处理错误', req.method, req.originalUrl, (err && err.stack) || err);

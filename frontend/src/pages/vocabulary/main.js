@@ -4,7 +4,7 @@ import VocabularyView from './VocabularyView.vue';
 import { loadCsrfToken } from '@/api/http';
 import http from '@/api/http';
 import { useSiteStore } from '@/stores/siteStore';
-import { collectPrefs, applyTheme, setVipAppearance, setAppearanceLock, setSiteDefaults } from '@/theme';
+import { collectPrefs, applyTheme, setVipAppearance, setAppearanceLock, setSiteDefaults } from '@/lib/theme';
 import { mountMusicWidget } from '@/hud/musicWidget';
 import '@/base.css';
 import './vocabulary.css';

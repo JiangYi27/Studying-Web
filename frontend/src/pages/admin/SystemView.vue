@@ -146,9 +146,9 @@
 </template>
 
 <script setup>
-import { iconHref } from '@/uiIcon';
+import { iconHref } from '@/lib/uiIcon';
 import { ref, reactive, computed } from 'vue';
-import http, { toast, confirmDialog } from '../api.js';
+import http, { toast, confirmDialog } from './api.js';
 
 const loadingLogs = ref(true);
 const backingUp = ref(false);

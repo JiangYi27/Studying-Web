@@ -226,12 +226,12 @@
 </template>
 
 <script setup>
-import { iconHref } from '@/uiIcon';
+import { iconHref } from '@/lib/uiIcon';
 import { ref, reactive, computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
-import http, { toast, confirmDialog, registerAdminLeave } from '../api.js';
-import { useSiteStore } from '../stores/site.js';
+import http, { toast, confirmDialog, registerAdminLeave } from './api.js';
+import { useSiteStore } from './stores/site.js';
 
 // 站点列表与当前站点单一数据源统一取自 siteStore；
 // site 是本视图对当前站点的镜像（供模板与 API 拼接），由 watch(currentSite) 与全局保持同步。

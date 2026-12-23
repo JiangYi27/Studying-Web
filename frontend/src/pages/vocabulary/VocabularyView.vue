@@ -784,11 +784,11 @@
 </template>
 
 <script>
-import { iconHref } from '@/uiIcon';
+import { iconHref } from '@/lib/uiIcon';
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue';
 import { useRouter } from 'vue-router';
 import { kGet, kSet, vocabLoad, vocabFlushOnLeave } from '@/api/vocabSync';
-import { readPref, writePref } from '@/userPrefs';
+import { readPref, writePref } from '@/lib/userPrefs';
 import './vocabulary.css';
 import './vocab-v2.css';
 import VocabularyPlay from './VocabularyPlay.vue';

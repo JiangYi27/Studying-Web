@@ -98,9 +98,9 @@
 </template>
 
 <script setup>
-import { iconHref } from '@/uiIcon';
+import { iconHref } from '@/lib/uiIcon';
 import { computed, onMounted, ref } from 'vue';
-import { COLUMNS, allLectures, hrefOf } from '@/408-catalog';
+import { COLUMNS, allLectures, hrefOf } from '@/data/catalog408';
 
 const LS_KEY = 'cstudy:408:last';
 

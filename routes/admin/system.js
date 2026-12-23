@@ -1,7 +1,7 @@
 /**
  * 系统管理路由（统计、备份、审计、导出、清理）
  * 依赖：config, store, db, express
- * 统一响应契约：成功 ok(res, data)、失败 fail(res, status, code, msg)（见 utils/response.js）
+ * 统一响应契约：成功 ok(res, data)、失败 fail(res, status, code, msg)（见 utils/respond.js）
  */
 const express = require('express');
 const router = express.Router();
@@ -9,7 +9,7 @@ const config = require('../../config');
 const store = require('../../config/store');
 const db = require('../../db/database');
 const mysql = require('../../db/mysql'); // 直接查询 MySQL 元数据（如库占用体积）
-const { ok, fail } = require('../../utils/response');
+const { ok, fail } = require('../../utils/respond');
 
 const fs = require('fs');
 const path = require('path');

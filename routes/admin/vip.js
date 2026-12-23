@@ -24,7 +24,7 @@ const vipModel = require('../../models/vipModel');
 const extensionModel = require('../../models/extensionModel');
 const { getVipConfig, saveVipConfig } = require('../../config/vip');
 const { BENEFIT_KEYS, normalizeBenefits, listBenefitDefs } = require('../../config/vip-benefits');
-const { ok, fail } = require('../../utils/response');
+const { ok, fail } = require('../../utils/respond');
 
 const USERNAME_RE = /^[A-Za-z0-9_.@-]{1,64}$/;
 

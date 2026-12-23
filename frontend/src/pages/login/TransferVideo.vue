@@ -24,7 +24,7 @@
 </template>
 
 <script>
-import { TRANSFER_VIDEO_SRC } from '@/transferVideo';
+import { TRANSFER_VIDEO_SRC } from '@/lib/transferVideo';
 
 export default {
   name: 'TransferVideo',

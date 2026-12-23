@@ -1,5 +1,5 @@
 <script setup>
-import { iconHref } from '@/uiIcon';
+import { iconHref } from '@/lib/uiIcon';
 /**
  * 共用写信弹窗：收件箱「写新信」和反馈信箱「回复 TA」都走这里。
  * 可从反馈页带入 to / title / quote（原反馈引用），发完由父组件决定提示语与刷新。

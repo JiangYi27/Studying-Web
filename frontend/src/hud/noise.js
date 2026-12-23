@@ -7,7 +7,7 @@
  * 用 `new Audio()` 而非 DOM 元素，避免与壳内其它音频元素冲突。
  */
 import { reactive } from 'vue';
-import { readPref, writePref } from '@/userPrefs';
+import { readPref, writePref } from '@/lib/userPrefs';
 
 // 曲库：group 'music' 为音乐，'ambient' 为环境音（原设置页背景音效）
 const BGM_TRACKS = [

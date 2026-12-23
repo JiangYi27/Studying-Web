@@ -123,7 +123,7 @@
 </template>
 
 <script>
-import { iconHref } from '@/uiIcon';
+import { iconHref } from '@/lib/uiIcon';
 import { ref, computed, onMounted } from 'vue';
 import http from '@/api/http';
 import { useSiteStore } from '@/stores/siteStore';

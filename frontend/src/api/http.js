@@ -69,7 +69,7 @@ export function loadCsrfToken() {
 function redirectToLogin() {
   if (window.location.pathname !== LOGIN_URL) {
     // 使用 nav 模块避免循环依赖
-    import('@/nav').then(({ navigate }) => navigate(LOGIN_URL)).catch(() => {
+    import('@/lib/nav').then(({ navigate }) => navigate(LOGIN_URL)).catch(() => {
       window.location.href = LOGIN_URL;
     });
   }

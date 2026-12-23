@@ -398,9 +398,9 @@
 </template>
 
 <script setup>
-import { iconHref } from '@/uiIcon';
+import { iconHref } from '@/lib/uiIcon';
 import { ref, reactive, computed, watch } from 'vue';
-import http, { toast, confirmDialog } from '../api.js';
+import http, { toast, confirmDialog } from './api.js';
 import { LEVEL_CAP } from '@/hud/levels.js';
 
 const SITE_NAMES = { grammar: '英语语法', clang: 'C语言' };

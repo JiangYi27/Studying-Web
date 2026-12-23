@@ -1,5 +1,5 @@
 <script setup>
-import { iconHref } from '@/uiIcon';
+import { iconHref } from '@/lib/uiIcon';
 /**
  * 手机端底部导航（≤900px 才显示，桌面完全不渲染）
  *
@@ -10,7 +10,7 @@ import { iconHref } from '@/uiIcon';
  */
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { COURSE_ROUTE_NAMES } from '@/courseModules';
+import { COURSE_ROUTE_NAMES } from '@/data/courseModules';
 
 const route = useRoute();
 const router = useRouter();

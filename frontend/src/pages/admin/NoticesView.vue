@@ -296,11 +296,11 @@
 </template>
 
 <script setup>
-import { iconHref } from '@/uiIcon';
+import { iconHref } from '@/lib/uiIcon';
 import { ref, reactive, computed, onBeforeUnmount } from 'vue';
-import http, { toast, confirmDialog, registerAdminLeave } from '../api.js';
-import { useSiteStore } from '../stores/site.js';
-import { ROUTE_GROUPS, PICKER_ICONS } from '../features.js';
+import http, { toast, confirmDialog, registerAdminLeave } from './api.js';
+import { useSiteStore } from './stores/site.js';
+import { ROUTE_GROUPS, PICKER_ICONS } from './features.js';
 import NoticeCard from '@/components/NoticeCard.vue';
 import NoticeModal from '@/components/NoticeModal.vue';
 

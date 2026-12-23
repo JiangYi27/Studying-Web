@@ -8,7 +8,7 @@ const router = express.Router();
 const store = require('../../config/store');    // 账号接口（listAccounts/getAccount），底层复用 db/database
 const db = require('../../db/database');        // 审计日志 addAuditLog 等接口
 const { requireAdmin } = require('../../middleware/requireAdmin');
-const { ok, fail } = require('../../utils/response');
+const { ok, fail } = require('../../utils/respond');
 
 // 子路由
 const authRouter = require('./auth');            // 管理员登录/登出/状态（公开）

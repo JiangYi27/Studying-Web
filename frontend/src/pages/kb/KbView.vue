@@ -149,7 +149,7 @@
 </template>
 
 <script setup>
-import { iconHref } from '@/uiIcon';
+import { iconHref } from '@/lib/uiIcon';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { SECTIONS } from './kb-data.js';
 import NumTool from './NumTool.vue';

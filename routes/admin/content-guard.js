@@ -24,7 +24,7 @@
 const express = require('express');
 const router = express.Router();
 const contentGuard = require('../../utils/contentGuard');
-const { ok, fail } = require('../../utils/response');
+const { ok, fail } = require('../../utils/respond');
 
 /** 统一的页码解析：size 上限 200，防止一次拉爆内存 */
 function pageArgs(q) {

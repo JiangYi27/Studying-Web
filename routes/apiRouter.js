@@ -10,7 +10,7 @@ const expEngine = require('../models/expModel');
 const scratchPool = require('../config/scratch-pool');
 // 拓展知识「推荐」篇目（管理员后台可勾选，写入 config/extension-recommended.json）
 const extensionRecommended = require('../config/extension-recommended');
-const requireAuth = require('../middleware/auth');
+const requireAuth = require('../middleware/requireAuth');
 const config = require('../config');
 const featureRegistry = require('../config/features');
 // 内容安全检查（词表见 config/content-guard/，引擎见 utils/contentGuard/）
@@ -32,7 +32,7 @@ const {
   mergeStudyStats,
   mergeVocab,
   mergeBadges,
-} = require('../utils/userDataMerge');
+} = require('../utils/studyDataMerge');
 
 // ---------- 排行榜（全站汇总，仅需登录、不要求选站） ----------
 // ?metric=exp|time|streak|sections&limit=100；返回全站排行 + 当前用户名次

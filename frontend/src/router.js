@@ -1,7 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import { useUserStore } from '@/stores/userStore';
 import { useSiteStore } from '@/stores/siteStore';
-import { COURSE_MODULES, modulesForSite } from '@/courseModules';
+import { COURSE_MODULES, modulesForSite } from '@/data/courseModules';
 
 const LoginView = () => import('@/pages/login/LoginView.vue');
 const HomeView = () => import('@/pages/home/HomeView.vue');
