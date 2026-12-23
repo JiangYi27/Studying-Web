@@ -1034,7 +1034,10 @@ export default {
     // ---- 设置 ----
     const settings = ref(loadSettings());
     function loadSettings() {
-      const s = kGet('settings', null) || {};
+      // ⚠️ kGet('settings', null) 的 null fallback 推断不出类型，脏数据要自己挡。
+      //    读到字符串/数组时若直接 pick(key)，settings.value[key] 会是 undefined。
+      const raw = kGet('settings', null);
+      const s = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
       const pick = (key) => {
         const r = SETTING_RANGE[key];
         if (key === 'newPerDay' && Number(s[key]) === UNLIMITED) return UNLIMITED;
@@ -1099,13 +1102,16 @@ export default {
        ════════════════════════════════════════════════════════════════════════ */
 
     // 读全局数据；首次访问时把旧版"按词库分散存储"的数据合并迁移过来
+    // ⚠️ kGet(k, null) 传 null fallback 时无法推断期望类型（见 vocabSync 的 typeMatches），
+    //    所以这里必须自己判「是不是普通对象」—— 脏数据（字符串/数组）绝不能当进度表用。
+    const isPlainObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
     function loadGlobal(k, fallback, merge) {
       const g = kGet(k, null);
-      if (g) return g;
+      if (isPlainObj(g)) return g;
       let acc = fallback;
       for (const bk of Object.keys(LEGACY_BOOKS)) {
         const per = kGet(bk + '_' + k, null);
-        if (per) acc = merge(acc, per);
+        if (isPlainObj(per)) acc = merge(acc, per);
       }
       kSet(k, acc);
       return acc;
@@ -1118,12 +1124,12 @@ export default {
     }
     function loadStats() {
       const s = kGet('todayStats', null);
-      if (s && s.date === today()) return s;
+      if (isPlainObj(s) && s.date === today()) return s;
       // 全局 key 不存在（旧版分库数据）→ 迁移合并同日期数据
       let merged = null;
       for (const bk of Object.keys(LEGACY_BOOKS)) {
         const per = kGet(bk + '_todayStats', null);
-        if (per && per.date === today()) {
+        if (isPlainObj(per) && per.date === today()) {
           merged = merged || { date: today(), learned: 0, reviewed: 0, correct: 0, fuzzy: 0, wrong: 0 };
           merged.learned += per.learned || 0; merged.reviewed += per.reviewed || 0;
           merged.correct += per.correct || 0; merged.fuzzy += per.fuzzy || 0; merged.wrong += per.wrong || 0;
@@ -1133,7 +1139,12 @@ export default {
       return { learned: 0, reviewed: 0, correct: 0, fuzzy: 0, wrong: 0 };
     }
     function saveStats(s) { s.date = today(); kSet('todayStats', s); }
-    function loadFavs() { return kGet('favs', []); }
+    // ⚠️ favs 必须是数组：模板里 favs.length / favs.map / favs.some 共 15 处使用点，
+    //    一旦读到 undefined 就是线上那个 `Cannot read properties of undefined (reading 'length')`。
+    function loadFavs() {
+      const v = kGet('favs', []);
+      return Array.isArray(v) ? v.filter((f) => f && f.id) : [];
+    }
 
     /* ══ 09 · 进度 / 打卡 / 统计写入 ════════════════════════════
        ⚠️ dataVersion 是「非响应式存储数据」的刷新开关：任何读 progress / checkins /

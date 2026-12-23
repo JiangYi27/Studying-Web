@@ -104,14 +104,42 @@ function mergeStudyStats(oldData, incoming) {
 
 // 词汇数据按 key 逐键合并：离线/旧设备的快照只带自己有的键，
 // 整体覆盖会抹掉云端其他设备已同步的进度，因此云端独有键一律保留。
+//
+// ⚠️ 2026-12-23：这里原来只校验 kv 是对象，**不校验每个键的值类型**。
+//    一旦某端写进类型不符的值（favs 变成字符串、progress 变成数组），
+//    合并后原样下发，前端模板 `favs.length` 直接抛
+//    `Cannot read properties of undefined (reading 'length')` —— 线上背单词页白屏。
+//    现在按「已知键的期望类型」过滤，类型不符的键直接丢弃（宁可不合并也不要污染云端）。
+const VOCAB_KV_TYPES = {
+  favs: 'array',      // 收藏生词本
+  progress: 'object', // 学习进度表（key = 单词）
+  checkins: 'object', // 打卡记录
+  settings: 'object', // 学习量设置
+  todayStats: 'object',
+  currentList: 'string',
+};
+function vocabValueOk(key, value) {
+  const want = VOCAB_KV_TYPES[key];
+  // 未知键（含 dayStats_<date> 这类动态键）不做类型约束，原样保留以免误伤
+  if (!want) return true;
+  if (want === 'array') return Array.isArray(value);
+  if (want === 'object') return !!value && typeof value === 'object' && !Array.isArray(value);
+  if (want === 'string') return typeof value === 'string';
+  return true;
+}
 function mergeVocab(oldData, incoming) {
   const iv = incoming && incoming.vocab;
   if (!iv || typeof iv !== 'object') return null;
   const ov = oldData && oldData.vocab;
-  if (!ov || typeof ov !== 'object') return iv;
-  const oKv = (ov.kv && typeof ov.kv === 'object') ? ov.kv : {};
+  const oKv = (ov && ov.kv && typeof ov.kv === 'object') ? ov.kv : {};
   const iKv = (iv.kv && typeof iv.kv === 'object') ? iv.kv : {};
-  return { v: 1, kv: { ...oKv, ...iKv } };
+  const merged = {};
+  for (const src of [oKv, iKv]) {
+    for (const k of Object.keys(src)) {
+      if (vocabValueOk(k, src[k])) merged[k] = src[k];
+    }
+  }
+  return { v: 1, kv: merged };
 }
 
 /**

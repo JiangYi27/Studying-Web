@@ -39,16 +39,45 @@ function getLocalParsed(index) {
 }
 
 /**
+ * 值类型是否与 fallback 兼容。
+ *
+ * 🔴 2026-12-23 新增：线上背单词报 `Cannot read properties of undefined (reading 'length')`，
+ *    根因是 kGet 只判 null/undefined、**不判类型**。两条路径都可能塞进类型不符的值：
+ *      · getLocalParsed 在 JSON.parse 失败时返回**原始字符串**（历史兼容），
+ *        于是 `favs` 可能变成字符串 —— 模板里 `favs.length` 不报错，但 `favs.map` 立刻炸；
+ *      · 后端 utils/studyDataMerge.js 的 mergeVocab 只校验 `kv` 是对象，
+ *        不校验每个键的值类型，云端脏数据会原样下发。
+ *    一旦 favs/progress 变成 undefined 或 null，模板 `favs.length` 直接抛上面那个错。
+ *
+ * 规则：fallback 是数组 → 值必须是数组；fallback 是普通对象 → 值必须是非数组对象；
+ * fallback 是 string / number / boolean → 值必须是同类型原始值。
+ * fallback 为 null / undefined 时无法推断，原样放行（调用方自己负责，见 VocabularyView 的 loadSettings）。
+ */
+function typeMatches(value, fallback) {
+  if (Array.isArray(fallback)) return Array.isArray(value);
+  if (fallback === null || fallback === undefined) return true;
+  if (typeof fallback === 'object') {
+    return !!value && typeof value === 'object' && !Array.isArray(value);
+  }
+  return typeof value === typeof fallback;
+}
+
+/**
  * 读某个索引的值（返回解析后的对象/数组/字符串），无数据回退 fallback。
  * 云镜像就绪后以镜像为准，否则读本地缓存。
+ *
+ * ⚠️ 返回值类型与 fallback 一致：类型不符的脏数据一律回退 fallback，
+ *    宁可少读一条也不要让 `favs.length` / `progress[id]` 这类访问在界面上炸。
  */
 export function kGet(index, fallback) {
+  let v;
   if (mirror && mirror.kv && Object.prototype.hasOwnProperty.call(mirror.kv, index)) {
-    const v = mirror.kv[index];
-    return v === undefined || v === null ? fallback : v;
+    v = mirror.kv[index];
+  } else {
+    v = getLocalParsed(index);
   }
-  const v = getLocalParsed(index);
-  return v === undefined || v === null ? fallback : v;
+  if (v === undefined || v === null) return fallback;
+  return typeMatches(v, fallback) ? v : fallback;
 }
 
 /**

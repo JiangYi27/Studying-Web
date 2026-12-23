@@ -134,8 +134,13 @@ export function yesterdayKey() {
 
 /* ── 队列 ───────────────────────────────────────────────────────────── */
 
-/** 原地洗牌并返回同一个数组（调用方依赖这个「就地改」语义，别改成返回新数组）。 */
+/** 原地洗牌并返回同一个数组（调用方依赖这个「就地改」语义，别改成返回新数组）。
+ *
+ * ⚠️ 入参非数组时返回空数组而不是抛错：调用方（buildQueues / v2BuildQueue / refillReviewQueue）
+ *    拿到的队列为空只会显示「今天没有要背的词」，而抛错会让整个背单词页白屏。
+ */
 export function shuffle(arr) {
+  if (!Array.isArray(arr)) return [];
   for (let i = arr.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [arr[i], arr[j]] = [arr[j], arr[i]];

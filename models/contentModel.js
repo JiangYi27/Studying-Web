@@ -142,7 +142,21 @@ async function buildStructure(site, module) {
   if (cachedRoot === contentRoot && cachedChapters) return filterByModule(cachedChapters, module);
   const chapters = [];
   const entries = await fs.readdir(contentRoot, { withFileTypes: true });
-  const dirEntries = entries.filter((e) => e.isDirectory());
+  // ⚠️ 2026-12-23：原来只过滤「是不是目录」，knowledge/ 下**任何**子目录都会被当成一个章节。
+  //    「词类 - 副本」此前一直在后台和课程页显示成多余章节（已归档到 archive/）。
+  //    判据：目录里必须至少有一个 .md 小节 —— 没有正文的不可能是章节。
+  //    ⚠️ 不能改成「必须有 _meta.md」：knowledge/extension 与 extension-mp 下 7 个
+  //    真实章节全都没有 _meta.md（靠目录名兜底排序），要求它会把这 7 章直接删掉。
+  const dirEntries = [];
+  for (const e of entries) {
+    if (!e.isDirectory()) continue;
+    let hasMd = false;
+    try {
+      const files = await fs.readdir(path.join(contentRoot, e.name));
+      hasMd = files.some((f) => f.endsWith('.md'));
+    } catch (_) { continue; }   // 读不了（权限/竞态删除）就当不是章节
+    if (hasMd) dirEntries.push(e);
+  }
 
   // 章节顺序：读每个目录下的 _meta.md（front-matter: chapterOrder / chapterTitle / group）。
   // 目录本身没有 front-matter 可读，所以用一个元数据文件承载；没有 _meta.md 的目录排在最后。
