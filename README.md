@@ -53,7 +53,7 @@
 │       └── assets/        字体
 │
 ├── public/            ★ 不经构建、直接对外的静态文件
-│   ├── wordbooks/         词库 JSON（22 个，共 67M）
+│   ├── wordbooks/         词库 JSON（22 个，共 68M）
 │   ├── image/ audio/ video/   媒体资源
 │   ├── ds/ co/ cn/ os/    408 四个专栏的独立讲次页
 │   ├── exam/              C 语言试卷
@@ -140,16 +140,22 @@ npm run dev
 |---|---|
 | `npm run dev` | 后端 + Vite 并行启动 |
 | `npm run server` / `npm run server:nodemon` | 只启动后端 |
-| `npm run build` | Vite 构建到 `dist/` |
+| `npm run check:vue` | 校验所有 options-setup 组件的「模板引用 × `setup()` return」是否对齐 |
+| `npm run build` | 先跑 `check:vue`（prebuild 钩子），通过才 Vite 构建到 `dist/` |
 | `npm run deploy` | 构建 + 增量部署 |
 | `npm run deploy:restart` | 构建 + 部署 + 重启 PM2 |
 | `npm run deploy:full` | 构建 + 全量部署 + 重启 |
 
-## 两个要注意的坑
+## 三个要注意的坑
 
 1. **`dist/` 不是 `public/` 的替代品，是补充。** Vite 的 `outDir` 故意放在 `publicDir` 之外，否则 `public/` 会被整份复制进 `dist/`，而且 `emptyOutDir` 清空时会把这些复制品一起删掉，构建一旦中断站点就白屏。静态文件走 `public/`，打包产物走 `dist/assets/`（由 `server.js` 显式映射 `/assets`）。
 
-2. **仓库是公开的，敏感内容靠 `.gitignore` 挡。** 词表（`config/content-guard/*.txt`）、邀请码（`config/invite.json`）、`.env` 都不提交，走 `.deploy/push-files.js` 推送。改 `.gitignore` 前想清楚这一点。
+2. **options API 的 `setup()` 没有编译期校验。** 模板用到的每个标识符都必须出现在 `setup()` 末尾的 `return` 里，
+   漏一个就是**静默 undefined**（按钮点不动 / 列表渲染成空 / 图标不显示），而构建和 lint 全绿。
+   所以 `npm run build` 前挂了 `prebuild` 钩子跑 `tools/check-vue-expose.cjs` —— 漏暴露会直接拦住构建，
+   也就拦住了部署。改这类组件后手动跑一次 `npm run check:vue` 更快；急用想跳过就直接 `npx vite build`。
+
+3. **仓库是公开的，敏感内容靠 `.gitignore` 挡。** 词表（`config/content-guard/*.txt`）、邀请码（`config/invite.json`）、`.env` 都不提交，走 `.deploy/push-files.js` 推送。改 `.gitignore` 前想清楚这一点。
 
 ## 文档
 

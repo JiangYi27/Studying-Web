@@ -10,6 +10,8 @@
     "dev": "concurrently -n server,vite -c blue,green \"node server.js\" \"vite\"",
     "build": "vite build",
     "preview": "vite preview",
+    "check:vue": "node tools/check-vue-expose.cjs --all",
+    "prebuild": "node tools/check-vue-expose.cjs --all",
     "deploy": "npm run build && node .deploy/deploy.js",
     "deploy:restart": "npm run build && node .deploy/deploy.js --restart",
     "deploy:full": "npm run build && node .deploy/deploy.js --full --restart"
