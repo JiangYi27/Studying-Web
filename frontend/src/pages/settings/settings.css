@@ -1,0 +1,1050 @@
+/* ==================== 设置页样式 ==================== */
+.st-view {
+  display: grid;
+  grid-template-columns: 180px 1fr;
+  gap: 20px;
+  max-width: 1280px;
+  padding: 24px 16px;
+  margin: 0 auto;
+}
+/* 独立页（/appearance）：没有左侧导航，必须塌成一列。
+   之前 nav 是 v-if，注释节点不算网格项，内容就掉进第一列那 180px 里，
+   结果是整页挤成竖排单字（2026-12-10 截图发现）。 */
+.st-view-solo { grid-template-columns: minmax(0, 1fr); }
+
+/* 设置页标题居中（返回按钮已移至底部悬浮） */
+.st-header { justify-content: flex-start; }
+
+/* ---- 图标：统一走自制 sprite（public/icons/nav-icons.svg），与侧边栏同一套描边风格 ----
+   sprite 的 symbol 不带 stroke-width，线宽在这里定，整套调粗细只改一处。
+   用 em 作单位：放在按钮/文字里自动跟字号走，不必逐个写尺寸。 */
+.st-svg {
+  width: 1em;
+  height: 1em;
+  flex: none;
+  stroke-width: 1.9;
+  vertical-align: -0.14em;
+}
+
+/* 底部悬浮返回按钮 */
+.st-back-fab {
+  position: fixed;
+  left: 80px;
+  bottom: 20px;
+  z-index: 50;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 18px;
+  border-radius: 20px;
+  border: 1px solid var(--border, rgba(0,0,0,.08));
+  background: var(--surface, rgba(255,255,255,.9));
+  backdrop-filter: blur(10px);
+  box-shadow: 0 4px 16px rgba(0,0,0,.1);
+  color: var(--text-secondary, #444);
+  font-size: 13px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background .15s, color .15s, transform .15s;
+}
+.st-back-fab:hover { background: var(--hover, rgba(0,0,0,.06)); color: var(--text, #111); transform: translateY(-2px); }
+.st-back-fab .st-svg { font-size: 13px; }
+
+/* ---- 页面标题栏 ---- */
+.st-header {
+  grid-column: 1 / -1;
+  margin: 2px 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+/* 标题左侧的图标底托：和侧边栏 .ico-tile 同一套做法（圆角方块 + 描边） */
+.st-title-tile {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  color: var(--accent);
+  background: linear-gradient(160deg, var(--surface), color-mix(in srgb, var(--accent) 13%, var(--surface)));
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.st-title-ico { width: 20px; height: 20px; stroke-width: 1.9; }
+.st-title-text { min-width: 0; }
+.st-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--border, #e6e8ec);
+  border-radius: 8px;
+  background: var(--surface, #fff);
+  color: var(--text-secondary, #444);
+  cursor: pointer;
+  font-size: 13px;
+  font-family: inherit;
+  transition: background .15s, color .15s;
+}
+.st-back:hover { background: var(--hover, rgba(0,0,0,.05)); color: var(--text, #111); }
+.st-back .st-svg { font-size: 13px; }
+.st-page-title {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: .2px;
+  color: var(--text);
+}
+/* 标题下一行小字：原来只有一个「设置」孤零零挂在中间，没有层级 */
+.st-page-sub {
+  margin: 3px 0 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+/* ---- 左侧导航（卡片式：与侧边栏一致的底托 + 线性图标） ---- */
+.st-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-self: start;
+  position: sticky;
+  top: 16px;
+  padding: 8px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, .04);
+}
+.st-nav-item {
+  display: flex; align-items: center; gap: 9px;
+  padding: 6px 9px 6px 6px; border-radius: 11px;
+  border: none; background: transparent; cursor: pointer;
+  color: var(--text-secondary, #4b5563);
+  font-family: inherit; font-size: 13.5px; font-weight: 500; text-align: left;
+  transition: background .15s, color .15s;
+}
+/* 图标底托：27px 圆角方块，和侧边栏 .ico-tile（28px）同一视觉重量 */
+.st-nav-tile {
+  width: 27px; height: 27px; flex: none;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 9px;
+  color: var(--muted);
+  background: var(--hover);
+  border: 1px solid transparent;
+  transition: background .15s, color .15s, border-color .15s;
+}
+.st-nav-ico { width: 16px; height: 16px; stroke-width: 1.9; }
+.st-nav-item:hover { background: var(--hover); color: var(--text); }
+.st-nav-item:hover .st-nav-tile { color: var(--text-secondary, #4b5563); }
+.st-nav-item.active {
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  color: var(--accent);
+  font-weight: 700;
+}
+.st-nav-item.active .st-nav-tile {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  border-color: color-mix(in srgb, var(--accent) 26%, transparent);
+}
+
+/* ---- 右侧内容 ---- */
+.st-content { min-width: 0; }
+.st-section { display: none; }
+.st-section.active { display: block; animation: st-fade .2s ease; }
+@keyframes st-fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+.st-group { margin-bottom: 22px; }
+.st-group-title {
+  font-size: 13px; font-weight: 600; color: var(--muted);
+  margin: 0 0 10px; padding-left: 2px;
+}
+/* 分组标题行：左标题、右「恢复默认」小按钮。
+   原来「恢复默认」独占一整组（一个按钮占一张卡），挪到标题行后到底部少一组。 */
+.st-group-title-row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px;
+}
+.st-group-reset {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 9px; border-radius: 999px;
+  border: 1px solid var(--border); background: transparent;
+  color: var(--muted); font-size: 11.5px; font-family: inherit;
+  cursor: pointer; transition: color .15s, border-color .15s, background .15s;
+}
+.st-group-reset:hover {
+  color: var(--accent); border-color: var(--accent);
+  background: var(--accent-dim, rgba(79, 70, 229, .08));
+}
+.st-group-reset .st-svg { font-size: 10px; }
+.st-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+/* 2026-11-23：一个分组里现在会放多张卡（外观 = 主题/质感/背景；数据管理 = 导出/清理）。
+   不加间距的话卡与卡直接贴死，只剩一条 1px 边线，看着像一整块糊在一起
+   —— 用户反馈「外观里面的区域都没有外边距」就是这个。 */
+.st-group > .st-card + .st-card,
+.st-group > .st-card + .st-bg-tabs { margin-top: 10px; }
+.st-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+}
+.st-row:last-child { border-bottom: none; }
+.st-row-label .st-row-title { font-size: 14px; display: block; }
+.st-row-label .st-row-desc { font-size: 12px; color: var(--muted); margin-top: 2px; display: block; }
+.st-row-action { display: flex; align-items: center; gap: 10px; flex: none; }
+
+/* ---- 开关 ---- */
+.st-toggle { position: relative; display: inline-block; width: 44px; height: 24px; flex: none; }
+.st-toggle input { opacity: 0; width: 0; height: 0; }
+.st-toggle .st-slider {
+  position: absolute; inset: 0; border-radius: 99px; cursor: pointer;
+  background: #d3d6dc; transition: background .2s ease;
+}
+.st-toggle .st-slider::before {
+  content: ''; position: absolute; width: 18px; height: 18px; left: 3px; top: 3px;
+  border-radius: 50%; background: #fff; transition: transform .2s ease;
+}
+.st-toggle input:checked + .st-slider { background: var(--accent); }
+.st-toggle input:checked + .st-slider::before { transform: translateX(20px); }
+
+/* ---- 主题色 ---- */
+/* 主题色选择：色块 + 名称（原来只有无名圆点，谁也看不出选的是什么色） */
+.st-theme-dots { display: flex; gap: 6px; flex-wrap: wrap; }
+.st-theme-item {
+  display: flex; flex-direction: column; align-items: center; gap: 5px;
+  padding: 7px 7px 6px; border-radius: 10px; cursor: pointer;
+  background: transparent; border: 1.5px solid transparent;
+  font-family: inherit;
+  transition: background .15s, border-color .15s;
+}
+.st-theme-dot {
+  width: 26px; height: 26px; border-radius: 50%; padding: 0;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .4), 0 1px 3px rgba(15, 23, 42, .14);
+}
+.st-theme-name { font-size: 11px; line-height: 1; color: var(--muted); white-space: nowrap; }
+.st-theme-item:hover { background: var(--hover-bg); }
+.st-theme-item:hover .st-theme-name { color: var(--text-secondary); }
+.st-theme-item.active { border-color: var(--accent); background: var(--accent-dim); }
+.st-theme-item.active .st-theme-name { color: var(--accent); font-weight: 600; }
+
+/* ---- 字号控制 ---- */
+.st-size-ctl { display: flex; align-items: center; gap: 10px; }
+.st-size-btn {
+  width: 30px; height: 30px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface);
+  color: var(--text); font-size: 15px; cursor: pointer;
+}
+.st-size-btn:hover { border-color: var(--accent); color: var(--accent); }
+.st-size-val { min-width: 34px; text-align: center; font-size: 14px; font-weight: 600; }
+
+/* ---- 磨砂玻璃分段选择 ---- */
+.st-seg {
+  display: flex; gap: 2px; padding: 3px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.st-seg-btn {
+  border: none; background: transparent; color: var(--muted);
+  font-size: 13px; font-weight: 500; cursor: pointer;
+  padding: 4px 12px; border-radius: 7px; transition: all 150ms ease;
+}
+.st-seg-btn:hover { color: var(--text); }
+.st-seg-btn.active {
+  background: var(--accent); color: #fff; font-weight: 600;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+}
+/* 粒子背景下磨砂被锁定为「清晰」：整体降透明度，表示不可调 */
+.st-seg.is-off { opacity: .62; }
+.st-seg.is-off .st-seg-btn { cursor: not-allowed; }
+.st-seg.is-off .st-seg-btn:hover { color: var(--muted); }
+.st-seg.is-off .st-seg-btn.active { color: #fff; }
+
+/* ---- 界面透明度滑块 ---- */
+.st-range {
+  width: 120px; height: 6px; border-radius: 3px;
+  accent-color: var(--accent); cursor: pointer;
+}
+.st-range-val { min-width: 34px; text-align: center; font-size: 13px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+
+
+/* ---- 渐变背景 ---- */
+.st-gradient-picker { display: flex; gap: 10px; flex-wrap: wrap; }
+.st-grad {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  border: none; background: transparent; cursor: pointer; font-size: 11px; color: var(--muted);
+}
+.st-grad-swatch {
+  width: 44px; height: 44px; border-radius: 10px;
+  border: 2px solid var(--border);
+  position: relative; overflow: hidden;
+}
+/* 色块预览要能看到色斑，否则设置页里的预览和实际效果对不上 */
+.st-grad-swatch::after {
+  content: ''; position: absolute; inset: 0;
+  background:
+    radial-gradient(60% 60% at 20% 25%, var(--sw-blob-1) 0%, transparent 70%),
+    radial-gradient(55% 55% at 78% 70%, var(--sw-blob-2) 0%, transparent 72%);
+  opacity: .75;
+}
+/* ⚠️ 旧代码里 .grad-lake / .grad-peach 压根没定义 → 这两个色块一直是无渐变的空白。
+   配色重做时一并补齐，别再漏。 */
+.grad-white    { background: #f7f8fa; }
+.grad-dusk     { background: linear-gradient(135deg, #dfe9ff 0%, #e8e4ff 38%, #f2e6ff 68%, #e6f0ff 100%); --sw-blob-1: #a8c4ff; --sw-blob-2: #c9b8f5; }
+.grad-ocean    { background: linear-gradient(135deg, #d8f0fb 0%, #dceeff 40%, #e2f6f2 72%, #dff0fa 100%); --sw-blob-1: #9fd8f2; --sw-blob-2: #a8e0e8; }
+.grad-lilac    { background: linear-gradient(135deg, #e8e2fb 0%, #f0e6fb 40%, #f6e8f4 72%, #e9e6fa 100%); --sw-blob-1: #b8a8ee; --sw-blob-2: #c8a8e8; }
+.grad-sakura   { background: linear-gradient(135deg, #fde8ef 0%, #fce8f4 38%, #fdf0e8 70%, #f7eaf2 100%); --sw-blob-1: #f8b8d0; --sw-blob-2: #e8b8e0; }
+.grad-mint     { background: linear-gradient(135deg, #dcf2ec 0%, #e2f4ee 40%, #e8f6ee 72%, #dff2f0 100%); --sw-blob-1: #9fdcc8; --sw-blob-2: #a8e8d0; }
+.grad-sand     { background: linear-gradient(135deg, #f8f0e2 0%, #f9efe6 40%, #f7f0e4 72%, #f5f2e8 100%); --sw-blob-1: #e8cfa8; --sw-blob-2: #f0d8b0; }
+.grad-mist     { background: linear-gradient(135deg, #eef1f5 0%, #f0f3f7 40%, #eef2f6 72%, #f2f4f7 100%); --sw-blob-1: #c8d0dc; --sw-blob-2: #d0dae4; }
+/* 纯白档不画色斑（与实际效果一致） */
+.grad-white::after { display: none; }
+
+.st-grad.active .st-grad-swatch { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(120,130,200,.12); }
+.st-grad.active { color: var(--text); font-weight: 600; }
+
+/* ---- 输入 ---- */
+.st-input {
+  width: 90px; padding: 6px 10px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface);
+  color: var(--text); font-size: 14px;
+}
+.st-input:focus { outline: none; border-color: var(--accent); }
+.st-input-num { width: 62px; text-align: center; }
+.st-input-suffix { font-size: 12px; color: var(--muted); }
+.st-time { width: 110px; }
+/* 倒计时日期输入：原生 date 控件在窄屏容易撑破，给个上限 */
+.st-input[type="date"] { width: 150px; }
+/* 倒计时「标题」：默认 90px 只放得下 5 个字，「距英语四六级」会被切掉。
+   桌面给到 220px；窄屏这一行改成上下排、输入框占满。 */
+.st-input-title { width: 220px; }
+@media (max-width: 760px) {
+  .st-row-action-grow { flex: 1 1 100%; min-width: 0; }
+  .st-input-title { width: 100%; }
+}
+
+/* ---- 欢迎区配色选择器 ----
+ * 卡片式（跟 .st-grad 同一范式），但色块更大：配色要看的是整片渐变的观感，
+ * 不是一小点颜色。 */
+.st-row-col { flex-direction: column; align-items: stretch; gap: 12px; }
+/* 10 套配色，列宽收窄一点：5 列 × 2 行正好放完，
+   太宽会在宽屏上拉成一行 10 个、每张色卡小到看不出配色差别。 */
+.st-hero-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 9px;
+  width: 100%;
+}
+.st-hero-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 8px 8px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: inherit;
+}
+.st-hero-item:hover { border-color: var(--accent); transform: translateY(-2px); }
+.st-hero-item.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.st-hero-swatch {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 42px;
+  border-radius: 8px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  overflow: hidden;
+}
+/* accent 圆点：一眼看出这套配色的主强调色 */
+.st-hero-dot {
+  position: absolute;
+  right: 5px; bottom: 5px;
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+.st-hero-name {
+  font-size: 12px;
+  color: var(--text);
+  font-weight: 500;
+}
+.st-hero-item.active .st-hero-name { color: var(--accent); font-weight: 700; }
+
+/* ---- 主题配色选择器（背景 + 欢迎区成套配对）----
+ * 形状：色块是圆角方块，里面嵌一团**圆形**欢迎区 —— 圆套圆。
+ *       旧版是"矩形卡里再套一张矩形小卡"，一排灰框，用户说「太矩形了」。
+ * 排布：一排 6 个、共 2 行；顺序由 theme.js 的 HERO_THEMES 决定（白色排第一）。
+ * ⚠️ 类名用 st-pal-*，绝不能复用 st-theme-item —— 主题色球也叫这个名，
+ *    同名会把两套控件串在一起（旧版就是这样：主题色球被套上灰边框 + 卡片底色）。 */
+.st-pal-picker {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 14px 10px;
+  width: 100%;
+}
+.st-pal-item {
+  position: relative;
+  display: flex; flex-direction: column; align-items: center; gap: 7px;
+  padding: 0; border: 0; background: transparent;
+  cursor: pointer; font-family: inherit; min-width: 0;
+}
+.st-pal-chip {
+  position: relative; display: block; width: 100%; aspect-ratio: 1 / 1;
+  border-radius: 19px; overflow: hidden;
+  /* 白色那套在白底上几乎看不出边，所以外阴影不能太弱 */
+  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, .09), 0 2px 8px rgba(15, 23, 42, .1);
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+.st-pal-item:hover .st-pal-chip { transform: translateY(-3px) scale(1.02); }
+/* 欢迎区那一团：圆形，带白边与内高光 —— 靠形状而不是边框表达「这是一张卡」 */
+.st-pal-hero {
+  position: absolute; left: 50%; top: 50%;
+  width: 62%; height: 62%; transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, .72);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .82), 0 3px 9px rgba(15, 23, 42, .12);
+}
+.st-pal-dot {
+  position: absolute; right: 13%; bottom: 13%;
+  width: 9px; height: 9px; border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, .92);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .18);
+}
+/* 选中：不靠描边把方块勾出来，也不整块压暗罩（压暗会把彩色压成灰，白费了配色本身）。
+   做法 = 外圈 ring + 右上角一个实心小勾标，颜色本身保持原样。 */
+.st-pal-check {
+  position: absolute; top: 6px; right: 6px;
+  width: 19px; height: 19px; border-radius: 50%;
+  display: none; align-items: center; justify-content: center;
+  font-size: 9px; font-style: normal; color: #fff;
+  background: var(--accent);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, .3);
+}
+.st-pal-name {
+  font-size: 11.5px; line-height: 1.2; color: var(--text-secondary);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+}
+.st-pal-item.active .st-pal-chip {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent), 0 4px 12px rgba(15, 23, 42, .13);
+}
+.st-pal-item.active .st-pal-check { display: flex; }
+.st-pal-item.active .st-pal-name { color: var(--accent); font-weight: 700; }
+.st-pal-item.vip .st-pal-chip { filter: saturate(.8); }
+.st-pal-picker.is-locked .st-pal-item { opacity: .5; cursor: not-allowed; }
+.st-pal-picker.is-locked .st-pal-item:hover .st-pal-chip { transform: none; }
+.st-pal-picker.is-locked .st-pal-chip { filter: grayscale(.85) brightness(1.06); }
+
+@media (max-width: 760px) {
+  .st-pal-picker { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 8px; }
+  .st-pal-chip { border-radius: 16px; }
+}
+@media (max-width: 560px) {
+  .st-pal-picker { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 10px; }
+  .st-pal-name { font-size: 11px; }
+}
+
+/* ---- 磨砂实时预览 ----
+ * 三档差别只有「玻璃背后有细节」时才看得出来，而本站内容永远不会滚到侧栏/顶栏下面，
+ * 所以给一块自带的彩色条纹 + 圆点做背景，玻璃片压上去。切档位它自己就变。
+ * 玻璃片的底色跟 --glass-alpha（界面透明度滑块）联动 —— 100% 时它也会变实，
+ * 让「透明度太高就看不到磨砂」这件事在预览里当场可见。 */
+.st-glass-demo {
+  position: relative; height: 74px;
+  margin: 0 18px 14px;
+  border-radius: 12px; overflow: hidden;
+  border: 1px solid var(--border);
+}
+.st-glass-demo-bg {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(circle at 17% 33%, #6f9dff 0 23px, transparent 25px),
+    radial-gradient(circle at 79% 68%, #ff9a72 0 20px, transparent 22px),
+    repeating-linear-gradient(45deg, #cfe2ff 0 9px, #ffe6d5 9px 18px);
+}
+.st-glass-demo-pane {
+  position: absolute; inset: 11px 24px;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, var(--glass-alpha, .7));
+  backdrop-filter: var(--fz-blur);
+  -webkit-backdrop-filter: var(--fz-blur);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .85);
+  font-size: 12px; font-weight: 500; color: #33405a;
+}
+.st-glass-demo-pane .st-svg { font-size: 11px; opacity: .8; }
+
+@media (max-width: 560px) {
+  .st-glass-demo { height: 64px; margin: 0 14px 12px; }
+  .st-glass-demo-pane { inset: 10px 16px; font-size: 11.5px; }
+}
+
+/* ---- 按钮 ---- */
+.st-btn {
+  padding: 7px 16px; border-radius: 8px; font-size: 13px; cursor: pointer;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+}
+.st-btn:hover { border-color: var(--accent); color: var(--accent); }
+.st-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.st-btn.ghost { border-color: var(--accent); color: var(--accent); }
+.st-btn-text {
+  border: none; background: none; color: var(--accent); font-size: 13px; cursor: pointer; padding: 4px 6px;
+}
+.st-btn-text:hover { text-decoration: underline; }
+
+/* ---- 关于 / 帮助 ---- */
+.st-about-logo { font-size: 34px; text-align: center; margin-bottom: 6px; }
+.st-about-name { text-align: center; font-size: 18px; font-weight: 700; }
+.st-about-ver { text-align: center; color: var(--muted); font-size: 13px; margin: 4px 0 12px; }
+/* ---- 帮助 · 常见问题（搜索 + 分组 + 折叠） ---- */
+.st-faq-count { font-size: 11.5px; font-weight: 600; color: var(--muted); margin-left: 6px; }
+
+.st-faq-search {
+  display: flex; align-items: center; gap: 8px;
+  height: 40px; padding: 0 12px; margin-bottom: 10px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+}
+.st-faq-search > .st-svg { font-size: 12.5px; color: var(--muted); }
+.st-faq-search input {
+  flex: 1; min-width: 0; height: 100%; border: 0; outline: none;
+  background: transparent; font-size: 13.5px; color: var(--text); font-family: inherit;
+}
+.st-faq-search input::placeholder { color: var(--muted); }
+.st-faq-search button {
+  flex: none; border: 0; background: transparent; cursor: pointer;
+  font-size: 12.5px; color: var(--muted); font-family: inherit;
+}
+.st-faq-search button:hover { color: var(--accent); }
+
+.st-faq-card { padding: 2px 0; }
+
+.st-faq-group {
+  display: flex; align-items: center; gap: 8px;
+  padding: 18px 18px 8px;
+  font-size: 12px; font-weight: 700; letter-spacing: .03em;
+  color: var(--text-2, var(--muted));
+}
+/* 分组前的小竖条：不然分组标题和问题行长得太像，一眼看不出层级 */
+.st-faq-group::before {
+  content: ''; flex: none;
+  width: 3px; height: 12px; border-radius: 2px;
+  background: var(--accent); opacity: .7;
+}
+.st-faq-card > .st-faq-group:first-child { padding-top: 14px; }
+/* 组与组之间给一条更明显的分界，组内问题行只做细线 */
+.st-faq-group:not(:first-child) { border-top: 1px solid var(--border); padding-top: 16px; }
+
+.st-faq-item { border-top: 1px solid var(--border); }
+.st-faq-head {
+  width: 100%; display: flex; align-items: center; gap: 12px;
+  padding: 12px 18px; border: 0; background: transparent; cursor: pointer;
+  text-align: left; font-family: inherit; color: var(--text);
+}
+.st-faq-head:hover { background: var(--hover); }
+.st-faq-q { flex: 1; font-size: 13.5px; font-weight: 600; line-height: 1.55; }
+.st-faq-arrow { flex: none; font-size: 10.5px; color: var(--muted); transition: transform .18s ease; }
+.st-faq-head.open .st-faq-arrow { transform: rotate(180deg); }
+
+.st-faq-a { padding: 0 18px 14px; font-size: 13px; line-height: 1.78; color: var(--muted); }
+.st-faq-a ul { margin: 0; padding-left: 18px; display: grid; gap: 3px; }
+.st-faq-a li::marker { color: var(--accent); }
+
+.st-faq-empty { padding: 26px 18px; text-align: center; font-size: 13px; color: var(--muted); }
+.st-faq-foot {
+  display: flex; align-items: center; justify-content: flex-end; gap: 10px;
+  margin-top: 10px; font-size: 13px; color: var(--muted);
+}
+
+/* ---- 保存提示 ---- */
+.st-toast {
+  position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%);
+  background: #1f2329; color: #fff; padding: 10px 20px; border-radius: 99px;
+  font-size: 13px; z-index: 1200; box-shadow: 0 8px 24px rgba(0,0,0,.25);
+  display: flex; align-items: center; gap: 8px;
+}
+
+/* ---- 密码弹窗 ---- */
+.st-modal-mask {
+  position: fixed; inset: 0; z-index: 1100;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(15, 17, 21, .5); padding: 20px;
+}
+.st-modal {
+  width: 100%; max-width: 360px; background: var(--surface);
+  border-radius: 14px; padding: 24px;
+}
+.st-modal h3 { margin: 0 0 16px; font-size: 16px; }
+.st-field { margin-bottom: 12px; position: relative; }
+.st-field label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+.st-field input {
+  width: 100%; padding: 9px 12px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+}
+.st-field input:focus { outline: none; border-color: var(--accent); }
+.st-modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+
+/* ---- 密码强度条 ---- */
+.st-pwd-strength { margin-top: 8px; }
+.st-pwd-strength .strength-bar {
+  height: 4px; background: var(--border); border-radius: 2px;
+  overflow: hidden; margin-bottom: 4px;
+}
+.st-pwd-strength .strength-fill {
+  display: block; height: 100%; width: 0; border-radius: 2px;
+  transition: width .3s, background .3s;
+}
+.st-pwd-strength .strength-fill.weak   { width: 33%; background: #ef4444; }
+.st-pwd-strength .strength-fill.medium { width: 66%; background: #f59e0b; }
+.st-pwd-strength .strength-fill.strong { width: 100%; background: #22c55e; }
+.st-pwd-strength .strength-text { font-size: 12px; color: var(--muted); }
+.st-pwd-strength .strength-text.is-weak   { color: #ef4444; }
+.st-pwd-strength .strength-text.is-medium { color: #f59e0b; }
+.st-pwd-strength .strength-text.is-strong { color: #22c55e; }
+.st-pwd-match { font-size: 12px; margin-top: 6px; min-height: 16px; }
+.st-pwd-match.match   { color: #22c55e; }
+.st-pwd-match.mismatch { color: #ef4444; }
+.st-pwd-others { margin-top: 4px; }
+.st-check { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); cursor: pointer; }
+.st-check input { width: 15px; height: 15px; accent-color: var(--accent); cursor: pointer; }
+
+/* 账号 banner */
+.st-banner {
+  display: flex; align-items: flex-start; gap: 16px;
+  padding: 20px; background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+.st-banner-avatar {
+  width: 64px; height: 64px; border-radius: 50%; flex: none;
+  position: relative;
+  background: var(--accent); color: #fff; font-size: 22px; font-weight: 600;
+}
+.st-banner-avatar-img {
+  width: 100%; height: 100%; border-radius: 50%; object-fit: cover;
+  display: block;
+}
+.st-banner-avatar-fallback {
+  width: 100%; height: 100%; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+  color: #fff; font-size: 26px; font-weight: 700; letter-spacing: 0;
+}
+.st-banner-avatar-edit {
+  position: absolute; right: -2px; bottom: -2px;
+  width: 22px; height: 22px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  border: 2px solid var(--surface);
+  background: var(--accent); color: #fff; font-size: 9px; cursor: pointer;
+}
+.st-banner-avatar-edit:hover { filter: brightness(1.1); }
+.st-banner-info { flex: 1; min-width: 0; }
+.st-banner-name { font-size: 20px; font-weight: 700; margin-bottom: 6px; }
+.st-banner-username, .st-banner-email {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 14px; color: var(--muted); margin-bottom: 3px;
+}
+.st-banner-username .st-svg, .st-banner-email .st-svg { color: var(--accent); }
+.st-banner-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.st-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 12px; color: var(--muted);
+  background: var(--hover); padding: 2px 8px; border-radius: 99px;
+}
+.st-banner-sig {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 13px; color: var(--muted);
+  flex: 1 1 100%; order: 3;
+  width: 100%; margin-top: 6px;
+  padding: 10px 14px;
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+  border-radius: 8px;
+}
+.st-banner-sig .st-svg { color: var(--accent); font-size: 12px; }
+.st-banner-actions {
+  display: flex; gap: 8px; flex: none;
+  margin-left: auto; align-self: flex-start;
+}
+
+/* ---- 成长等级卡 ---- */
+.st-tier-card {
+  display: flex; align-items: center; gap: 20px;
+  padding: 22px 24px;
+}
+.st-tier-badge { flex: none; }
+.st-tier-main { flex: 1; min-width: 0; }
+.st-tier-head {
+  display: flex; align-items: baseline; gap: 10px;
+  flex-wrap: wrap;
+}
+.st-tier-name { font-size: 17px; font-weight: 700; }
+.st-tier-lv { font-size: 13px; font-weight: 600; color: var(--accent); }
+.st-tier-lv em { font-style: normal; color: #f59e0b; letter-spacing: 0.04em; }
+.st-tier-desc { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+.st-tier-prog {
+  display: flex; align-items: center; gap: 12px;
+  margin-top: 10px;
+}
+.st-tier-bar {
+  flex: 1; height: 8px; border-radius: 99px;
+  background: var(--hover); overflow: hidden;
+}
+.st-tier-bar-fill {
+  display: block; height: 100%; border-radius: 99px;
+  transition: width .4s ease;
+  box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.st-tier-num {
+  font-size: 12px; color: var(--muted); white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 七段位进度节点 */
+.st-tier-strip { display: flex; margin-top: 16px; }
+.st-tier-node {
+  flex: 1; min-width: 0; position: relative;
+  display: flex; flex-direction: column; align-items: center; gap: 5px;
+}
+.st-tier-node::before {
+  content: ''; position: absolute; top: 11px; left: -50%;
+  width: 100%; height: 2px; background: var(--border);
+}
+.st-tier-node:first-child::before { display: none; }
+.st-tier-node.done::before {
+  background: linear-gradient(90deg, #34d399, var(--accent));
+  opacity: .55;
+}
+.st-tier-node-dot {
+  position: relative; z-index: 1;
+  width: 24px; height: 24px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; font-size: 10px;
+  box-shadow: 0 0 0 3px var(--surface);
+  opacity: .3; filter: grayscale(.85);
+  transition: transform .25s ease, opacity .25s ease;
+}
+.st-tier-node.done .st-tier-node-dot,
+.st-tier-node.current .st-tier-node-dot { opacity: 1; filter: none; }
+.st-tier-node.current .st-tier-node-dot {
+  transform: scale(1.15);
+  box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.st-tier-node-lbl {
+  font-size: 11px; color: var(--muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  max-width: 100%;
+}
+.st-tier-node.done .st-tier-node-lbl { color: var(--text); }
+.st-tier-node.current .st-tier-node-lbl {
+  color: var(--text); font-weight: 600;
+}
+
+@media (max-width: 560px) {
+  .st-tier-card { flex-direction: column; text-align: center; gap: 14px; }
+  .st-tier-head { justify-content: center; }
+  .st-tier-prog { flex-direction: column; gap: 8px; }
+  .st-tier-node-lbl { font-size: 10px; }
+}
+
+/* 背景模式 tabs */
+.st-bg-tabs {
+  display: flex; gap: 8px; margin-bottom: 10px;
+}
+.st-bg-tab {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 16px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--border); background: var(--surface);
+  color: var(--muted); font-size: 13px;
+}
+.st-bg-tab.active {
+  color: var(--accent); border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+}
+.st-bg-panel { margin-bottom: 0; }
+
+/* 粒子背景选择：6 款 3 列（视频壁纸已下线，2026-11-24） */
+.st-particle-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+  width: 100%;
+}
+.st-particle-card {
+  position: relative; border-radius: 10px; overflow: hidden;
+  border: 2px solid var(--border); background: #000; padding: 0;
+  cursor: pointer; height: 82px; transition: border-color .18s, box-shadow .18s, transform .18s;
+}
+.st-particle-card:hover { transform: translateY(-2px); }
+.st-particle-card.active { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent); }
+.st-particle-poster {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+}
+.st-particle-name {
+  position: absolute; left: 6px; bottom: 5px; font-size: 11px; color: #fff;
+  text-shadow: 0 1px 3px rgba(0,0,0,.8); background: rgba(0,0,0,.42);
+  padding: 1px 6px; border-radius: 99px;
+}
+.st-particle-tag {
+  position: absolute; top: 5px; left: 6px; font-size: 9px; font-weight: 800;
+  padding: 1px 5px; border-radius: 5px; letter-spacing: .03em;
+  color: #fff; background: rgba(124,58,237,.72);
+}
+.st-particle-tag.light { background: rgba(13,148,136,.78); }
+.st-particle-check {
+  position: absolute; top: 5px; right: 5px;
+  width: 19px; height: 19px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--accent); color: #fff; font-size: 10px;
+}
+/* 实时大预览：16:9 iframe，只渲染粒子（noctl 模式隐藏面板与模拟内容层） */
+.st-particle-live {
+  position: relative; width: 100%; aspect-ratio: 16 / 9; min-height: 160px;
+  border-radius: 12px; overflow: hidden; border: 1px solid var(--border);
+  background: #08080f;
+}
+.st-particle-live iframe {
+  position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block;
+  pointer-events: none;
+}
+.st-particle-live-tag {
+  position: absolute; right: 8px; top: 8px; z-index: 1;
+  font-size: 10px; font-weight: 700; color: #fff;
+  background: rgba(0,0,0,.42); padding: 3px 8px; border-radius: 99px;
+  display: inline-flex; align-items: center; gap: 5px;
+}
+@media (max-width: 560px) {
+  .st-particle-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* 下拉/数字/文件输入 */
+.st-select {
+  padding: 6px 10px; border-radius: 8px; font-size: 13px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+}
+.st-select:focus { outline: none; border-color: var(--accent); }
+.st-bgm-hint {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 12px; border-radius: 999px;
+  font-size: 12px; font-weight: 600; white-space: nowrap;
+  color: var(--accent, #4338ca);
+  background: color-mix(in srgb, var(--accent, #4338ca) 10%, transparent);
+  border: 1px dashed color-mix(in srgb, var(--accent, #4338ca) 45%, transparent);
+}
+/* 关于信息网格 */
+.st-about-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  padding: 8px 0;
+}
+.st-about-item {
+  padding: 14px 18px; border-bottom: 1px solid var(--border);
+}
+.st-about-item:nth-child(even) { border-left: 1px solid var(--border); }
+.st-about-label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.st-about-value { font-size: 14px; font-weight: 600; }
+.st-about-note {
+  margin: 14px 0 0; font-size: 13px; color: var(--muted); line-height: 1.7;
+  padding: 0 2px;
+}
+
+/* 编辑资料头像 */
+.st-modal-wide { max-width: 420px; }
+.st-avatar-edit { text-align: center; margin-bottom: 16px; }
+.st-avatar-edit-wrap {
+  position: relative; width: 88px; height: 88px; margin: 0 auto;
+}
+.st-avatar-edit-preview {
+  width: 100%; height: 100%; border-radius: 50%; object-fit: cover;
+  border: 3px solid var(--surface); box-shadow: 0 0 0 1px var(--border);
+}
+.st-avatar-edit-fallback {
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+  color: #fff; font-size: 34px; font-weight: 700;
+}
+.st-avatar-edit-btn {
+  position: absolute; right: 0; bottom: 0;
+  width: 26px; height: 26px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--accent); color: #fff; font-size: 11px; cursor: pointer;
+}
+.st-avatar-tip { font-size: 12px; color: var(--muted); margin: 8px 0 0; }
+.st-field-count {
+  font-size: 11px; color: var(--muted);
+  position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+  pointer-events: none;
+}
+/* 有字数计数的输入框，右侧留白避免文字重叠 */
+.st-field:has(.st-field-count) input { padding-right: 56px; }
+.st-edit-err { color: #ef4444; font-size: 12px; margin: 4px 0 0; }
+
+/* 渐变 swatch：已全部集中到文件上方的 .grad-* 一组定义。
+   （旧的 .grad-lake / .grad-peach 补充定义在文件末尾，会覆盖上方同名规则，已移除）*/
+
+/* 加载占位 */
+.st-loading { padding: 40px 0; }
+
+@media (max-width: 720px) {
+  .st-view { grid-template-columns: 1fr; }
+  /* 手机上导航变成一行横滚的胶囊：保留卡片底 + 底托，去掉竖向间距 */
+  .st-nav {
+    position: static;
+    flex-direction: row;
+    gap: 6px;
+    padding: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border-radius: 14px;
+  }
+  .st-nav::-webkit-scrollbar { display: none; }
+  .st-nav-item { flex: none; padding: 4px 12px 4px 5px; gap: 7px; }
+  .st-nav-tile { width: 24px; height: 24px; border-radius: 8px; }
+  .st-nav-ico { width: 15px; height: 15px; }
+}
+
+/* ---- 会员（VIP）---- */
+/* 生效中的权益用金色点一下，未生效保持灰底 —— 只用一处强调色，别和主题色抢 */
+.st-chip.on {
+  color: #7a5606;
+  background: #f3e3b8;
+}
+.vip-chip .st-svg { font-size: 11px; }
+.st-row-value {
+  font-size: 13px; color: var(--text-secondary, #6b7280); white-space: nowrap;
+}
+.st-note {
+  margin: 10px 2px 0;
+  font-size: 12px; color: var(--muted); line-height: 1.6;
+}
+
+/* ---- 欢迎区配色：VIP 专属项 ---- */
+/* 保持可点（点了会提示），只是视觉上弱化 + 右上角挂锁 —— 直接 disabled 会让用户
+   不知道为什么点不动，提示一句更有用。 */
+.st-hero-item { position: relative; }
+.st-hero-item.locked { opacity: .62; }
+.st-hero-item.locked .st-hero-swatch { filter: grayscale(.55); }
+.st-hero-lock {
+  /* 左上角：右下角是 accent 圆点、右上角是选中勾，只有这里空着 */
+  position: absolute; top: 4px; left: 4px;
+  display: inline-flex; align-items: center; gap: 2px;
+  padding: 1px 5px; border-radius: 999px;
+  background: #f3e3b8; color: #7a5606;
+  font-size: 9px; font-weight: 500; font-style: normal;
+  line-height: 1.5;
+}
+.st-hero-lock .st-svg { font-size: 9px; }
+
+/* ---- 普通档外观锁定（颜色类强制全白 / 中性灰蓝） ----
+   与上面 VIP 专属项同一范式：**保持可点**（点了由 setPref 兜住并提示），
+   只是视觉弱化 + 挂锁。直接 disabled 用户会不知道为什么点不动。 */
+.st-hero-picker.is-locked .st-hero-item { opacity: .5; }
+.st-hero-picker.is-locked .st-hero-item .st-hero-swatch { filter: grayscale(.85) brightness(1.06); }
+.st-theme-dots.is-locked .st-theme-item { opacity: .5; cursor: not-allowed; }
+.st-theme-dots.is-locked .st-theme-item .st-theme-dot { filter: grayscale(1); }
+.st-theme-item.locked:hover { background: transparent; }
+.st-gradient-picker.is-locked .st-grad { opacity: .5; cursor: not-allowed; }
+.st-gradient-picker.is-locked .st-grad-swatch { filter: grayscale(.85) brightness(1.06); }
+/* 锁定时"选中项"用中性描边，别再用 accent（否则仍像"可切换"） */
+.st-theme-dots.is-locked .st-theme-item.active { border-color: var(--border); background: transparent; }
+.st-theme-dots.is-locked .st-theme-item.active .st-theme-name { color: var(--text-secondary); font-weight: 500; }
+.st-gradient-picker.is-locked .st-grad.active { color: var(--text-secondary); font-weight: 500; }
+.st-gradient-picker.is-locked .st-grad.active .st-grad-swatch { border-color: var(--border); box-shadow: none; }
+/* ===== 手机端精简（≤900px） =====
+ * 设置页在手机上信息密度过高：段位条 9 个圆点 + 底部「返回」悬浮球都属于
+ * 「桌面好看、手机多余」的东西。段位名称和经验条保留，圆点阵隐掉。 */
+@media (max-width: 900px) {
+  /* 9 个段位圆点在 360px 宽里必然挤成一排小点，标签还会互相压住；
+     等级在顶栏（点开头像能看到）和「我的」页都有，这里不必再铺一遍。 */
+  .st-tier-strip { display: none; }
+
+  /* 底部已经有 5 个 tab，「返回」悬浮球既多余、又会压住列表最后一行 */
+  .st-back-fab { display: none; }
+
+  /* 一行装不下的设置项（如主题色卡）：说明占满一行，控件另起一行，
+     否则 st-row-action 是 flex:none、会把 label 压到逐字换行。 */
+  .st-row-wrap { flex-wrap: wrap; gap: 10px; }
+  .st-row-wrap .st-row-label { flex: 1 1 100%; min-width: 0; }
+  .st-row-wrap .st-row-action { flex: 1 1 100%; }
+
+  /* 7 个主题色卡原来每个约 50px 宽，一行只放得下 6 个、第 7 个掉到下一行。
+     压一压内边距和字号，让它一行排完（320 / 7 ≈ 45）。 */
+  .st-theme-dots { gap: 2px; }
+  .st-theme-item { padding: 6px 2px; }
+  .st-theme-name { font-size: 10px; }
+}
+
+/* ===== 手机端精简（≤900px） =====
+ * 设置页在手机上信息密度过高：段位条 9 个圆点 + 底部「返回」悬浮球都属于
+ * 「桌面好看、手机多余」的东西。段位名称和经验条保留，圆点阵隐掉。 */
+@media (max-width: 900px) {
+  /* 9 个段位圆点在 360px 宽里必然挤成一排小点，标签还会互相压住；
+     等级在顶栏（点开头像能看到）和「我的」页都有，这里不必再铺一遍。 */
+  .st-tier-strip { display: none; }
+
+  /* 底部已经有 5 个 tab，「返回」悬浮球既多余、又会压住列表最后一行 */
+  .st-back-fab { display: none; }
+
+  /* 一行装不下的设置项（如主题色卡）：说明占满一行，控件另起一行，
+     否则 st-row-action 是 flex:none、会把 label 压到逐字换行。 */
+  .st-row-wrap { flex-wrap: wrap; gap: 10px; }
+  .st-row-wrap .st-row-label { flex: 1 1 100%; min-width: 0; }
+  .st-row-wrap .st-row-action { flex: 1 1 100%; }
+
+  /* 7 个主题色卡原来每个约 50px 宽，一行只放得下 6 个、第 7 个掉到下一行。
+     压一压内边距和字号，让它一行排完（320 / 7 ≈ 45）。 */
+  .st-theme-dots { gap: 2px; }
+  .st-theme-item { padding: 6px 2px; }
+  .st-theme-name { font-size: 10px; }
+}
+
+/* 设置页里的「外观 >」入口行（整行可点） */
+.st-row-link {
+  width: 100%; border: 0; background: transparent; font-family: inherit;
+  color: inherit; text-align: left; cursor: pointer;
+}
+.st-row-link:hover { background: var(--hover); }
+.st-link-val { font-size: 12.5px; color: var(--muted); }
+.st-link-arrow { font-size: 11px; color: var(--muted); }
+
+/* 独立外观页左上角的「返回设置」 */
+.st-back-inline {
+  margin-left: auto; flex: none;
+  min-height: 36px; padding: 0 12px;
+  display: inline-flex; align-items: center; gap: 6px;
+  border: 1px solid var(--border); border-radius: 99px;
+  background: transparent; color: var(--muted);
+  font-size: 12.5px; font-family: inherit; cursor: pointer;
+}
+.st-back-inline:active { background: var(--hover); }
+
+/* 独立外观页：标题与「返回设置」分居两端 */
+.st-header-back { justify-content: space-between; }
+
+/* ===== 手机资料卡：照小程序，卡里不放操作按钮 =====
+   「编辑资料 / 修改密码」原来跟昵称同排，390px 下把信息列挤到 40px，
+   昵称和邮箱被逐字换行。功能没丢：编辑资料在「我的」页，
+   修改密码在下面的「账号安全」组。 */
+@media (max-width: 900px) {
+  .st-banner-actions { display: none; }
+  .st-banner-info { flex: 1 1 calc(100% - 80px); }
+  .st-banner-name,
+  .st-banner-username span,
+  .st-banner-email span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+/* 粒子背景下透明度被锁定为 30%：滑块置灰，表示不可调 */
+.st-range.is-off { opacity: .55; cursor: not-allowed; }

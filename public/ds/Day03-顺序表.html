@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第 2 讲 · 顺序表 · 线性表的第一种实现</title>
+<link rel="stylesheet" href="../shared/ds-common.css">
+<style>
+  /* 本页专属：理论/代码分隔条走蓝紫调（别页是粉金）；数组调试器栏更窄 */
+  .divider{background:linear-gradient(135deg,rgba(18,183,245,.15),rgba(139,124,246,.15));border-color:rgba(139,124,246,.4)}
+  .divider.code-side{background:linear-gradient(135deg,rgba(255,107,157,.12),rgba(244,185,66,.12));border-color:rgba(255,107,157,.4)}
+  .debugger{grid-template-columns:1fr 1.3fr 200px;gap:10px;margin:16px 0}
+  /* 页内样式在 ds-common.css 之后，会把那里的 @media(max-width:920px) 单列规则盖掉，
+     导致手机上三列并排、整页横滚。这里补回来。 */
+  @media(max-width:920px){.debugger{grid-template-columns:minmax(0,1fr)}
+    .debugger > *{min-width:0}}
+  /* 调试器高亮行改回静态高亮：原来的 1.5s 无限 box-shadow 动画会一直重绘 */
+</style>
+<script src="../shared/ds-core.js" defer></script>
+</head>
+<body data-ds-home="/ds" data-ds-lecture="2" data-ds-total="9" data-ds-prev="Day02-时间空间复杂度.html" data-ds-prev-name="复杂度" data-ds-next="Day04-单链表.html" data-ds-next-name="单链表">
+
+<div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+
+<div class="wrap">
+
+  <div class="hero glass">
+    <span class="tag">第 2 讲 · 正式开始</span>
+    <h1>顺序表 <span class="hl">—— 线性表的"数组版"</span></h1>
+    <p>从今天开始，我们正式进入课本第一章：线性表。先学它最简单的一种实现——用连续内存把数据排成一队。</p>
+    <div class="meta">
+      <span>📘 前半段：纯理论</span>
+      <span>💻 后半段：完整 C 代码</span>
+    </div>
+  </div>
+
+  <nav class="glass">
+    <a href="#what">什么是线性表</a>
+    <a href="#seq">顺序表是什么</a>
+    <a href="#ops">核心操作</a>
+    <a href="#pros">优缺点</a>
+    <a href="#complexity">复杂度</a>
+    <a href="#code">💻 代码</a>
+  </nav>
+
+  <!-- ============ 理论部分 ============ -->
+
+  <section class="glass" id="what">
+    <h2><span class="num">1</span>什么是线性表？</h2>
+    <p class="lead">别被名字唬住，线性表就是<b>排成一队的一串数据</b>。</p>
+
+    <p>生活里的例子太多了：</p>
+    <ul style="padding-left:22px;margin:10px 0">
+      <li>体育课排队：张三 → 李四 → 王五 → 赵六</li>
+      <li>你微信好友列表里的前 20 个名字</li>
+      <li>一本书的章节：第 1 章、第 2 章、第 3 章……</li>
+    </ul>
+
+    <p>它们的共同点：<b>除了第一个和最后一个，每个元素都有唯一的前一个和唯一的后一个</b>。这就叫"一对一"的线性关系。</p>
+
+    <div class="viz">
+      <svg viewBox="0 0 700 100" width="100%" height="100">
+        <g font-size="14" font-family="Consolas,monospace">
+          <rect x="40" y="25" width="80" height="50" rx="10" fill="#a8d8ff"/>
+          <text x="80" y="55" text-anchor="middle" fill="#1f2447">a₁</text>
+          <rect x="180" y="25" width="80" height="50" rx="10" fill="#b8e0ff"/>
+          <text x="220" y="55" text-anchor="middle" fill="#1f2447">a₂</text>
+          <rect x="320" y="25" width="80" height="50" rx="10" fill="#c8e8ff"/>
+          <text x="360" y="55" text-anchor="middle" fill="#1f2447">a₃</text>
+          <rect x="460" y="25" width="80" height="50" rx="10" fill="#d8f0ff"/>
+          <text x="500" y="55" text-anchor="middle" fill="#1f2447">...</text>
+          <rect x="580" y="25" width="80" height="50" rx="10" fill="#e9e4ff"/>
+          <text x="620" y="55" text-anchor="middle" fill="#1f2447">aₙ</text>
+          <line x1="120" y1="50" x2="180" y2="50" stroke="#8B7CF6" stroke-width="2" marker-end="url(#arr)"/>
+          <line x1="260" y1="50" x2="320" y2="50" stroke="#8B7CF6" stroke-width="2" marker-end="url(#arr)"/>
+          <line x1="400" y1="50" x2="460" y2="50" stroke="#8B7CF6" stroke-width="2" marker-end="url(#arr)"/>
+          <line x1="540" y1="50" x2="580" y2="50" stroke="#8B7CF6" stroke-width="2" marker-end="url(#arr)"/>
+        </g>
+        <defs><marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#8B7CF6"/></marker></defs>
+      </svg>
+      <div class="cap">a₁ 是表头（无前驱），aₙ 是表尾（无后继），其他元素左右各一个邻居</div>
+    </div>
+
+    <h3>线性表要支持哪些基本操作？</h3>
+    <div class="tbl-scroll"><table>
+      <tr><th>操作</th><th>大白话</th></tr>
+      <tr><td>InitList(&L)</td><td>初始化一个空表</td></tr>
+      <tr><td>Length(L)</td><td>表现在有几个元素</td></tr>
+      <tr><td>LocateElem(L, e)</td><td>找值为 e 的元素在第几个位置</td></tr>
+      <tr><td>GetElem(L, i)</td><td>取第 i 个位置上的值</td></tr>
+      <tr><td>ListInsert(&L, i, e)</td><td>在第 i 个位置插入 e</td></tr>
+      <tr><td>ListDelete(&L, i, &e)</td><td>删掉第 i 个位置，把值放到 e 里带出来</td></tr>
+      <tr><td>PrintList(L)</td><td>把整个表打印出来</td></tr>
+      <tr><td>Empty(L)</td><td>是不是空的</td></tr>
+      <tr><td>DestroyList(&L)</td><td>销毁，释放内存</td></tr>
+    </table></div>
+    <p class="lead" style="margin-top:10px">这些操作是"接口"，不管你用数组实现还是链表实现，都得提供这一套。<b>今天我们只讲数组版本。</b></p>
+  </section>
+
+  <section class="glass" id="seq">
+    <h2><span class="num">2</span>顺序表 = 用数组把数据连续存起来</h2>
+    <p>线性表在内存里有两种存法：</p>
+    <ul style="padding-left:22px">
+      <li><b style="color:#12B7F5">顺序存储</b>（今天讲）：元素一个紧挨一个，放在内存连续的一块格子里 → 叫<b>顺序表</b></li>
+      <li><b style="color:#FF6B9D">链式存储</b>（Day 04 讲）：元素散落在内存各处，用指针串起来 → 叫<b>链表</b></li>
+    </ul>
+
+    <p>顺序表的内存长这样：</p>
+
+    <div class="viz">
+      <svg viewBox="0 0 700 130" width="100%" height="130">
+        <!-- 基地址标注 -->
+        <text x="20" y="30" font-size="12" fill="#7a80a8">内存低地址</text>
+        <text x="600" y="30" font-size="12" fill="#7a80a8">内存高地址 →</text>
+        <!-- 格子 -->
+        <g font-family="Consolas,monospace">
+          <rect x="40" y="50" width="70" height="50" fill="#a8d8ff" stroke="#12B7F5"/>
+          <text x="75" y="80" text-anchor="middle" font-size="16" fill="#1f2447">a₁</text>
+          <rect x="110" y="50" width="70" height="50" fill="#b8e0ff" stroke="#12B7F5"/>
+          <text x="145" y="80" text-anchor="middle" font-size="16" fill="#1f2447">a₂</text>
+          <rect x="180" y="50" width="70" height="50" fill="#c8e8ff" stroke="#12B7F5"/>
+          <text x="215" y="80" text-anchor="middle" font-size="16" fill="#1f2447">a₃</text>
+          <rect x="250" y="50" width="70" height="50" fill="#d8f0ff" stroke="#12B7F5"/>
+          <text x="285" y="80" text-anchor="middle" font-size="16" fill="#1f2447">a₄</text>
+          <rect x="320" y="50" width="70" height="50" fill="#eef2fc" stroke="#c8d4f0" stroke-dasharray="4,3"/>
+          <text x="355" y="80" text-anchor="middle" font-size="13" fill="#9aa0c8">空</text>
+          <rect x="390" y="50" width="70" height="50" fill="#eef2fc" stroke="#c8d4f0" stroke-dasharray="4,3"/>
+          <text x="425" y="80" text-anchor="middle" font-size="13" fill="#9aa0c8">空</text>
+          <rect x="460" y="50" width="70" height="50" fill="#eef2fc" stroke="#c8d4f0" stroke-dasharray="4,3"/>
+          <text x="495" y="80" text-anchor="middle" font-size="13" fill="#9aa0c8">空</text>
+        </g>
+        <!-- 基地址标注 -->
+        <line x1="75" y1="105" x2="75" y2="120" stroke="#e84393" stroke-width="1.5"/>
+        <text x="75" y="128" text-anchor="middle" font-size="11" fill="#e84393">base 基地址</text>
+      </svg>
+      <div class="cap">前 4 格存了数据，后 3 格是空的预留位。<b>length = 4，capacity = 7</b></div>
+    </div>
+
+    <h3>两个关键数字：length 和 capacity</h3>
+    <div class="tbl-scroll"><table>
+      <tr><th>名字</th><th>含义</th><th>类比</th></tr>
+      <tr><td>capacity（容量）</td><td>数组一共开了多大</td><td>行李箱总容积</td></tr>
+      <tr><td>length（长度）</td><td>现在实际装了几个元素</td><td>行李箱里真放了几件东西</td></tr>
+    </table></div>
+    <div class="note warn">
+      考试最爱考的边界判断：<b>插入前要判断 length 是否等于 capacity（满了没），删除后 length 自动减一。</b>
+    </div>
+  </section>
+
+  <section class="glass" id="ops">
+    <h2><span class="num">3</span>顺序表的灵魂操作：插入和删除</h2>
+    <p class="lead">这两个操作理解了，顺序表你就拿下一半。点按钮看动画。</p>
+
+    <h3>3.1 在位置 i 插入一个新元素</h3>
+    <p>规则：从<b>最后一个元素</b>开始，依次往后挪一格，把位置 i 空出来，再放新元素。下面是完整的单步调试器：</p>
+
+    <div class="debugger">
+      <!-- 左：代码 -->
+      <div class="dbg-panel">
+        <div class="dbg-title"><span class="dot" style="background:#12B7F5"></span>ListInsert 代码</div>
+        <div class="dbg-code" id="insCode">
+          <div class="dline" data-ln="0"><span class="ln">0</span><span><span class="cm">// ListInsert(&L, i=2, e=99)</span></span></div>
+          <div class="dline" data-ln="1"><span class="ln">1</span><span><span class="kw">if</span> (i &lt; <span class="num-l">1</span> || i &gt; L-&gt;length+<span class="num-l">1</span>) <span class="kw">return</span> <span class="num-l">0</span>;</span></div>
+          <div class="dline" data-ln="2"><span class="ln">2</span><span><span class="kw">if</span> (L-&gt;length &gt;= L-&gt;capacity) <span class="kw">return</span> <span class="num-l">0</span>;</span></div>
+          <div class="dline" data-ln="3"><span class="ln">3</span><span><span class="kw">for</span> (j = L-&gt;length; j &gt;= i; j--) {</span></div>
+          <div class="dline" data-ln="4"><span class="ln">4</span><span>  L-&gt;data[j] = L-&gt;data[j-<span class="num-l">1</span>];</span></div>
+          <div class="dline" data-ln="5"><span class="ln">5</span><span>}</span></div>
+          <div class="dline" data-ln="6"><span class="ln">6</span><span>L-&gt;data[i-<span class="num-l">1</span>] = e;</span></div>
+          <div class="dline" data-ln="7"><span class="ln">7</span><span>L-&gt;length++;</span></div>
+        </div>
+      </div>
+      <!-- 中：数组 -->
+      <div class="dbg-panel">
+        <div class="dbg-title"><span class="dot" style="background:#e84393"></span>内存 · data 数组</div>
+        <div class="dbg-arr" id="insArr"></div>
+      </div>
+      <!-- 右：Watch -->
+      <div class="dbg-panel dbg-watch">
+        <div class="dbg-title"><span class="dot" style="background:#6ad9a6"></span>Watch</div>
+        <div id="insWatch"></div>
+      </div>
+    </div>
+    <div class="dbg-explain" id="insExplain">点播放或下一步，开始看插入过程</div>
+    <div class="dbg-controls">
+      <div class="dbg-btns">
+        <button class="dbg-step" onclick="insPrev()">← 上一步</button>
+        <button class="dbg-play" id="insPlayBtn" onclick="insPlay()">▶ 播放</button>
+        <button class="dbg-step" onclick="insNext()">下一步 →</button>
+        <button class="dbg-reset" onclick="insReset()">重置</button>
+      </div>
+      <div class="dbg-speed">速度 <input type="range" id="insSpeed" min="400" max="2000" value="1000" step="100"> <span class="dbg-progress" id="insProgress">0/12</span></div>
+    </div>
+
+    <div class="note soft" style="margin-top:14px">
+      <b>为什么要从后往前挪？</b> 如果从位置 i 开始往后挪，a[i+1] 会直接覆盖掉 a[i]——数据就没了。必须从最后一个开始，一个一个往后推。
+    </div>
+
+    <h3>3.2 删除位置 i 的元素</h3>
+    <p>反过来：从 <b>i+1 位置</b>开始，依次往前挪一格，把位置 i 盖掉。</p>
+
+    <div class="debugger">
+      <div class="dbg-panel">
+        <div class="dbg-title"><span class="dot" style="background:#12B7F5"></span>ListDelete 代码</div>
+        <div class="dbg-code" id="delCode">
+          <div class="dline" data-ln="0"><span class="ln">0</span><span>*e = L-&gt;data[i-<span class="num-l">1</span>];</span></div>
+          <div class="dline" data-ln="1"><span class="ln">1</span><span><span class="kw">for</span> (j = i; j &lt; L-&gt;length; j++) {</span></div>
+          <div class="dline" data-ln="2"><span class="ln">2</span><span>  L-&gt;data[j-<span class="num-l">1</span>] = L-&gt;data[j];</span></div>
+          <div class="dline" data-ln="3"><span class="ln">3</span><span>}</span></div>
+          <div class="dline" data-ln="4"><span class="ln">4</span><span>L-&gt;length--;</span></div>
+        </div>
+      </div>
+      <div class="dbg-panel">
+        <div class="dbg-title"><span class="dot" style="background:#e84393"></span>内存 · data 数组</div>
+        <div class="dbg-arr" id="delArr"></div>
+      </div>
+      <div class="dbg-panel dbg-watch">
+        <div class="dbg-title"><span class="dot" style="background:#6ad9a6"></span>Watch</div>
+        <div id="delWatch"></div>
+      </div>
+    </div>
+    <div class="dbg-explain" id="delExplain">点播放或下一步，开始看删除过程</div>
+    <div class="dbg-controls">
+      <div class="dbg-btns">
+        <button class="dbg-step" onclick="delPrev()">← 上一步</button>
+        <button class="dbg-play" id="delPlayBtn" onclick="delPlay()">▶ 播放</button>
+        <button class="dbg-step" onclick="delNext()">下一步 →</button>
+        <button class="dbg-reset" onclick="delReset()">重置</button>
+      </div>
+      <div class="dbg-speed">速度 <input type="range" id="delSpeed" min="400" max="2000" value="1000" step="100"> <span class="dbg-progress" id="delProgress">0/7</span></div>
+    </div>
+  </section>
+
+  <section class="glass" id="pros">
+    <h2><span class="num">4</span>顺序表的优缺点</h2>
+    <div class="pros-cons">
+      <div class="pc pro">
+        <h4>✅ 优点</h4>
+        <ul>
+          <li><b>随机访问</b>：O(1) 就能取出第 i 个元素（凭基地址直接算）</li>
+          <li>存储密度高：每个格子只存数据，没有额外的"指针开销"</li>
+          <li>实现简单，缓存友好（数据紧挨在一起，CPU 加载快）</li>
+        </ul>
+      </div>
+      <div class="pc con">
+        <h4>❌ 缺点</h4>
+        <ul>
+          <li><b>插入/删除要搬一堆元素</b>，平均 O(n)</li>
+          <li>扩容麻烦：数组开死了就装不下，要重新申请更大的再拷贝</li>
+          <li>可能浪费空间：开了 100 格只用了 10 格，剩下 90 格闲着</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="note good">
+      <b>什么时候该用顺序表？</b><br>
+      如果你的场景是"<b>查多、改少</b>"（比如学生成绩表，主要是按学号查，很少插入），顺序表是最优解。<br>
+      如果是"<b>频繁中间插入删除</b>"（比如浏览器的前进后退），那应该用链表。
+    </div>
+  </section>
+
+  <section class="glass" id="complexity">
+    <h2><span class="num">5</span>一张表记住所有复杂度</h2>
+    <div class="tbl-scroll"><table>
+      <tr><th>操作</th><th>时间复杂度</th><th>为什么</th></tr>
+      <tr><td>按位置取值 GetElem(L, i)</td><td>O(1)</td><td>base + i*sizeof(ElemType) 直接算</td></tr>
+      <tr><td>按值查找 LocateElem(L, e)</td><td>O(n)</td><td>最坏从头扫到尾</td></tr>
+      <tr><td>插入 ListInsert(&L, i, e)</td><td>O(n)</td><td>平均要挪 n/2 个元素</td></tr>
+      <tr><td>删除 ListDelete(&L, i, &e)</td><td>O(n)</td><td>平均要挪 (n-1)/2 个元素</td></tr>
+      <tr><td>初始化 / 判空 / 求长度</td><td>O(1)</td><td>就是改几个变量</td></tr>
+    </table></div>
+    <div class="note soft">
+      回忆一下 Day 02 讲的"常数忽略"：插入平均挪 n/2 个元素，大 O 下还是写 O(n)，不是 O(n/2)。
+    </div>
+  </section>
+
+  <!-- ============ 分隔：理论结束，代码开始 ============ -->
+  <div class="divider code-side">
+    <div class="big">💻 下面进入代码部分</div>
+    <div class="sub">前面的理论看懂了再往下翻 · 看不懂就回去再看一遍动画</div>
+  </div>
+
+  <section class="glass" id="code">
+    <h2><span class="num">6</span>顺序表的 C 语言完整实现</h2>
+
+    <p class="lead">动态分配版（考研主流写法）。这一版比旧版多做了三件事：<b>malloc 判空</b>、<b>满了自动扩容</b>、<b>销毁时把内存还回去</b>——整段代码可以直接编译运行，输出和注释对得上。</p>
+
+    <h3>6.1 结构体定义</h3>
+
+    <pre><span class="kw">#include</span> <span class="st">&lt;stdio.h&gt;</span>
+<span class="kw">#include</span> <span class="st">&lt;stdlib.h&gt;</span>
+
+<span class="kw">typedef</span> <span class="kw">int</span> <span class="ty">ElemType</span>;
+
+#define <span class="kw">InitSize</span> <span class="num-l">10</span>      <span class="cm">/* 初始容量，小了自动扩 */</span>
+
+<span class="cm">/* 顺序表：一块连续内存 + 当前用了几个 + 一共能装几个 */</span>
+<span class="kw">typedef</span> <span class="kw">struct</span> {
+    <span class="ty">ElemType</span> *data;      <span class="cm">/* 指向动态数组的指针（不是数组！） */</span>
+    <span class="kw">int</span> length;          <span class="cm">/* 当前元素个数 */</span>
+    <span class="kw">int</span> capacity;        <span class="cm">/* 当前容量 */</span>
+} <span class="ty">SqList</span>;</pre>
+
+    <div class="trans">
+      <div class="hd l">代码</div><div class="hd r">人话</div>
+      <div class="cl"><span class="ty">ElemType</span> *data;</div>
+      <div class="cr">指向动态数组的指针。<b>不是数组</b>，是一块用 malloc 申请来的连续内存——这样才有"扩容"这回事。</div>
+      <div class="cl"><span class="kw">int</span> length;</div>
+      <div class="cr">当前真正存了几个元素（人的个数）。</div>
+      <div class="cl"><span class="kw">int</span> capacity;</div>
+      <div class="cr">这块内存一共能装几个。<code>length == capacity</code> 时就是满了。</div>
+    </div>
+
+    <h3>6.2 初始化 & 销毁</h3>
+
+    <pre><span class="cm">/* 初始化：申请 InitSize 个 ElemType 的连续内存 */</span>
+<span class="kw">int</span> <span class="fn">InitList</span>(<span class="ty">SqList</span> *L) {
+    L-&gt;data = <span class="fn">malloc</span>(<span class="kw">sizeof</span>(<span class="ty">ElemType</span>) * <span class="kw">InitSize</span>);
+    <span class="kw">if</span> (L-&gt;data == <span class="kw">NULL</span>) {          <span class="cm">/* 申请失败，必须报错而不是硬用 */</span>
+        L-&gt;length = <span class="num-l">0</span>;
+        L-&gt;capacity = <span class="num-l">0</span>;
+        <span class="kw">return</span> <span class="num-l">0</span>;
+    }
+    L-&gt;length = <span class="num-l">0</span>;
+    L-&gt;capacity = <span class="kw">InitSize</span>;
+    <span class="kw">return</span> <span class="num-l">1</span>;
+}
+
+<span class="cm">/* 销毁：把动态数组还给系统，指针置空防野指针 */</span>
+<span class="kw">void</span> <span class="fn">DestroyList</span>(<span class="ty">SqList</span> *L) {
+    <span class="fn">free</span>(L-&gt;data);
+    L-&gt;data = <span class="kw">NULL</span>;
+    L-&gt;length = <span class="num-l">0</span>;
+    L-&gt;capacity = <span class="num-l">0</span>;
+}</pre>
+
+    <div class="trans">
+      <div class="hd l">代码</div><div class="hd r">人话</div>
+      <div class="cl"><span class="kw">if</span> (L-&gt;data == <span class="kw">NULL</span>) {</div>
+      <div class="cr">malloc 可能失败（内存不够）。旧版直接往下用，一用就崩——这是最常见的漏判。</div>
+      <div class="cl"><span class="fn">free</span>(L-&gt;data);</div>
+      <div class="cr">释放动态数组。顺序表里只有这么一块内存要还，别忘了。</div>
+      <div class="cl">L-&gt;data = <span class="kw">NULL</span>;</div>
+      <div class="cr">free 之后指针就是"野指针"，置 NULL 才安全（再用它会立刻崩，而不是悄悄改脏数据）。</div>
+    </div>
+
+    <h3>6.3 扩容：为什么要搬家</h3>
+
+    <pre><span class="cm">/* 扩容：要一块更大的连续内存 → 搬老数据 → 释放老的 */</span>
+<span class="kw">int</span> <span class="fn">IncreaseSize</span>(<span class="ty">SqList</span> *L, <span class="kw">int</span> len) {
+    <span class="ty">ElemType</span> *p = <span class="fn">malloc</span>(<span class="kw">sizeof</span>(<span class="ty">ElemType</span>) * (L-&gt;capacity + len));
+    <span class="kw">if</span> (p == <span class="kw">NULL</span>) <span class="kw">return</span> <span class="num-l">0</span>;
+
+    <span class="kw">for</span> (<span class="kw">int</span> i = <span class="num-l">0</span>; i &lt; L-&gt;length; i++) p[i] = L-&gt;data[i];
+    <span class="fn">free</span>(L-&gt;data);              <span class="cm">/* 老的那块一定要放掉，否则泄漏 */</span>
+    L-&gt;data = p;
+    L-&gt;capacity += len;
+    <span class="kw">return</span> <span class="num-l">1</span>;
+}</pre>
+
+    <div class="trans">
+      <div class="hd l">代码</div><div class="hd r">人话</div>
+      <div class="cl"><span class="ty">ElemType</span> *p = <span class="fn">malloc</span>(<span class="kw">sizeof</span>(<span class="ty">ElemType</span>) * (L-&gt;capacity + len));</div>
+      <div class="cr">要一块更大<b>且连续</b>的内存。顺序表必须连续，所以只能重新申请。</div>
+      <div class="cl"><span class="kw">for</span> (<span class="kw">int</span> i = <span class="num-l">0</span>; i &lt; L-&gt;length; i++) p[i] = L-&gt;data[i];</div>
+      <div class="cr">把老数据一个个搬过去。这一步是 O(n)。</div>
+      <div class="cl"><span class="fn">free</span>(L-&gt;data);</div>
+      <div class="cr">老的那块一定要放掉，不然每扩一次漏一块。</div>
+    </div>
+
+    <div class="note soft"><b>扩容的代价：</b>一次扩容 O(n)。但因为容量翻倍增长，<b>均摊</b>到每个元素还是 O(1)——这就是为什么 <code>push_back</code> 号称 O(1)。</div>
+
+    <h3>6.4 插入：ListInsert(&L, i, e)</h3>
+
+    <pre><span class="cm">/* 在第 i 个位置插入 e（i 从 1 开始）。成功 1，失败 0 */</span>
+<span class="kw">int</span> <span class="fn">ListInsert</span>(<span class="ty">SqList</span> *L, <span class="kw">int</span> i, <span class="ty">ElemType</span> e) {
+    <span class="kw">if</span> (i &lt; <span class="num-l">1</span> || i &gt; L-&gt;length + <span class="num-l">1</span>) <span class="kw">return</span> <span class="num-l">0</span>;      <span class="cm">/* ① 位置合法吗 */</span>
+
+    <span class="kw">if</span> (L-&gt;length &gt;= L-&gt;capacity) {                <span class="cm">/* ② 满了先扩容 */</span>
+        <span class="kw">if</span> (!<span class="fn">IncreaseSize</span>(L, <span class="kw">InitSize</span>)) <span class="kw">return</span> <span class="num-l">0</span>;
+    }
+
+    <span class="kw">for</span> (<span class="kw">int</span> j = L-&gt;length; j &gt;= i; j--)           <span class="cm">/* ③ 从后往前挪，腾位置 */</span>
+        L-&gt;data[j] = L-&gt;data[j - <span class="num-l">1</span>];
+
+    L-&gt;data[i - <span class="num-l">1</span>] = e;                            <span class="cm">/* ④ 人的 i → 机器的 i-1 */</span>
+    L-&gt;length++;
+    <span class="kw">return</span> <span class="num-l">1</span>;
+}</pre>
+
+    <div class="trans">
+      <div class="hd l">代码</div><div class="hd r">人话</div>
+      <div class="cl"><span class="kw">if</span> (i &lt; <span class="num-l">1</span> || i &gt; L-&gt;length + <span class="num-l">1</span>) <span class="kw">return</span> <span class="num-l">0</span>;</div>
+      <div class="cr">合法位置是 1 ~ length+1（末尾追加也算合法）。返回 0 表示失败。</div>
+      <div class="cl"><span class="kw">if</span> (L-&gt;length &gt;= L-&gt;capacity) {</div>
+      <div class="cr">满了先扩容，扩不了才失败。旧版这里直接 return 0，等于白扔了这块空间。</div>
+      <div class="cl"><span class="kw">for</span> (<span class="kw">int</span> j = L-&gt;length; j &gt;= i; j--)</div>
+      <div class="cr">从<b>最后</b>一个元素开始往后挪，给它腾位置。必须从后往前，反过来会互相覆盖。</div>
+      <div class="cl">L-&gt;data[i - <span class="num-l">1</span>] = e;</div>
+      <div class="cr">人的"第 i 个"= 机器的下标 i-1。整段代码里所有 i-1 都是这个原因。</div>
+    </div>
+
+    <h3>6.5 删除：ListDelete(&L, i, &e)</h3>
+
+    <pre><span class="cm">/* 删掉第 i 个，值通过 e 带出来 */</span>
+<span class="kw">int</span> <span class="fn">ListDelete</span>(<span class="ty">SqList</span> *L, <span class="kw">int</span> i, <span class="ty">ElemType</span> *e) {
+    <span class="kw">if</span> (i &lt; <span class="num-l">1</span> || i &gt; L-&gt;length) <span class="kw">return</span> <span class="num-l">0</span>;
+
+    *e = L-&gt;data[i - <span class="num-l">1</span>];
+    <span class="kw">for</span> (<span class="kw">int</span> j = i; j &lt; L-&gt;length; j++)            <span class="cm">/* 后面的往前盖 */</span>
+        L-&gt;data[j - <span class="num-l">1</span>] = L-&gt;data[j];
+
+    L-&gt;length--;
+    <span class="kw">return</span> <span class="num-l">1</span>;
+}</pre>
+
+    <div class="trans">
+      <div class="hd l">代码</div><div class="hd r">人话</div>
+      <div class="cl"><span class="kw">if</span> (i &lt; <span class="num-l">1</span> || i &gt; L-&gt;length) <span class="kw">return</span> <span class="num-l">0</span>;</div>
+      <div class="cr">注意这里是 length，不是 length+1——表里得真有第 i 个才能删。</div>
+      <div class="cl">*e = L-&gt;data[i - <span class="num-l">1</span>];</div>
+      <div class="cr">先把值抄出去，调用者还能用。</div>
+      <div class="cl"><span class="kw">for</span> (<span class="kw">int</span> j = i; j &lt; L-&gt;length; j++)</div>
+      <div class="cr">后面的元素往前盖一格。这次是从前往后，因为源在前、目标在后，不会覆盖未读数据。</div>
+    </div>
+
+    <h3>6.6 按位取值 / 按值查找</h3>
+
+    <pre><span class="cm">/* 按位取：O(1)，直接算地址。带边界检查，越界返回 0 */</span>
+<span class="kw">int</span> <span class="fn">GetElem</span>(<span class="ty">SqList</span> *L, <span class="kw">int</span> i, <span class="ty">ElemType</span> *e) {
+    <span class="kw">if</span> (i &lt; <span class="num-l">1</span> || i &gt; L-&gt;length) <span class="kw">return</span> <span class="num-l">0</span>;
+    *e = L-&gt;data[i - <span class="num-l">1</span>];
+    <span class="kw">return</span> <span class="num-l">1</span>;
+}
+
+<span class="cm">/* 按值找：返回第几个（从 1 开始），找不到返回 0 */</span>
+<span class="kw">int</span> <span class="fn">LocateElem</span>(<span class="ty">SqList</span> *L, <span class="ty">ElemType</span> e) {
+    <span class="kw">for</span> (<span class="kw">int</span> j = <span class="num-l">0</span>; j &lt; L-&gt;length; j++)
+        <span class="kw">if</span> (L-&gt;data[j] == e) <span class="kw">return</span> j + <span class="num-l">1</span>;
+    <span class="kw">return</span> <span class="num-l">0</span>;
+}</pre>
+
+    <div class="trans">
+      <div class="hd l">代码</div><div class="hd r">人话</div>
+      <div class="cl"><span class="kw">int</span> <span class="fn">GetElem</span>(<span class="ty">SqList</span> *L, <span class="kw">int</span> i, <span class="ty">ElemType</span> *e)</div>
+      <div class="cr">改成教材签名：用返回值表示成功/失败。旧版直接 return L->data[i-1]，越界时返回的是垃圾值，调用者根本不知道出错了。</div>
+      <div class="cl">*e = L-&gt;data[i - <span class="num-l">1</span>];</div>
+      <div class="cr">顺序表按位取值是 <b>O(1)</b>：地址 = 首地址 + i*sizeof(ElemType)，一步算出来，这是它最大的优势。</div>
+      <div class="cl"><span class="kw">if</span> (L-&gt;data[j] == e) <span class="kw">return</span> j + <span class="num-l">1</span>;</div>
+      <div class="cr">按值查找要遍历，O(n)。机器下标 j → 人的位置 j+1。</div>
+    </div>
+
+    <h3>6.7 完整 main（可直接跑）</h3>
+
+    <pre><span class="kw">int</span> <span class="fn">main</span>(<span class="kw">void</span>) {
+    <span class="ty">SqList</span> L;
+    <span class="kw">if</span> (!<span class="fn">InitList</span>(&amp;L)) <span class="kw">return</span> <span class="num-l">1</span>;
+
+    <span class="cm">/* 塞 12 个：初始容量 10，第 11 个会触发扩容 */</span>
+    <span class="kw">for</span> (<span class="kw">int</span> k = <span class="num-l">1</span>; k &lt;= <span class="num-l">12</span>; k++)
+        <span class="fn">ListInsert</span>(&amp;L, L.length + <span class="num-l">1</span>, k * <span class="num-l">10</span>);
+    <span class="fn">printf</span>(<span class="st">&quot;length = %d, capacity = %d\n&quot;</span>, L.length, L.capacity);
+
+    <span class="fn">ListInsert</span>(&amp;L, <span class="num-l">2</span>, <span class="num-l">99</span>);                  <span class="cm">/* 位置 2 插一个 */</span>
+    <span class="kw">for</span> (<span class="kw">int</span> i = <span class="num-l">0</span>; i &lt; L.length; i++) <span class="fn">printf</span>(<span class="st">&quot;%d &quot;</span>, L.data[i]);
+    <span class="fn">printf</span>(<span class="st">&quot;\n&quot;</span>);
+
+    <span class="ty">ElemType</span> x;
+    <span class="kw">if</span> (<span class="fn">ListDelete</span>(&amp;L, <span class="num-l">3</span>, &amp;x)) <span class="fn">printf</span>(<span class="st">&quot;deleted %d\n&quot;</span>, x);
+    <span class="kw">if</span> (<span class="fn">GetElem</span>(&amp;L, <span class="num-l">2</span>, &amp;x)) <span class="fn">printf</span>(<span class="st">&quot;GetElem(2) = %d\n&quot;</span>, x);
+    <span class="fn">printf</span>(<span class="st">&quot;LocateElem(99) = %d\n&quot;</span>, <span class="fn">LocateElem</span>(&amp;L, <span class="num-l">99</span>));
+    <span class="fn">printf</span>(<span class="st">&quot;LocateElem(777) = %d\n&quot;</span>, <span class="fn">LocateElem</span>(&amp;L, <span class="num-l">777</span>));   <span class="cm">/* 0 = 没找到 */</span>
+
+    <span class="fn">DestroyList</span>(&amp;L);
+    <span class="fn">printf</span>(<span class="st">&quot;destroyed: data = %s, length = %d\n&quot;</span>,
+           L.data == <span class="kw">NULL</span> ? <span class="st">&quot;NULL&quot;</span> : <span class="st">&quot;?&quot;</span>, L.length);
+    <span class="kw">return</span> <span class="num-l">0</span>;
+}</pre>
+
+    <div class="trans">
+      <div class="hd l">代码</div><div class="hd r">人话</div>
+      <div class="cl"><span class="kw">for</span> (<span class="kw">int</span> k = <span class="num-l">1</span>; k &lt;= <span class="num-l">12</span>; k++)</div>
+      <div class="cr">初始容量 10，塞 12 个 → 第 11 个时自动扩容，输出会看到 capacity 变成 20。</div>
+      <div class="cl"><span class="kw">if</span> (<span class="fn">ListDelete</span>(&amp;L, <span class="num-l">3</span>, &amp;x))</div>
+      <div class="cr">用返回值判断成功与否，别再假设一定成功。</div>
+      <div class="cl"><span class="fn">DestroyList</span>(&amp;L);</div>
+      <div class="cr">程序结束前把内存还回去。考研代码不一定写，但工程上这是硬要求。</div>
+    </div>
+
+    <div class="note warn"><b>旧版这三个坑，这版都补了：</b>① <code>InitList</code> 不判 malloc 失败；② 满了直接失败、不会扩容；③ <code>GetElem</code> 不检查边界，越界返回垃圾值。</div>
+
+    <div class="note soft"><b>作业：</b>把这段代码整段复制到 Dev-C++ 里编译（应该 0 错误），然后试：<br>① 把建表里的 <code>r->next = L;</code> 删掉，看遍历会不会卡死；<br>② 把 <code>DestroyList</code> 里的 <code>L->next = L;</code> 删掉，看程序怎么崩；<br>③ 把约瑟夫环改成带头结点的版本，观察返回值为什么不对。</div>
+  </section>
+
+  <!-- 检测 -->
+
+  <div class="footer">
+    Day 03 · 顺序表 · 下一节：单链表<br>
+    <span style="font-size:12px;color:#9aa0c8">把代码手敲一遍跑起来，比看十遍都管用。</span>
+  </div>
+
+</div>
+
+<script>
+
+  // ===== 插入调试器 =====
+  const INS_STEPS = [
+    {arr:['11','22','33','44','·','·','·'], marks:[], target:-1, line:-1, changed:[],
+     watch:{i:2, e:99, j:'∅', length:4, capacity:7},
+     explain:'<b>初始状态。</b>顺序表里有 [11, 22, 33, 44]，length=4，capacity=7。要在位置 i=2 插入 e=99。'},
+    {arr:['11','22','33','44','·','·','·'], marks:[], target:-1, line:1, changed:[],
+     watch:{i:2, e:99, j:'∅', length:4, capacity:7},
+     explain:'<b>边界检查：</b>i=2，合法范围是 1~length+1=5。2 在范围内 ✓，继续。'},
+    {arr:['11','22','33','44','·','·','·'], marks:[], target:-1, line:2, changed:[],
+     watch:{i:2, e:99, j:'∅', length:4, capacity:7},
+     explain:'<b>容量检查：</b>length=4 < capacity=7，还有空位 ✓，继续。'},
+    {arr:['11','22','33','44','·','·','·'], marks:[], target:-1, line:3, changed:['j'],
+     watch:{i:2, e:99, j:4, length:4, capacity:7},
+     explain:'<b>j = length = 4。</b>循环从最后一个元素开始，j 从 4 往前数，直到 j < i=2 才停。'},
+    {arr:['11','22','33','·','44','·','·'], marks:[4], target:-1, line:4, changed:[],
+     watch:{i:2, e:99, j:4, length:4, capacity:7},
+     explain:'<b>data[4] = data[3]：</b>把 index=3 的 44 抄到 index=4。这就是"从后往后挪一格"。'},
+    {arr:['11','22','33','·','44','·','·'], marks:[], target:-1, line:3, changed:['j'],
+     watch:{i:2, e:99, j:3, length:4, capacity:7},
+     explain:'<b>j-- → j=3。</b>3 >= 2，继续循环。'},
+    {arr:['11','22','·','33','44','·','·'], marks:[3], target:-1, line:4, changed:[],
+     watch:{i:2, e:99, j:3, length:4, capacity:7},
+     explain:'<b>data[3] = data[2]：</b>把 33 抄到 index=3。'},
+    {arr:['11','22','·','33','44','·','·'], marks:[], target:-1, line:3, changed:['j'],
+     watch:{i:2, e:99, j:2, length:4, capacity:7},
+     explain:'<b>j-- → j=2。</b>2 >= 2，继续循环。'},
+    {arr:['11','·','22','33','44','·','·'], marks:[2], target:-1, line:4, changed:[],
+     watch:{i:2, e:99, j:2, length:4, capacity:7},
+     explain:'<b>data[2] = data[1]：</b>把 22 抄到 index=2。现在 index=1 空出来了！'},
+    {arr:['11','·','22','33','44','·','·'], marks:[], target:-1, line:5, changed:['j'],
+     watch:{i:2, e:99, j:1, length:4, capacity:7},
+     explain:'<b>j-- → j=1。</b>1 >= 2 不成立，<b>退出循环</b>。注意：如果从前往后挪，22 早就把原来的 33 覆盖了。'},
+    {arr:['11','99','22','33','44','·','·'], marks:[1], target:-1, line:6, changed:[],
+     watch:{i:2, e:99, j:1, length:4, capacity:7},
+     explain:'<b>data[i-1] = e：</b>i=2，所以 data[1] = 99。把新元素放进空出来的位置。'},
+    {arr:['11','99','22','33','44','·','·'], marks:[], target:-1, line:7, changed:['length'],
+     watch:{i:2, e:99, j:1, length:5, capacity:7},
+     explain:'<b>length++ → length=5。</b>插入完成！结果是 [11, 99, 22, 33, 44]。'},
+  ];
+  let insCur = 0, insTimer = null, insPlaying = false;
+
+  function insRender(){
+    const s = INS_STEPS[insCur];
+    document.querySelectorAll('#insCode .dline').forEach(l=>l.classList.remove('hl'));
+    if(s.line>=0){const el=document.querySelector(`#insCode .dline[data-ln="${s.line}"]`);if(el)el.classList.add('hl');}
+    const box = document.getElementById('insArr');
+    box.innerHTML='';
+    s.arr.forEach((v,i)=>{
+      let cls='dbg-cell';
+      if(v==='·') cls+=' empty';
+      if(s.marks.includes(i)) cls+= i===1&&insCur===10?' new':' moving';
+      box.innerHTML+=`<div class="${cls}"><span class="v">${v}</span><span class="idx">${i}</span></div>`;
+    });
+    document.getElementById('insExplain').innerHTML = s.explain;
+    document.getElementById('insProgress').textContent = insCur+'/'+(INS_STEPS.length-1);
+    const w = document.getElementById('insWatch');
+    w.innerHTML = Object.entries(s.watch).map(([k,v])=>{
+      const ch = s.changed.includes(k)?' changed':'';
+      return `<div class="dbg-watch-item${ch}"><div class="wn">${k}</div><div class="wv">${v}</div></div>`;
+    }).join('');
+  }
+  function insNext(){if(insCur<INS_STEPS.length-1){insCur++;insRender();}else insStop();}
+  function insPrev(){if(insCur>0){insCur--;insRender();}}
+  function insPlay(){
+    if(insPlaying){insStop();return;}
+    insPlaying=true;document.getElementById('insPlayBtn').textContent='⏸ 暂停';
+    insTimer=setInterval(insNext,parseInt(document.getElementById('insSpeed').value));
+  }
+  function insStop(){insPlaying=false;document.getElementById('insPlayBtn').textContent='▶ 播放';if(insTimer){clearInterval(insTimer);insTimer=null;}}
+  function insReset(){insStop();insCur=0;insRender();}
+  document.getElementById('insSpeed').oninput=()=>{if(insPlaying){insStop();insPlay();}};
+  insRender();
+
+  // ===== 删除调试器 =====
+  const DEL_STEPS = [
+    {arr:['11','22','33','44','55','·','·'], marks:[], line:-1, changed:[],
+     watch:{i:3, e:'∅', j:'∅', length:5, capacity:7},
+     explain:'<b>初始状态。</b>顺序表 [11, 22, 33, 44, 55]，length=5。要删除位置 i=3（也就是值 33）。'},
+    {arr:['11','22','33','44','55','·','·'], marks:[2], line:0, changed:['e'],
+     watch:{i:3, e:33, j:'∅', length:5, capacity:7},
+     explain:'<b>*e = data[i-1]：</b>i=3，所以把 data[2]=33 取出来存到 e 里，待会儿要带出去。'},
+    {arr:['11','22','33','44','55','·','·'], marks:[], line:1, changed:['j'],
+     watch:{i:3, e:33, j:3, length:5, capacity:7},
+     explain:'<b>j = i = 3。</b>从被删位置的下一个开始往前盖。'},
+    {arr:['11','22','44','44','55','·','·'], marks:[2], line:2, changed:[],
+     watch:{i:3, e:33, j:3, length:5, capacity:7},
+     explain:'<b>data[j-1] = data[j]：</b>data[2] = data[3]，44 往前挪一格，盖掉了 33。'},
+    {arr:['11','22','44','44','55','·','·'], marks:[], line:1, changed:['j'],
+     watch:{i:3, e:33, j:4, length:5, capacity:7},
+     explain:'<b>j++ → j=4。</b>4 < 5，继续循环。'},
+    {arr:['11','22','44','55','55','·','·'], marks:[3], line:2, changed:[],
+     watch:{i:3, e:33, j:4, length:5, capacity:7},
+     explain:'<b>data[3] = data[4]：</b>55 往前挪一格，盖掉了原来的 44。'},
+    {arr:['11','22','44','55','55','·','·'], marks:[], line:3, changed:['j'],
+     watch:{i:3, e:33, j:5, length:5, capacity:7},
+     explain:'<b>j++ → j=5。</b>5 < 5 不成立，<b>退出循环</b>。'},
+    {arr:['11','22','44','55','·','·','·'], marks:[], line:4, changed:['length'],
+     watch:{i:3, e:33, j:5, length:4, capacity:7},
+     explain:'<b>length-- → length=4。</b>删除完成！结果是 [11, 22, 44, 55]，被删的 33 通过 e 带出去了。'},
+  ];
+  let delCur = 0, delTimer = null, delPlaying = false;
+
+  function delRender(){
+    const s = DEL_STEPS[delCur];
+    document.querySelectorAll('#delCode .dline').forEach(l=>l.classList.remove('hl'));
+    if(s.line>=0){const el=document.querySelector(`#delCode .dline[data-ln="${s.line}"]`);if(el)el.classList.add('hl');}
+    const box = document.getElementById('delArr');
+    box.innerHTML='';
+    s.arr.forEach((v,i)=>{
+      let cls='dbg-cell';
+      if(v==='·') cls+=' empty';
+      if(s.marks.includes(i)) cls+=' moving';
+      box.innerHTML+=`<div class="${cls}"><span class="v">${v}</span><span class="idx">${i}</span></div>`;
+    });
+    document.getElementById('delExplain').innerHTML = s.explain;
+    document.getElementById('delProgress').textContent = delCur+'/'+(DEL_STEPS.length-1);
+    const w = document.getElementById('delWatch');
+    w.innerHTML = Object.entries(s.watch).map(([k,v])=>{
+      const ch = s.changed.includes(k)?' changed':'';
+      return `<div class="dbg-watch-item${ch}"><div class="wn">${k}</div><div class="wv">${v}</div></div>`;
+    }).join('');
+  }
+  function delNext(){if(delCur<DEL_STEPS.length-1){delCur++;delRender();}else delStop();}
+  function delPrev(){if(delCur>0){delCur--;delRender();}}
+  function delPlay(){
+    if(delPlaying){delStop();return;}
+    delPlaying=true;document.getElementById('delPlayBtn').textContent='⏸ 暂停';
+    delTimer=setInterval(delNext,parseInt(document.getElementById('delSpeed').value));
+  }
+  function delStop(){delPlaying=false;document.getElementById('delPlayBtn').textContent='▶ 播放';if(delTimer){clearInterval(delTimer);delTimer=null;}}
+  function delReset(){delStop();delCur=0;delRender();}
+  document.getElementById('delSpeed').oninput=()=>{if(delPlaying){delStop();delPlay();}};
+  delRender();
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,50 @@
+{
+  "name": "grammar-lab",
+  "version": "2.0.0",
+  "description": "研习室（英语语法站）—— Vue3 + Vite 多页前端 + Express + MySQL 后端",
+  "private": true,
+  "main": "server.js",
+  "scripts": {
+    "server": "node server.js",
+    "server:nodemon": "nodemon server.js",
+    "dev": "concurrently -n server,vite -c blue,green \"node server.js\" \"vite\"",
+    "build": "vite build",
+    "preview": "vite preview",
+    "deploy": "npm run build && node .deploy/deploy.js",
+    "deploy:restart": "npm run build && node .deploy/deploy.js --restart",
+    "deploy:full": "npm run build && node .deploy/deploy.js --full --restart"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "dompurify": "^3.4.14",
+    "dotenv": "^16.3.1",
+    "ejs": "^3.1.9",
+    "express": "^4.22.2",
+    "express-mysql-session": "^3.0.3",
+    "express-rate-limit": "^8.6.2",
+    "express-session": "^1.19.0",
+    "fs-extra": "^11.2.0",
+    "gray-matter": "^4.0.3",
+    "helmet": "^8.3.0",
+    "highlight.js": "^11.12.0",
+    "isomorphic-dompurify": "^3.19.0",
+    "mammoth": "^1.12.0",
+    "marked": "^9.1.6",
+    "mermaid": "^11.17.0",
+    "multer": "^2.2.0",
+    "mysql2": "^3.23.4",
+    "nodemailer": "^9.0.5",
+    "pdfjs-dist": "^4.8.69",
+    "pinia": "^2.3.0",
+    "vue": "^3.5.13",
+    "vue-router": "^4.6.4",
+    "word-extractor": "^1.0.4"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.2.1",
+    "better-sqlite3": "^13.0.3",
+    "concurrently": "^9.1.2",
+    "nodemon": "^3.0.1",
+    "vite": "^6.0.7"
+  }
+}

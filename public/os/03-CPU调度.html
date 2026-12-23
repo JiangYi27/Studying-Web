@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第 3 讲 · CPU 调度 · 谁先跑、跑多久</title>
+<link rel="stylesheet" href="../shared/ds-common.css">
+<link rel="stylesheet" href="../shared/course.css">
+<style>
+  /* ===== 本页专属：甘特图 / 调度模拟器 ===== */
+  .p3-mono{font-family:Consolas,"Courier New",monospace;font-size:.94em;background:rgba(18,183,245,.09);
+    padding:1px 5px;border-radius:4px;color:#0b6a8f}
+  .p3-fig{margin:18px 0}
+  .p3-fig svg{display:block;width:100%;height:auto}
+
+  /* 甘特图（静态示例 + 模拟器共用） */
+  .gantt{display:flex;height:40px;border-radius:9px;overflow:hidden;border:1px solid #dde3f0;background:#f4f6fb;margin:8px 0 0}
+  .gantt .g{display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:700;
+    color:#fff;border-right:1px solid rgba(255,255,255,.6);min-width:0;overflow:hidden;white-space:nowrap}
+  .gantt .g:last-child{border-right:0}
+  .gantt .g.idle{background:#e9edf4;color:#a8b0bd;font-weight:600}
+  .gantt .g.c1{background:#12B7F5}
+  .gantt .g.c2{background:#8B7CF6}
+  .gantt .g.c3{background:#36C6A0}
+  .gantt .g.c4{background:#F4B942}
+  .gantt .g.c5{background:#FF6B9D}
+  .gaxis{display:flex;font-size:10.5px;color:#a0a6b8;font-family:Consolas,monospace;margin-top:2px}
+  .gaxis span{flex:1;text-align:left}
+  .glabel{font-size:12px;font-weight:700;color:#5a6088;margin-top:12px}
+
+  /* 模拟器 */
+  .p3-sim{background:rgba(255,255,255,.75);border:1px solid rgba(255,255,255,.92);border-radius:16px;padding:16px;margin:18px 0}
+  .p3-rows{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+  .p3-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .p3-row .nm{width:34px;font-size:12px;font-weight:800;color:#3a3f60;font-family:Consolas,monospace}
+  .p3-row .dot{width:9px;height:9px;border-radius:3px;flex:0 0 auto}
+  .p3-row label{font-size:11.5px;color:#8a90a8}
+  .p3-row input{width:56px;padding:5px 7px;border-radius:7px;border:1.5px solid rgba(180,190,230,.7);
+    font-family:Consolas,monospace;font-size:12.5px;color:#1f2447;background:#fff}
+  .p3-row input:focus{outline:none;border-color:#12B7F5}
+
+  .p3-picks{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+  .p3-picks .lb{font-size:11.5px;color:#8a90a8;font-weight:700;margin-right:2px}
+  .p3-picks button{padding:6px 11px;border-radius:8px;border:1px solid rgba(180,190,230,.65);
+    background:#fff;color:#3a3f60;font-size:12px;font-weight:600;font-family:inherit;cursor:pointer;transition:all .15s}
+  .p3-picks button:hover{border-color:#12B7F5;color:#0b6a8f}
+  .p3-picks button.on{background:linear-gradient(135deg,#12B7F5,#8B7CF6);border-color:transparent;color:#fff}
+  .p3-picks button.ghost{color:#8a90a8}
+
+  .p3-out{margin-top:6px}
+  .p3-out table{margin-top:10px;font-size:12.5px}
+  .p3-out table th,.p3-out table td{padding:6px 8px;font-family:inherit}
+  .p3-sum{margin-top:10px;background:#f7f9fc;border-radius:11px;padding:11px 13px;
+    font-size:13px;line-height:1.85;color:#3a3f60}
+  .p3-sum b{color:#1f2447}
+  .p3-sum .hib{color:#8B7CF6;font-weight:700}
+
+  @media (max-width:720px){ .gantt{height:34px} }
+</style>
+<script src="../shared/ds-core.js" defer></script>
+</head>
+<body data-ds-home="/os" data-ds-lecture="3" data-ds-total="4" data-ds-prev="02-进程与线程.html" data-ds-prev-name="进程与线程" data-ds-next="04-同步与互斥.html" data-ds-next-name="同步与互斥">
+
+<div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+
+<div class="wrap">
+
+  <div class="hero glass">
+    <span class="tag">第 3 讲 · 操作系统 · 谁先跑、跑多久</span>
+    <h1>CPU 调度 <span class="hl">—— 就绪队列里的排队规则</span></h1>
+    <p>上一讲把进程画成了一张状态机，就绪队列里可能排着几十个进程。<b>它们都只差一个 CPU，而 CPU 只有一个</b>——那凭什么先给第 3 个？这一讲就是回答这个问题的七种答案，以及每种答案付出的代价。最后你会看到：<b>现代操作系统用的既不是最早也不是最优的那个，而是一个「会自我修正」的队列</b>。</p>
+    <div class="meta">
+      <span>📊 六个评价指标（周转 / 带权周转 / 等待）</span>
+      <span>📈 甘特图怎么画</span>
+      <span>⚖️ FCFS → SJF → HRRN → 优先级 → RR → MLFQ</span>
+      <span>🖱 调度模拟器（自己摆进程）</span>
+      <span>⏱ 时间片到底该多长</span>
+    </div>
+  </div>
+
+  <nav class="glass">
+    <a href="#why">调度解决什么</a>
+    <a href="#when">什么时候调度</a>
+    <a href="#level">三个层级</a>
+    <a href="#metric">六个评价指标</a>
+    <a href="#gantt">甘特图怎么画</a>
+    <a href="#fcfs">先来先服务</a>
+    <a href="#sjf">短作业优先</a>
+    <a href="#hrrn">高响应比优先</a>
+    <a href="#prio">优先级调度</a>
+    <a href="#rr">时间片轮转</a>
+    <a href="#mlfq">多级反馈队列</a>
+    <a href="#rt">实时调度</a>
+    <a href="#sim">调度模拟器</a>
+    <a href="#hands">动手</a>
+    <a href="#map">十二讲地图</a>
+    <a href="#recap">小结</a>
+    <a href="#faq">你可能想问</a>
+  </nav>
+
+  <!-- ============================================================ 1 -->
+  <section class="glass" id="why">
+    <h2><span class="num">1</span>先看清新问题：CPU 只有一个，想跑的有一堆</h2>
+
+    <p class="lead">上一讲说「调度器的全部工作就是从就绪链上摘一个下来」。但「摘哪一个」不是随便挑——它直接决定了三件互相冲突的事：<b>系统整体干完多少活</b>、<b>一个作业从进门到出门要多久</b>、<b>人敲一下键盘到屏幕有反应要多久</b>。</p>
+
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:22%">你希望优化</th><th style="width:30%">那就会牺牲</th><th style="width:48%">典型场景</th></tr>
+      <tr><td><b>吞吐量</b>（单位时间做完多少活）</td><td>单个作业可能要等很久</td><td>批处理、离线计算、视频转码农场</td></tr>
+      <tr><td><b>响应时间</b>（点一下多久有反应）</td><td>切换频繁，总吞吐下降</td><td>桌面、手机、任何有鼠标的机器</td></tr>
+      <tr><td><b>公平</b>（谁都不被饿死）</td><td>最优的那个可能被拉低</td><td>分时系统、多用户服务器</td></tr>
+    </table></div>
+
+    <div class="note">
+      <b>所以「最好的调度算法」这个问题本身是错的</b>——只能说「在某种目标下更好」。这也是为什么教材要讲七种：每一种都是对某个目标的极端优化，而真实系统必须折中。<br>
+      <b>这一讲的隐藏主线：从「按到达顺序」（FCFS）→「按已知的最优」（SJF）→「既照顾短的又不饿死长的」（HRRN / MLFQ），一路在补上一个方案的漏洞。</b>
+    </div>
+
+    <div class="p3-fig">
+      <svg viewBox="0 0 680 210" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="调度器在就绪队列与CPU之间的位置">
+        <rect x="20" y="60" width="150" height="90" rx="11" fill="#eef8ff" stroke="#bfe3f7"/>
+        <text x="95" y="82" font-size="11.5" text-anchor="middle" fill="#0b6a8f" font-weight="700">就绪队列</text>
+        <rect x="34" y="94" width="122" height="20" rx="4" fill="#fff" stroke="#bfe3f7"/><text x="42" y="108" font-size="9.5" fill="#5a7d90">P3 (burst 1)</text>
+        <rect x="34" y="118" width="122" height="20" rx="4" fill="#fff" stroke="#bfe3f7"/><text x="42" y="132" font-size="9.5" fill="#5a7d90">P7 (burst 4)</text>
+        <text x="95" y="148" font-size="9" text-anchor="middle" fill="#a0a6b8">还排着很多…</text>
+
+        <rect x="250" y="52" width="150" height="106" rx="11" fill="#f9f6ff" stroke="#ded4ff"/>
+        <text x="325" y="74" font-size="11.5" text-anchor="middle" fill="#5b46c9" font-weight="700">调度器</text>
+        <text x="325" y="94" font-size="9.5" text-anchor="middle" fill="#7a6bb8">按某个规则挑一个</text>
+        <text x="325" y="112" font-size="9.5" text-anchor="middle" fill="#7a6bb8">FCFS / SJF / RR …</text>
+        <text x="325" y="134" font-size="9.5" text-anchor="middle" fill="#a0a6b8">只在「要换人」时被调用</text>
+        <text x="325" y="150" font-size="9.5" text-anchor="middle" fill="#a0a6b8">（时钟中断 / 阻塞 / 退出）</text>
+
+        <rect x="480" y="66" width="150" height="78" rx="11" fill="#f0fbf6" stroke="#bfe8d6"/>
+        <text x="555" y="90" font-size="11.5" text-anchor="middle" fill="#0b8f6a" font-weight="700">CPU</text>
+        <text x="555" y="112" font-size="9.5" text-anchor="middle" fill="#6fa892">同一时刻只认 1 个</text>
+        <text x="555" y="130" font-size="9.5" text-anchor="middle" fill="#6fa892">（单核）</text>
+
+        <line x1="172" y1="105" x2="246" y2="105" stroke="#b3b9c4" stroke-width="1.5"/>
+        <polygon points="252,105 240,99.5 240,110.5" fill="#b3b9c4"/>
+        <line x1="404" y1="105" x2="476" y2="105" stroke="#b3b9c4" stroke-width="1.5"/>
+        <polygon points="482,105 470,99.5 470,110.5" fill="#b3b9c4"/>
+
+        <path d="M555 148 L555 178 L95 178 L95 154" stroke="#c9cdd4" stroke-width="1.3" fill="none" stroke-dasharray="4 3"/>
+        <text x="330" y="194" font-size="9.5" text-anchor="middle" fill="#a0a6b8">时间片到 / 主动阻塞 → 挂回队列（位置由算法决定）</text>
+      </svg>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">问：调度器和「上下文切换」是同一件事吗？</div>
+      <div class="a"><b>不是，但有关系。</b><br>
+      · <b>调度（scheduling）是决策</b>：选谁下一个 → 纯软件，很便宜（微秒以下）；<br>
+      · <b>切换（dispatching / switch）是执行</b>：保存现场、换页表、恢复现场 → 硬开销 2~10 μs。<br>
+      比喻：调度像「排班表决定谁上」，切换像「真的换人、交接工作」。<b>排班再聪明，换得太频繁也没用</b>——这就是第 10 节时间片要权衡的东西。</div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 2 -->
+  <section class="glass" id="when">
+    <h2><span class="num">2</span>什么时候才轮得到调度器出手</h2>
+
+    <p class="lead">调度器不是一直在跑的（回忆第 1 讲：操作系统是被事件叫醒的）。它只在<b>「当前进程没法继续用 CPU」</b>或者<b>「有更重要的事发生」</b>这两种时刻被调用。</p>
+
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:32%">时机</th><th style="width:26%">该进程之后去哪</th><th style="width:42%">必须重新调度吗</th></tr>
+      <tr><td>① 进程<b>正常结束 / 被杀死</b></td><td>终止</td><td><b>必须</b>——CPU 空出来了</td></tr>
+      <tr><td>② 进程<b>主动请求 I/O</b> 或等待事件</td><td>阻塞</td><td><b>必须</b>——它用不了 CPU 了</td></tr>
+      <tr><td>③ 进程被<b>唤醒</b>（I/O 完成）</td><td>就绪</td><td>看情况：新来的可能比当前的更该跑（抢占式才会换）</td></tr>
+      <tr><td>④ <b>时间片用完</b>（时钟中断）</td><td>就绪</td><td>抢占式：<b>必须换</b>；非抢占式：不换</td></tr>
+      <tr><td>⑤ 有<b>更高优先级</b>的进程就绪</td><td>—</td><td>抢占式：立刻换；非抢占式：等当前跑完</td></tr>
+      <tr><td>⑥ 进程<b>出错</b>（除零、非法访问）</td><td>终止</td><td><b>必须</b></td></tr>
+    </table></div>
+
+    <div class="note">
+      <b>抢占式 vs 非抢占式，就一条分界线：</b><br>
+      · <b>非抢占</b>（协同式）：只有进程<b>自己</b>愿意让出（结束、阻塞）才换人。实现简单、开销小，但<b>一个死循环就能锁死整台机器</b>。<br>
+      · <b>抢占</b>：内核可以<b>强行</b>收回 CPU（靠时钟中断）。现代通用 OS <b>全是抢占式</b>——因为要保证「一个程序卡死不影响别人」。<br>
+      早期 Windows 3.1 / Mac OS 9 是非抢占的，一个程序卡住就要重启，这正是它们不稳定的根源。
+    </div>
+
+    <div class="cn-q">
+      <div class="q">问：那「抢占」靠什么物理手段实现？总不能内核去拔 CPU 的电源吧。</div>
+      <div class="a">靠<b>时钟中断</b>（第 1 讲第 9 节讲过）。硬件定时器每隔几毫秒发一次中断，CPU 立刻停下当前指令流、跳进内核的中断处理程序。<b>内核就在这里检查「当前进程的时间片是不是用完了」</b>——用完了就把 <span class="p3-mono">need_resched</span> 标志置上，等中断返回前触发一次调度。<br>
+      所以「抢占式调度」的物理基础就是<b>一个能被内核控制的定时器</b>。没有它，内核没有机会拿回控制权。</div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 3 -->
+  <section class="glass" id="level">
+    <h2><span class="num">3</span>三个层级：长程、中程、短程</h2>
+
+    <p class="lead">教材里「调度」分三层，名字很容易混。用一句话记：<b>长程决定「谁能进来」，中程决定「谁被赶出去避一避」，短程决定「谁现在上 CPU」</b>。</p>
+
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:14%">层级</th><th style="width:12%">别称</th><th style="width:30%">做什么</th><th style="width:22%">频率</th><th style="width:22%">在哪一层实现</th></tr>
+      <tr><td><b>高级调度</b></td><td>长程 / 作业调度</td><td>从<b>外存的后备队列</b>里挑作业装入内存，创建进程</td><td>很低（秒~分钟级）</td><td>批处理系统才有；分时系统通常没有</td></tr>
+      <tr><td><b>中级调度</b></td><td>中程 / 交换调度</td><td>把内存紧张的进程<b>换出</b>到磁盘（挂起），腾出内存后再换回</td><td>中等（内存紧张时）</td><td>内存管理，也叫「对换」</td></tr>
+      <tr><td><b>低级调度</b></td><td>短程 / 进程调度</td><td>从<b>就绪队列</b>里挑一个，把 CPU 给它</td><td><b>极高</b>（毫秒级，每秒几十到上千次）</td><td>内核调度器，<b>本讲的主角</b></td></tr>
+    </table></div>
+
+    <div class="note">
+      <b>为什么「短程」频率最高、也最需要高效？</b>因为它每秒要执行几十到上千次。如果它每次花 10 μs，一秒钟就吃掉 1% 以上的 CPU；而长程调度一分钟才动一次，写多复杂都没关系。<br>
+      <b>这也是「调度算法不能太复杂」的根本原因</b>——所有 O(n²) 的想法在纸面上都行，真跑起来就是灾难。所以真实调度器都用「算好一个键值塞进红黑树」这类 O(log n) 的做法。
+    </div>
+  </section>
+
+  <!-- ============================================================ 4 -->
+  <section class="glass" id="metric">
+    <h2><span class="num">4</span>六个评价指标：算法好坏怎么量</h2>
+
+    <p class="lead">没有指标就没法比较算法。这一节的六个量<b>全是计算题的基础</b>，一定要能闭着眼睛写出来。先记住三个时间点的名字：<b>到达</b>（进就绪队列）、<b>开始</b>（第一次拿到 CPU）、<b>完成</b>（退出）。</p>
+
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:22%">指标</th><th style="width:44%">定义</th><th style="width:34%">它在说什么</th></tr>
+      <tr><td><b>周转时间</b><br>T<sub>i</sub></td><td><b>完成时间 − 到达时间</b></td><td>从进门到出门总共花了多久（等待 + 执行 + 等 I/O）</td></tr>
+      <tr><td><b>带权周转时间</b><br>W<sub>i</sub></td><td><b>周转时间 ÷ 服务时间（burst）</b></td><td>「排队的时间是干活时间的几倍」——<b>短作业被耽误时这个值会爆炸</b>，所以它最能反映「公平性」</td></tr>
+      <tr><td><b>等待时间</b></td><td><b>周转时间 − 服务时间</b>（= 在就绪队列里待的总时长）</td><td>纯粹的排队时间（不含 I/O 等待的话）</td></tr>
+      <tr><td><b>响应时间</b></td><td><b>第一次响应时间 − 到达时间</b></td><td>交互式系统最在意：我点了以后多久看到反应（<b>不看总时长</b>）</td></tr>
+      <tr><td><b>CPU 利用率</b></td><td>忙碌时间 ÷ 总时间</td><td>机器有没有白转（第 1 讲的 1−pⁿ 就是估这个）</td></tr>
+      <tr><td><b>吞吐量</b></td><td>完成的作业数 ÷ 总时间</td><td>每小时能交付多少活</td></tr>
+    </table></div>
+
+    <div class="note">
+      <b>三个最容易搞混的地方：</b><br>
+      ① <b>带权周转时间不是「周转时间 × 权重」</b>，而是「周转 ÷ 服务」。它的好处是<b>可比</b>：1 分钟的任务等了 10 分钟（W=11）和 100 分钟的任务等了 10 分钟（W=1.1），严重程度完全不同。<br>
+      ② <b>等待时间 ≠ 周转时间</b>：周转里还包含「真正在 CPU 上跑」的那段。所以 <b>等待 = 周转 − 服务</b>。<br>
+      ③ <b>响应时间是「第一次」</b>，周转是「最后」。一个任务可以响应很快（立刻开始输出进度条）但周转很慢（跑了一小时）。
+    </div>
+
+    <p>下面这组数据是本讲的「标准例题」，后面所有算法都用它算，方便你横向对比：</p>
+
+    <div class="tbl-scroll"><table>
+      <tr><th>进程</th><th>到达时间</th><th>服务时间（burst）</th></tr>
+      <tr><td><b>P1</b></td><td>0</td><td>7</td></tr>
+      <tr><td><b>P2</b></td><td>2</td><td>4</td></tr>
+      <tr><td><b>P3</b></td><td>4</td><td>1</td></tr>
+      <tr><td><b>P4</b></td><td>5</td><td>4</td></tr>
+    </table></div>
+
+    <p>先用最朴素的「谁先来谁先跑」（FCFS）算一遍，把指标走一遍流程：</p>
+
+    <div class="tbl-scroll"><table>
+      <tr><th>进程</th><th>到达</th><th>服务</th><th>开始</th><th>完成</th><th>周转 = 完成−到达</th><th>带权 = 周转÷服务</th><th>等待 = 周转−服务</th></tr>
+      <tr><td>P1</td><td>0</td><td>7</td><td>0</td><td>7</td><td>7</td><td>7/7 = 1.00</td><td>0</td></tr>
+      <tr><td>P2</td><td>2</td><td>4</td><td>7</td><td>11</td><td>9</td><td>9/4 = 2.25</td><td>5</td></tr>
+      <tr><td>P3</td><td>4</td><td>1</td><td>11</td><td>12</td><td>8</td><td>8/1 = <b>8.00</b></td><td>7</td></tr>
+      <tr><td>P4</td><td>5</td><td>4</td><td>12</td><td>16</td><td>11</td><td>11/4 = 2.75</td><td>7</td></tr>
+      <tr style="background:#f7f9fc"><td colspan="5"><b>平均</b></td><td><b>8.75</b></td><td><b>3.50</b></td><td><b>4.75</b></td></tr>
+    </table></div>
+
+    <p>注意 <b>P3 那一行：它只跑 1 个时间单位，却等了 7 个单位，带权周转 8.00</b>。这就是「短作业被长作业挡住」的代价，也正是下一个算法要解决的问题。</p>
+  </section>
+
+  <!-- ============================================================ 5 -->
+  <section class="glass" id="gantt">
+    <h2><span class="num">5</span>甘特图：把调度过程画成一条时间轴</h2>
+
+    <p class="lead">考试里几乎每道调度题都要求「画甘特图」。它其实非常简单：<b>横轴是时间，一个色块 = 一段连续占用 CPU 的时间，块的长度按比例画，块的左边缘写上开始时刻</b>。</p>
+
+    <div class="glabel">FCFS（先来先服务）—— 平均周转 8.75</div>
+    <div class="gantt">
+      <div class="g c1" style="width:43.75%">P1</div>
+      <div class="g c2" style="width:25%">P2</div>
+      <div class="g c3" style="width:6.25%">P3</div>
+      <div class="g c4" style="width:25%">P4</div>
+    </div>
+    <div class="gaxis"><span>0</span><span>4</span><span>8</span><span>12</span><span>16</span></div>
+
+    <div class="glabel">SJF（非抢占，短作业优先）—— 平均周转 8.00</div>
+    <div class="gantt">
+      <div class="g c1" style="width:43.75%">P1</div>
+      <div class="g c3" style="width:6.25%">P3</div>
+      <div class="g c2" style="width:25%">P2</div>
+      <div class="g c4" style="width:25%">P4</div>
+    </div>
+    <div class="gaxis"><span>0</span><span>4</span><span>8</span><span>12</span><span>16</span></div>
+
+    <div class="glabel">SRTN（抢占式短作业优先）—— 平均周转 7.00</div>
+    <div class="gantt">
+      <div class="g c1" style="width:12.5%">P1</div>
+      <div class="g c2" style="width:12.5%">P2</div>
+      <div class="g c3" style="width:6.25%">P3</div>
+      <div class="g c2" style="width:12.5%">P2</div>
+      <div class="g c4" style="width:25%">P4</div>
+      <div class="g c1" style="width:31.25%">P1</div>
+    </div>
+    <div class="gaxis"><span>0</span><span>4</span><span>8</span><span>12</span><span>16</span></div>
+
+    <div class="note">
+      <b>画图时的三个易错点：</b><br>
+      ① <b>块的宽度要按比例</b>，不是等宽。P3 只跑 1 个单位，就该是最窄的一条。<br>
+      ② <b>CPU 空闲也要画出来</b>（用灰色块）。如果所有进程都还没到达，那段时间不能跳过——否则时刻全错。<br>
+      ③ <b>同一个进程可以出现多次</b>（看 SRTN 那张图，P1 被切成两段）。这不是画错了，而是抢占的证据。
+    </div>
+
+    <div class="cn-q">
+      <div class="q">问：为什么 SJF 只比 FCFS 好一点点（8.75 → 8.00），而 SRTN 又能降到 7.00？</div>
+      <div class="a">因为 <b>SJF 是非抢占的</b>：P1 在 t=0 就到了，一旦开始跑就要跑完 7 个单位，后面到达的短作业只能干等。它只在「第一次选择」和「每次有人退出」时才有机会优化。<br>
+      <b>SRTN 是抢占的</b>：P2 在 t=2 到达时，P1 还剩 5 个单位、P2 只要 4 个 → 立刻换人；t=4 时 P3（只要 1 个）又抢了一次；P3 跑完，P2 剩 2 个单位，继续跑；直到 t=7 才轮到 P4。所以它能做到「<b>任意时刻都让剩得最少的那个跑</b>」。<br>
+      <b>这就是「抢占」换来的收益：8.00 → 7.00，约 12.5%。</b>代价是切换次数变多、且需要每个时刻都比较一遍剩余时间。</div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 6 -->
+  <section class="glass" id="fcfs">
+    <h2><span class="num">6</span>FCFS：先来先服务（最简单，也最容易出事故）</h2>
+
+    <p class="lead">规则只有一条：<b>按到达顺序排队，谁先来谁先跑，跑完才换人</b>。实现就是一个 FIFO 队列，非抢占。<b>它唯一无可替代的优点是「不会饿死任何人」</b>——排队总有个头。</p>
+
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:18%">方面</th><th style="width:82%">评价</th></tr>
+      <tr><td><b>优点</b></td><td>实现最简单；绝对公平（先到先得）；<b>没有饥饿</b>；对长作业友好</td></tr>
+      <tr><td><b>缺点 ①</b><td><b>护航效应（convoy effect）</b>：一个长作业排在前面，后面所有短作业都要等它跑完</td></tr>
+      <tr><td><b>缺点 ②</b></td><td>平均周转时间通常很差（上面 8.75，比 SJF 差）</td></tr>
+      <tr><td><b>缺点 ③</b></td><td>对 I/O 密集型极不友好：<b>CPU 在算、磁盘在闲</b>，等 CPU 密集型跑完，一堆 I/O 作业同时涌进来抢磁盘</td></tr>
+    </table></div>
+
+    <p>用一组极端数据看护航效应有多严重：</p>
+
+    <p class="glabel" style="margin-top:6px">P1 到达 0、要跑 20；P2 到达 1、只要 2；P3 到达 2、只要 2</p>
+    <div class="gantt">
+      <div class="g c1" style="width:83.3%">P1（长作业，20 ms）</div>
+      <div class="g c2" style="width:8.35%">P2</div>
+      <div class="g c3" style="width:8.35%">P3</div>
+    </div>
+    <div class="gaxis"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>
+
+    <p>结果：<b>两个只要 2 ms 的短作业，分别等了 20 和 22 ms</b>。平均周转时间 = (20 + 21 + 22) / 3 = <b>21</b>，而如果让短的先跑（理想情况），可以做到 (2+2+20)/3 ≈ 8。差了近 3 倍。</p>
+
+    <div class="note">
+      <b>护航效应在真实系统里的样子：</b>一个 <span class="p3-mono">tar -czf</span> 打包大目录（CPU + 磁盘都重）在前面跑，你在后面敲 <span class="p3-mono">ls</span> 也要卡好几秒。<b>这就是 FCFS 的直接后果</b>，也是为什么桌面系统绝不可能用纯 FCFS。
+    </div>
+
+    <div class="cn-q">
+      <div class="q">问：那「先来先服务」在现实里还有用吗？</div>
+      <div class="a">有，用在<b>不需要交互、作业长度差不多</b>的场合：打印队列（先提交先打，谁也不会因为文件小就插队）、批处理作业、消息队列的默认语义。<br>
+      另外它常作为<b>对照组</b>出现：所有调度算法的题都会拿 FCFS 当基线，说明「改进在哪」。<b>考试里 FCFS 的价值主要是「算得准、画得清」。</b></div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 7 -->
+  <section class="glass" id="sjf">
+    <h2><span class="num">7</span>SJF：短作业优先（理论最优，但有个致命前提）</h2>
+
+    <p class="lead">规则：<b>每次要选人时，从已到达的进程里挑服务时间最短的那个</b>。非抢占版叫 SJF，抢占版叫 SRTN（Shortest Remaining Time Next，最短剩余时间优先）——抢占版比较的是「<b>剩余</b>服务时间」而不是「总服务时间」。</p>
+
+    <h3 style="font-size:15px;margin:18px 0 8px;color:#2b3038">为什么它「平均周转时间最小」——交换论证</h3>
+
+    <p>假设某一时刻有两个进程等着：<b>长作业 L</b> 和 <b>短作业 S</b>（S 的服务时间更短）。比较两种顺序：</p>
+
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:22%">顺序</th><th style="width:39%">S 的周转</th><th style="width:39%">L 的周转</th></tr>
+      <tr><td><b>先 S 后 L</b></td><td>s</td><td>s + l</td></tr>
+      <tr><td><b>先 L 后 S</b></td><td>l + s</td><td>l</td></tr>
+    </table></div>
+
+    <p>两种顺序的<b>总和</b>都是 2s + 2l，但注意关键的一步：<b>短作业在前时，它少等了 (l + s) − s = l</b>；而长作业多等的只有 s。<b>因为 l &gt; s，所以「先短后长」让总等待更小</b>——把「小的数」乘给更多人，平均值就更小。<br>
+    这个论证可以一步步交换到「全部按长度升序」，所以 <b>SJF 的平均周转时间在所有非抢占算法里是最优的</b>（SRTN 在抢占算法里最优）。</p>
+
+    <div class="note">
+      <b>但 SJF 有一个致命的前提：它要求「预知未来」。</b><br>
+      调度器必须在进程还没跑之前就知道它要跑多久。而现实中没人知道——<b>一个程序运行多久取决于输入、数据、分支，连程序员自己都说不准</b>。<br>
+      所以真实的 SJF 只能用<b>预测值</b>，最常见的是指数平滑：<br>
+      <span class="p3-mono">τ<sub>n+1</sub> = α·t<sub>n</sub> + (1−α)·τ<sub>n</sub></span>　（t<sub>n</sub> = 上一次实际运行时间，α 通常取 0.5）<br>
+      <b>这句话的意思是「下次大概还要这么久，但主要看上上次实际花了多久」。</b>这也是「短作业优先」在真实系统里只能做近似的原因。
+    </div>
+
+    <p>另一个问题：<b>饥饿（starvation）</b>。如果系统里永远有源源不断的短作业到达，那个长作业就永远轮不到——它前面的队永远有人插队。<b>这不是理论问题：早期用 SJF 的批处理系统里，大作业真的会等到第二天。</b></p>
+
+    <div class="cn-q">
+      <div class="q">问：SJF 的平均周转最小，为什么不能直接说「最好的算法就是它」？</div>
+      <div class="a">因为它只优化了<b>一个</b>指标（平均周转），代价是：<br>
+      ① <b>带权周转的分布可能很差</b>：长作业的带权周转会被拉得很大（它一直在等），而带权周转才反映「公平」；<br>
+      ② <b>饥饿</b>：长作业可能永远等不到；<br>
+      ③ <b>响应时间不保证</b>：它只挑最短的，不关心「谁等最久了」；<br>
+      ④ <b>需要预知</b>：这个前提在通用系统里不成立。<br>
+      <b>所以「最优」永远要加定语：SJF 是「平均周转时间」意义下的最优。</b></div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 8 -->
+  <section class="glass" id="hrrn">
+    <h2><span class="num">8</span>HRRN：高响应比优先（给「等久了」的人加分）</h2>
+
+    <p class="lead">既然 SJF 只照顾短的、FCFS 只照顾早的，那就把两件事合成一个数：<b>响应比 R =（等待时间 + 服务时间）÷ 服务时间 = 1 + 等待 ÷ 服务</b>。每次选 <b>R 最大</b>的那个。</p>
+
+    <div class="note" style="text-align:center;font-size:15px">
+      <b>R = 1 + 等待时间 / 服务时间</b>
+    </div>
+
+    <p>这个公式很妙，因为它同时给了两个方向：</p>
+
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:26%">情况</th><th style="width:36%">R 的变化</th><th style="width:38%">效果</th></tr>
+      <tr><td>服务时间<b>很短</b></td><td>分母小 → R 大</td><td>短作业天然被优先（继承 SJF 的优点）</td></tr>
+      <tr><td>等待时间<b>很长</b></td><td>分子大 → R 大</td><td>等得越久越容易被选中（<b>不会饿死</b>）</td></tr>
+      <tr><td>服务时间很长且刚到达</td><td>R ≈ 1 + 0 = 1（最小）</td><td>长作业先等着，但等久了 R 会涨上来</td></tr>
+    </table></div>
+
+    <p>用标准例题验证一下：t = 7 时 P1 刚跑完，等着的是 P2（到 2、要 4）、P3（到 4、要 1）、P4（到 5、要 4）。算三个 R：</p>
+
+    <div class="tbl-scroll"><table>
+      <tr><th>进程</th><th>等待 = 7 − 到达</th><th>服务</th><th>R = 1 + 等待/服务</th><th>结论</th></tr>
+      <tr><td>P2</td><td>5</td><td>4</td><td>1 + 5/4 = <b>2.25</b></td><td></td></tr>
+      <tr><td><b>P3</b></td><td>3</td><td>1</td><td>1 + 3/1 = <b>4.00</b></td><td>✅ 选它（R 最大）</td></tr>
+      <tr><td>P4</td><td>2</td><td>4</td><td>1 + 2/4 = 1.50</td><td></td></tr>
+    </table></div>
+
+    <p>选了 P3，和 SJF 的结果一样——<b>但在某些数据下它们会不同，HRRN 会优先照顾等得很久的长作业</b>。这就是它「不饿死」的来源。</p>
+
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:20%">方面</th><th style="width:80%">评价</th></tr>
+      <tr><td><b>优点</b></td><td>兼顾短作业和等待时间；<b>不会发生饥饿</b>（长作业等到一定程度 R 必然超过新来的短作业）；平均周转接近 SJF</td></tr>
+      <tr><td><b>缺点</b></td><td><b>每次调度都要为所有就绪进程算一遍 R</b>（O(n) 次除法）；仍然需要预知服务时间（虽然它对预测误差的容忍度比 SJF 高）；通常是非抢占的</td></tr>
+      <tr><td><b>定位</b></td><td>教材里的「折中典范」：证明了「不必二选一，可以设计一个公式同时满足两个目标」</td></tr>
+    </table></div>
+
+    <div class="cn-q">
+      <div class="q">问：R 里那个「+1」是干嘛的？去掉不行吗？</div>
+      <div class="a">去掉也能排序（因为「等待/服务」的大小关系不变），<b>加上 1 只是为了让 R 的含义更好读</b>：R = 1 表示「一等就轮到你，一点没耽误」，R = 5 表示「你等了相当于自己 4 倍工作量的时间」。<br>
+      所以 R 可以理解成「<b>实际周转是理想周转的几倍</b>」——这也正好是带权周转时间的定义。两者本质是同一个量，只是 HRRN 用它在<b>调度前</b>做预测，带权周转用它在<b>结束后</b>做评价。</div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 9 -->
+  <section class="glass" id="prio">
+    <h2><span class="num">9</span>优先级调度：把「谁重要」直接写进规则</h2>
+
+    <p class="lead">规则：每个进程有一个优先级，每次选<b>优先级最高</b>的那个。它比前面几种更通用（SJF 可以看成「优先级 = 服务时间的倒数」），但也更容易出问题。</p>
+
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:24%">维度</th><th style="width:38%">两种做法</th><th style="width:38%">区别在哪</th></tr>
+      <tr><td><b>静态 vs 动态</b></td><td><b>静态</b>：创建时定好，运行中不变<br><b>动态</b>：运行中按规则调整（如等待越久优先级越高）</td><td>静态简单但会饿死；动态能防饥饿，但要持续计算</td></tr>
+      <tr><td><b>抢占 vs 非抢占</b></td><td><b>抢占</b>：高优先级一到就抢<br><b>非抢占</b>：等当前跑完</td><td>抢占响应快，但切换多、可能反复打断</td></tr>
+      <tr><td><b>数值约定</b></td><td><b>数小 = 优先级高</b>（Unix/Linux 的 nice）<br><b>数大 = 优先级高</b>（Windows、很多教材）</td><td>⛔ <b>做题必看题目怎么定义</b>，方向搞反全盘皆错</td></tr>
+    </table></div>
+
+    <div class="note">
+      <b>饥饿与老化（aging）—— 优先级调度最重要的一课。</b><br>
+      如果高优先级进程不断到来，低优先级的就永远轮不到。解决办法是<b>老化</b>：<b>每等一个时间单位，优先级提升一级</b>。等得够久，它自然会爬到最高。<br>
+      这个思想不止用于 OS：<b>数据库的锁等待、消息队列的重试退避、甚至你项目里的需求排期</b>，都是同一个套路——「<b>给等待本身加权</b>」。
+    </div>
+
+    <p>Linux 的具体做法值得看一眼，因为它把「优先级」拆成了两个数：</p>
+
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:22%">字段</th><th style="width:34%">范围</th><th style="width:44%">含义</th></tr>
+      <tr><td><span class="p3-mono">nice</span>（NI）</td><td><b>−20 ~ +19</b></td><td>用户能调的「静态优先级」，<b>数越小越优先</b>。默认 0。<span class="p3-mono">nice -n 10</span> 就是「我客气一点，让别人先」</td></tr>
+      <tr><td><span class="p3-mono">priority</span>（PRI）</td><td>普通进程 20~39</td><td>内核算出来的动态值 = 20 + nice。<b>显示的数越小越优先</b></td></tr>
+      <tr><td><span class="p3-mono">rtprio</span></td><td>1~99</td><td>实时优先级（配合 <span class="p3-mono">chrt</span> 使用），<b>普通进程永远是 0</b></td></tr>
+    </table></div>
+
+    <div class="cn-q">
+      <div class="q">问：那为什么「优先级调度」很少单独用，总要配别的东西？</div>
+      <div class="a">因为单纯按优先级排会带来两个现实问题：<br>
+      ① <b>饥饿</b>：低优先级永远等（所以要配老化）；<br>
+      ② <b>优先级反转</b>：一个低优先级进程占着锁，高优先级进程在等它 → 高优先级被低优先级「卡住」，如果这时来个中优先级的，还会插到前面去。火星探路者号 1997 年就因为这个反复重启（后来用「优先级继承」修好）。<br>
+      <b>所以真实的调度器几乎都是「多级队列 + 动态调整」，下一节的 MLFQ 就是这个思路。</b></div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 10 -->
+  <section class="glass" id="rr">
+    <h2><span class="num">10</span>时间片轮转：为「交互」而生的算法</h2>
+
+    <p class="lead">规则：所有就绪进程排成一个 FIFO 队列，<b>每个只给一个时间片 q</b>，用完就强制挂回队尾（抢占）。它不关心谁短谁长——<b>它 optimization 的是「谁都不会等太久」</b>。</p>
+
+    <p>用标准例题跑 q = 1 的前几步（P1 到 0 跑 7、P2 到 2 跑 4、P3 到 4 跑 1、P4 到 5 跑 4）：</p>
+
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:14%">时间</th><th style="width:18%">谁在跑</th><th style="width:34%">队列（队首在左）</th><th style="width:34%">发生了什么</th></tr>
+      <tr><td>0 – 1</td><td>P1</td><td>[P1]</td><td>P1 跑 1 个，剩 6，回队尾</td></tr>
+      <tr><td>1 – 2</td><td>P1</td><td>[P1]</td><td>还没有别人到，继续</td></tr>
+      <tr><td>2 – 3</td><td><b>P2</b></td><td>[P2, P1]</td><td>t=2 P2 到达，插到 P1 前面（<b>它刚来，而 P1 已经跑过一轮</b>）</td></tr>
+      <tr><td>3 – 4</td><td>P1</td><td>[P1, P2]</td><td>轮回来</td></tr>
+      <tr><td>4 – 5</td><td>P2</td><td>[P2, P3, P1]</td><td>P3 在 t=4 到达，排在 P1 前</td></tr>
+      <tr><td>5 – 6</td><td><b>P3</b></td><td>[P3, P1, P4, P2]</td><td>P3 只跑 1 就完了 → <b>完成时刻 6</b></td></tr>
+      <tr><td colspan="4" style="color:#8a90a8">…继续轮转，最终：P3 → 6、P2 → 12、P1 → 15、P4 → 16</td></tr>
+    </table></div>
+
+    <div class="tbl-scroll"><table>
+      <tr><th>算法</th><th>平均周转</th><th>平均响应</th><th>说明</th></tr>
+      <tr><td>FCFS</td><td><b>8.75</b></td><td>4.75</td><td>周转更好</td></tr>
+      <tr><td>RR（q=1）</td><td><b>9.50</b></td><td><b>0.75</b></td><td><b>周转更差，但响应好了 6 倍</b></td></tr>
+    </table></div>
+
+    <div class="note">
+      <b>这张表是这一讲最重要的一课：周转和响应是两个方向。</b><br>
+      RR 把每个进程切碎，导致 P1 本来 7 个单位能跑完，现在拖到 15——<b>周转变差了</b>。但每个人都很快能拿到一次 CPU，<b>响应变好了</b>。<br>
+      <b>桌面系统要的是后者</b>：你敲一个字，宁可整个后台编译慢 10%，也不能让输入框卡住 0.5 秒。<br>（响应时间 = <b>第一次拿到 CPU 的时刻 − 到达时刻</b>。RR 切得碎，每个人都能立刻「露个面」，所以这个数特别小。）
+    </div>
+
+    <h3 style="font-size:15px;margin:18px 0 8px;color:#2b3038">时间片到底该多大？</h3>
+
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:20%">q 的选择</th><th style="width:40%">后果</th><th style="width:40%">极端情况</th></tr>
+      <tr><td><b>太大</b>（比如 1 秒）</td><td>大家都等很久才轮到 → 退化成 FCFS，交互卡顿</td><td>一个进程跑 1 秒，你敲键要等 1 秒</td></tr>
+      <tr><td><b>太小</b>（比如 10 μs）</td><td>切换开销占比暴涨 → CPU 大部分时间在「换人」而不是干活</td><td>切换 5 μs + 运行 10 μs → <b>1/3 的 CPU 白扔</b></td></tr>
+      <tr><td><b>合适</b></td><td>q 比一次上下文切换大两个数量级左右</td><td>切换 5 μs → q 取 1~10 ms 比较合理</td></tr>
+    </table></div>
+
+    <p>实际数值：<b>Windows 客户端约 15~30 ms，服务器约 120 ms</b>（服务器要吞吐）。Linux 的 CFS 干脆没有固定时间片，而是用「虚拟运行时间 vruntime」让所有进程按权重公平地推进——本质是「<b>动态时间片</b>」。</p>
+
+    <div class="cn-q">
+      <div class="q">问：RR 会让所有进程「一样快」吗？</div>
+      <div class="a"><b>不会，但会让它们「推进速度大致成比例」。</b>如果一个进程有两个线程、另一个只有一个，那么第一个进程拿到的时间片是两倍（因为线程是独立调度的实体）。<br>
+      另外，如果队列里有 10 个进程、q = 10 ms，那么每个进程在一轮里只能跑 10 ms，要等 90 ms 才轮到下一次——<b>这就是「负载越高，单个进程越慢」的根因</b>，和 CPU 本身的速度无关。</div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 11 -->
+  <section class="glass" id="mlfq">
+    <h2><span class="num">11</span>多级反馈队列：现代 OS 的实际答案</h2>
+
+    <p class="lead">前面所有算法的共同问题是<b>它们都假设「知道进程是长是短」或者「所有进程一样重要」</b>。MLFQ 换了个思路：<b>不猜，让进程自己「表现」出来</b>——你老是用完整个时间片，说明你是个 CPU 密集型的长作业，那就降级；你总是主动让出 CPU，说明你在等 I/O 或等用户输入，那就留在高级队列。</p>
+
+    <div class="p3-fig">
+      <svg viewBox="0 0 680 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="多级反馈队列的结构与升降级">
+        <defs>
+          <marker id="c1a" markerWidth="9" markerHeight="9" refX="7.5" refY="4.5" orient="auto">
+            <path d="M0,0 L8,4.5 L0,9 z" fill="#8a90a8"/>
+          </marker>
+        </defs>
+
+        <rect x="30" y="24" width="230" height="34" rx="8" fill="#12B7F5" opacity=".9"/>
+        <text x="44" y="46" font-size="11" fill="#fff" font-weight="700">Q1（最高优先级）· 时间片 8 ms</text>
+
+        <rect x="30" y="70" width="230" height="34" rx="8" fill="#8B7CF6" opacity=".85"/>
+        <text x="44" y="92" font-size="11" fill="#fff" font-weight="700">Q2 · 时间片 16 ms</text>
+
+        <rect x="30" y="116" width="230" height="34" rx="8" fill="#36C6A0" opacity=".85"/>
+        <text x="44" y="138" font-size="11" fill="#fff" font-weight="700">Q3 · 时间片 32 ms</text>
+
+        <rect x="30" y="162" width="230" height="34" rx="8" fill="#F4B942" opacity=".9"/>
+        <text x="44" y="184" font-size="11" fill="#fff" font-weight="700">Q4（最低）· FCFS 轮转</text>
+
+        <text x="30" y="216" font-size="10" fill="#a0a6b8">新进程一律进 Q1；队列越往下，优先级越低、时间片越长</text>
+        <text x="30" y="234" font-size="10" fill="#a0a6b8">只有高优先级队列空了，才轮到低优先级</text>
+
+        <!-- 降级 -->
+        <path d="M272 44 L300 44 L300 130 L322 130" stroke="#b02a5b" stroke-width="1.4" fill="none" stroke-dasharray="4 3" marker-end="url(#c1a)"/>
+        <text x="306" y="86" font-size="9.5" fill="#b02a5b" font-weight="700">用完整个时间片</text>
+        <text x="306" y="100" font-size="9.5" fill="#b02a5b">→ 降一级</text>
+
+        <!-- 升级 -->
+        <path d="M272 182 L292 182 L292 60 L322 60" stroke="#0b8f6a" stroke-width="1.4" fill="none" stroke-dasharray="4 3" marker-end="url(#c1a)"/>
+        <text x="222" y="212" font-size="9.5" fill="#0b8f6a" font-weight="700">等太久 → 定期提升（防饥饿）</text>
+
+        <!-- 右侧说明 -->
+        <rect x="330" y="24" width="320" height="172" rx="11" fill="#f7f9fc" stroke="#e3e8f2"/>
+        <text x="344" y="44" font-size="11" fill="#3a3f60" font-weight="700">四条规则（记住这四条就够）</text>
+        <text x="344" y="66" font-size="10" fill="#5a6088">① 新进程一律进最高队列 Q1</text>
+        <text x="344" y="86" font-size="10" fill="#5a6088">② 用完整个时间片 → 降一级（说明你是 CPU 型）</text>
+        <text x="344" y="106" font-size="10" fill="#5a6088">③ 主动让出 CPU（等 I/O）→ 级别不变</text>
+        <text x="344" y="126" font-size="10" fill="#5a6088">④ 周期性地把所有进程提升回 Q1（防饥饿）</text>
+        <text x="344" y="152" font-size="10" fill="#8a90a8">这套规则的效果：</text>
+        <text x="344" y="170" font-size="10" fill="#0b8f6a">· 交互式进程（总共只要几毫秒）永远待在 Q1，</text>
+        <text x="344" y="186" font-size="10" fill="#0b8f6a">　响应极快，用户感觉不到卡</text>
+
+        <text x="330" y="222" font-size="10" fill="#a0a6b8">MLFQ 不需要知道「谁是短作业」——它让长作业自己掉下去，短作业自己留在上面。</text>
+        <text x="330" y="240" font-size="10" fill="#8a90a8">这就是它比 SJF 实用的原因：不预测，只观察。</text>
+      </svg>
+    </div>
+
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:22%">算法</th><th style="width:26%">是否需要预知服务时间</th><th style="width:22%">会饿死吗</th><th style="width:30%">真实系统里用吗</th></tr>
+      <tr><td>FCFS</td><td>不需要</td><td>不会（但护航效应严重）</td><td>打印队列、批处理</td></tr>
+      <tr><td>SJF / SRTN</td><td><b>需要（致命）</b></td><td><b>会</b></td><td>不直接用，用它的思想</td></tr>
+      <tr><td>HRRN</td><td>需要（但容忍误差）</td><td>不会</td><td>教学 / 特殊场景</td></tr>
+      <tr><td>优先级</td><td>不需要</td><td><b>会</b>（需老化）</td><td>实时系统、任务管理器里的「优先级」</td></tr>
+      <tr><td>RR</td><td>不需要</td><td>不会</td><td>纯分时，常做 MLFQ 的底层</td></tr>
+      <tr><td><b>MLFQ</b></td><td><b>不需要</b></td><td>不会（规则 ④）</td><td><b>Windows、macOS、传统 Unix 调度器的骨架</b></td></tr>
+    </table></div>
+
+    <div class="note">
+      <b>多级队列（MQ）和多级反馈队列（MLFQ）不是一个东西，别混：</b><br>
+      · <b>MQ</b>：进程<b>固定</b>属于某个队列（比如系统进程、交互进程、批处理进程），队列之间优先级固定，队列内部各自用各自的算法。<b>进程不会在队列之间移动。</b><br>
+      · <b>MLFQ</b>：多了「<b>反馈</b>」两个字 —— 进程会根据自己的行为<b>在队列之间升降</b>。这才是它的灵魂。<br>
+      <b>考题常问「MQ 和 MLFQ 的区别」，答案就是这一句：有没有动态调整队列。</b>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">问：Linux 现在用的是 MLFQ 吗？</div>
+      <div class="a"><b>不是了。</b>Linux 2.6.23 起用的是 <b>CFS（完全公平调度）</b>，思路是：给每个进程记一个 <span class="p3-mono">vruntime</span>（虚拟运行时间，按权重折算），<b>永远选 vruntime 最小的那个跑</b>。<br>
+      它没有「队列分级」这个概念，而是用红黑树维护，效果上相当于「无限多级的、连续变化的 MLFQ」。<b>但它保留了 MLFQ 的两个精神：按权重分 CPU 时间、不让谁饿死。</b><br>
+      新版内核又加了 EEVDF（2024 起逐步取代 CFS），更精确地控制「该在什么时候被调度」。<b>算法一直在演进，但评价指标还是第 4 节那六个。</b></div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 12 -->
+  <section class="glass" id="rt">
+    <h2><span class="num">12</span>实时调度：不是「快」，是「准时」</h2>
+
+    <p class="lead">普通调度追求「平均好」，实时调度追求<b>「最坏情况也不超时」</b>。这两件事的目标完全不同——一个平均 1 ms 但偶尔 500 ms 的系统，对刹车控制来说是不可接受的。</p>
+
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:16%">算法</th><th style="width:34%">规则</th><th style="width:26%">适用前提</th><th style="width:24%">利用率上限</th></tr>
+      <tr><td><b>RMS</b><br>速率单调</td><td><b>周期越短（频率越高）→ 优先级越高</b>，固定不变</td><td>周期任务，周期 = deadline</td><td>n 个任务时上限 = n(2<sup>1/n</sup>−1)：1 个 100%、2 个 82.8%、3 个 78%、∞ 时趋近 <b>69.3%</b></td></tr>
+      <tr><td><b>EDF</b><br>最早截止优先</td><td><b>谁的 deadline 最近谁先跑</b>，动态变化</td><td>周期或非周期，可抢占</td><td>理论上可到 <b>100%</b>（只要总利用率 ≤ 1 就能排得下）</td></tr>
+    </table></div>
+
+    <div class="note">
+      <b>为什么 RMS 只能到 69%？</b>因为它<b>不看实际的 deadline，只看周期</b>——优先级是静态的，遇到「周期长但 deadline 紧」的任务就无能为力。EDF 动态看 deadline，所以更紧致，但代价是：<b>一旦过载，EDF 会「连锁超时」</b>（所有任务一起完蛋），而 RMS 至少能保证高优先级的那几个活下来。<br>
+      <b>这就是为什么汽车、航空里 RMS 用得更多：宁可牺牲低优先级的，也要保证关键的按时。</b>
+    </div>
+  </section>
+
+  <!-- ============================================================ 13 -->
+  <section class="glass" id="sim">
+    <h2><span class="num">13</span>自己摆一摆：调度模拟器</h2>
+
+    <p class="lead">改下面的到达时间和服务时间，或换一个算法，甘特图和各指标会立刻重算。<b>建议先点「经典例题」，然后把算法一个个切过去，看平均周转怎么变</b>——这比看表格印象深得多。</p>
+
+    <div class="p3-sim">
+      <div class="p3-rows" id="simRows"></div>
+
+      <div class="p3-picks">
+        <span class="lb">算法</span>
+        <button data-alg="fcfs" class="on">FCFS</button>
+        <button data-alg="sjf">SJF（非抢占）</button>
+        <button data-alg="srtn">SRTN（抢占）</button>
+        <button data-alg="hrrn">HRRN</button>
+        <button data-alg="rr">RR</button>
+        <span class="lb" style="margin-left:8px">q =</span>
+        <input id="qVal" type="number" min="1" max="8" value="2"
+               style="width:48px;padding:5px 7px;border-radius:7px;border:1.5px solid rgba(180,190,230,.7);font-family:Consolas,monospace;font-size:12.5px">
+      </div>
+
+      <div class="p3-picks">
+        <span class="lb">预设</span>
+        <button data-preset="classic" class="ghost">经典例题</button>
+        <button data-preset="convoy" class="ghost">护航效应</button>
+        <button data-preset="same" class="ghost">同时到达</button>
+      </div>
+
+      <div class="p3-out" id="simOut"></div>
+    </div>
+
+    <p>几个值得亲手试的实验：</p>
+
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:34%">怎么玩</th><th style="width:66%">你会看到什么</th></tr>
+      <tr><td>经典例题，把 5 个算法都切一遍</td><td>平均周转从 FCFS 的 8.75 一路降到 SRTN 的 7.00；<b>RR 反而最差（q=2 时 9.00、q=1 时 9.50），但响应时间最好（q=2 时 1.50、q=1 时 0.75）</b></td></tr>
+      <tr><td>点「护航效应」预设，比 FCFS 和 SRTN</td><td>差距会拉到 <b>2 倍以上</b>（FCFS 21.75 vs SRTN 9.25）——一个长作业堵住后面所有短作业</td></tr>
+      <tr><td>点「同时到达」，比 FCFS 和 SJF</td><td>同时到达时 SJF 的优势最明显（没有「已经开跑」的干扰）</td></tr>
+      <tr><td>RR 的 q 从 1 调到 8</td><td>q 越大越像 FCFS；q 越小切换越多（本模拟器不计切换开销，实际中会更差）</td></tr>
+      <tr><td>把某个进程的服务时间改成 20，其它不变</td><td>看它的带权周转怎么爆炸，以及 HRRN 会不会「救」它</td></tr>
+    </table></div>
+  </section>
+
+  <!-- ============================================================ 14 -->
+  <section class="glass" id="hands">
+    <h2><span class="num">14</span>动手：在你的机器上真的调一次优先级</h2>
+
+    <p class="lead">这一讲的概念都能用命令验证。选做前两条就够有感觉了。</p>
+
+    <p><b>① 看进程的优先级，并手动改一个</b></p>
+    <pre># Linux
+ps -eo pid,ni,pri,comm --sort=-pri | head -12   # ni = nice，pri = 内核算出的优先级
+nice -n 19 tar -czf /tmp/big.tgz /usr &          # 用「很客气」的优先级跑一个重活
+renice -n -5 -p &lt;PID&gt;                            # 提优先级（普通用户只能降不能升）
+
+# 看实时优先级（普通进程都是 0）
+ps -eo pid,rtprio,cls,comm | head</pre>
+
+    <p><b>② 把进程绑到指定 CPU 核上（亲身体验「调度」）</b></p>
+    <pre>taskset -c 0 yes &gt; /dev/null &amp;      # 只允许它在 0 号核跑
+taskset -cp &lt;PID&gt;                   # 看它被允许的核
+top -p &lt;PID&gt;                        # 输出里按 f 加上 P（最后使用的 CPU）那一列</pre>
+    <p>把它绑到 0 号核，然后开 4 个同样的 <span class="p3-mono">yes</span>——你会发现它们抢同一个核，总吞吐和不绑核时完全不一样。</p>
+
+    <p><b>③ 观察「时间片」的存在</b></p>
+    <pre># 读一个进程被「非自愿」切走了多少次（= 时间片用完被抢）
+cat /proc/&lt;PID&gt;/status | grep ctxt
+#   voluntary_ctxt_switches    主动让出（等 I/O）
+#   nonvoluntary_ctxt_switches 被动抢占（时间片到）
+
+# 统计一段时间内的切换次数
+vmstat 1 5     # 看 cs 列</pre>
+
+    <p><b>④ 看调度延迟（实时系统的关键指标）</b></p>
+    <pre># 装在树莓派/工控机上常干的事
+cyclictest -t1 -p 80 -n -i 10000 -l 1000    # 测「预期 10ms，实际晚了多少」</pre>
+
+    <div class="cn-q">
+      <div class="q">问：Windows 上怎么调优先级？</div>
+      <div class="a">任务管理器 → 详细信息 → 右键进程 → <b>设置优先级</b>（实时 / 高 / 高于正常 / 正常 / 低于正常 / 低）。<br>
+      PowerShell 也行：<span class="p3-mono">(Get-Process notepad).PriorityClass = 'High'</span>，取值有 <span class="p3-mono">Idle / BelowNormal / Normal / AboveNormal / High / RealTime</span>。<br>
+      ⚠️ <b>别随便设 RealTime</b>——那会让这个进程优先于几乎所有系统服务，一旦它死循环，鼠标都可能卡住（这正是第 9 节「优先级反转 / 饥饿」的现实版本）。</div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 15 -->
+  <section class="glass" id="map">
+    <h2><span class="num">15</span>十二讲地图</h2>
+
+    <div class="cn-map">
+      <div class="m"><b>01</b>操作系统是什么<br>两个身份 · 四大特征 · 用户态内核态 · 系统调用</div>
+      <div class="m"><b>02</b>进程与线程<br>PCB · 五状态 · fork/COW · 上下文切换</div>
+      <div class="m now"><span class="tag-now">本讲</span><b>03</b>CPU 调度<br>六个指标 · 甘特图 · FCFS/SJF/HRRN/优先级/RR/MLFQ</div>
+      <div class="m"><b>04</b>同步与互斥<br>临界区 · 信号量 · 管程 · 生产者消费者</div>
+      <div class="m"><b>05</b>死锁<br>四个必要条件 · 银行家算法 · 检测与恢复</div>
+      <div class="m"><b>06</b>内存管理<br>连续分配 · 分页 · 分段 · 地址翻译</div>
+      <div class="m"><b>07</b>虚拟内存<br>缺页 · 页面置换 · 抖动 · 工作集</div>
+      <div class="m"><b>08</b>文件系统<br>inode · 目录 · 空闲空间管理 · 日志</div>
+      <div class="m"><b>09</b>I/O 与设备管理<br>中断 / DMA · 缓冲 · 假脱机 · 驱动模型</div>
+      <div class="m"><b>10</b>磁盘调度<br>FCFS / SSTF / SCAN / LOOK · 寻道计算</div>
+      <div class="m"><b>11</b>系统调用与内核结构<br>一次调用全链路 · 宏/微内核 · 模块</div>
+      <div class="m"><b>12</b>综合复盘<br>一道大题串起全部 · 典型题型与答题模板</div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 16 -->
+  <section class="glass" id="recap">
+    <h2><span class="num">16</span>小结：这一讲要记住的 8 句话</h2>
+
+    <div class="mnemo">
+      <div class="card">
+        <h4>1 · 调度的本质是「在多目标之间折中」</h4>
+        <p>吞吐量、响应时间、公平性三者互相冲突，<b>没有「最好的算法」，只有「某个目标下最好的」</b>。</p>
+      </div>
+      <div class="card">
+        <h4>2 · 抢占靠时钟中断，不靠自愿</h4>
+        <p>非抢占式一个死循环就能锁死机器；现代通用 OS 全是抢占式。</p>
+      </div>
+      <div class="card">
+        <h4>3 · 六个指标的核心是三个</h4>
+        <p><b>周转 = 完成−到达</b>；<b>带权 = 周转÷服务</b>；<b>等待 = 周转−服务</b>。响应时间只看「第一次」，别和周转混。</p>
+      </div>
+      <div class="card">
+        <h4>4 · 甘特图按比例画，空闲也要画</h4>
+        <p>同一进程出现多次 = 被抢占了，不是画错。</p>
+      </div>
+      <div class="card">
+        <h4>5 · FCFS 的问题是护航效应</h4>
+        <p>长作业在前，短作业平均要多等一个「长作业的长度」。平均周转最差。</p>
+      </div>
+      <div class="card">
+        <h4>6 · SJF 平均周转最优，但要求预知未来</h4>
+        <p>只能靠指数平滑预测 <span style="font-family:Consolas,monospace">τ<sub>n+1</sub>=αt+(1−α)τ</span>；且会饿死长作业。SRTN 是它的抢占版。</p>
+      </div>
+      <div class="card">
+        <h4>7 · HRRN = 「1 + 等待/服务」</h4>
+        <p>短作业天然 R 大、等久了的也能涨上来 → <b>兼顾 SJF 和防饥饿</b>。代价是每次都算一遍。</p>
+      </div>
+      <div class="card">
+        <h4>8 · RR 优化响应，MLFQ 才是现实答案</h4>
+        <p>时间片太大退化成 FCFS、太小切换开销爆炸。<b>MLFQ 不预测、只观察</b>：用完时间片就降级，等太久就提升。</p>
+      </div>
+    </div>
+
+    <p style="margin-top:18px">自测：8 道题，其中第 3、4 题是计算题，务必动笔。</p>
+    <details class="cn-ans">
+      <summary>点开看答案（先自己算一遍）</summary>
+      <ol>
+        <li><b>抢占式和非抢占式的分界线是什么？</b>——「内核能不能强行收回 CPU」。非抢占只有进程自己结束或阻塞才换人；抢占靠时钟中断强制切换。</li>
+        <li><b>长程、中程、短程调度各管什么？</b>——长程：从外存挑作业装入内存（创建进程）；中程：内存紧张时把进程换出/换入（挂起与激活）；短程：从就绪队列挑一个上 CPU。<b>频率：短程 ≫ 中程 ≫ 长程。</b></li>
+        <li><b>数据：P1(0,7)、P2(2,4)、P3(4,1)、P4(5,4)，用 SJF（非抢占）算平均周转。</b>——执行顺序 P1→P3→P2→P4，完成时刻 7、8、12、16。周转：7、4（P3：8−4）、10（12−2）、11（16−5）→ <b>平均 8.00</b>。带权：(1 + 4 + 2.5 + 2.75)/4 = <b>2.5625</b>。</li>
+        <li><b>同样数据用 SRTN，P1 被切成几段？平均周转多少？</b>——两段（0–2 和 11–16）。执行序列：P1(0–2) → P2(2–4，因为 P1 剩 5 &gt; P2 的 4) → P3(4–5，只剩 1) → P2(5–7) → P4(7–11) → P1(11–16)。完成时刻：P3=5、P2=7、P4=11、P1=16 → 周转 1、5、6、16 → <b>平均 7.00</b>。<br><span style="color:#8a90a8;font-size:12px">（注意 P3 在 t=5 就完成了，不是 6——它在 t=4 一到就抢到了 CPU。）</span></li>
+        <li><b>为什么 RR 的平均周转可能比 FCFS 还差？</b>——因为它把每个进程切碎，所有进程的完成时刻都被推后。它优化的是<b>响应时间</b>（第一次拿到 CPU 的时间），不是周转。</li>
+        <li><b>时间片该怎么选？</b>——比一次上下文切换大两个数量级左右（切换约 5 μs → q 取 1~10 ms）。太大退化成 FCFS，太小则切换开销占比过高。</li>
+        <li><b>MQ 和 MLFQ 的区别？</b>——MQ 里进程<b>固定</b>属于某个队列，队列间不移动；MLFQ 多了「反馈」：进程按行为在队列间<b>升降级</b>（用完时间片降级、等太久提升）。</li>
+        <li><b>HRRN 为什么不会饿死？</b>——R = 1 + 等待/服务。等得越久分子越大，最终必然超过任何新来的短作业，所以总能轮到。</li>
+      </ol>
+    </details>
+  </section>
+
+  <!-- ============================================================ FAQ -->
+  <section class="glass" id="faq">
+    <h2><span class="num">❓</span>你可能会想问的 11 个问题</h2>
+
+    <div class="cn-q">
+      <div class="q">1. 「周转时间」和「响应时间」到底差在哪，能不能举个例子？</div>
+      <div class="a">想象你在餐厅点菜：<br>
+      · <b>响应时间</b> = 从点完到「服务员说收到了」——它保证你<b>不被无视</b>；<br>
+      · <b>周转时间</b> = 从点完到「菜吃完结账」——它是<b>整个体验</b>。<br>
+      所以一个程序可以「立刻开始输出进度条」（响应 10 ms），但「跑完要 20 分钟」（周转 20 分钟）。<b>交互式系统优化前者，批处理优化后者。</b></div>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">2. 为什么说 SJF 是「最优」的？那 SRTN 岂不是更优？</div>
+      <div class="a">它们各自在自己的类别里最优：<b>SJF 是「非抢占算法」里平均周转最小的；SRTN 是「抢占算法」里最小的。</b>而 SRTN 又优于 SJF（标准例题里 7.00 &lt; 8.00），因为抢占能更及时地纠正错误决策。<br>
+      但「最优」都有前提：<b>必须知道服务时间</b>。这个前提在通用系统里不成立，所以现实中没法直接用。</div>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">3. 指数平滑那个公式要背吗？</div>
+      <div class="a">要，而且要知道每一项是什么：<br>
+      <span class="p3-mono">τ<sub>n+1</sub> = α·t<sub>n</sub> + (1−α)·τ<sub>n</sub></span><br>
+      · t<sub>n</sub>：上一次<b>实际</b>运行时间；<br>
+      · τ<sub>n</sub>：上一次<b>预测</b>的时间；<br>
+      · α：权重（0~1，常取 0.5）。<br>
+      <b>α 越大越「看眼前」，越小越「看历史」。</b>展开后会发现它就是「历史实际值的加权平均，越近权重越大」，所以叫指数平滑。</div>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">4. 「优先级反转」是什么？听起来和调度有关但教材在同步那章讲。</div>
+      <div class="a">它是<b>调度和同步交叉处的经典坑</b>：低优先级进程 L 拿到了锁，高优先级 H 要这个锁被阻塞，此时中优先级的 M 来了——<b>M 抢走了 CPU（因为它比 L 优先），于是 H 被 M 间接卡住</b>。<br>
+      结果：<b>高优先级的 H 被中优先级的 M 拖住</b>，优先级形同虚设。<br>
+      解法：<b>优先级继承</b>（L 拿到锁期间临时提升到 H 的优先级，让 M 抢不走）或 <b>优先级天花板</b>。火星探路者号 1997 年的反复重启就是这个 bug。<b>第 4、5 讲会再遇到它。</b></div>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">5. 多核的调度和单核一样吗？</div>
+      <div class="a">多了两个新问题：<br>
+      ① <b>负载均衡</b>：怎么把就绪的进程分到各核，别让一个核忙死一个核闲着。做法是「每核一条就绪队列 + 定期迁移」；<br>
+      ② <b>处理器亲和性（affinity）</b>：进程在某个核跑过之后，那个核的缓存里有它的数据。频繁迁移会让缓存全部失效，所以调度器倾向「尽量别挪」。<span class="p3-mono">taskset</span> 就是手动指定亲和性。<br>
+      <b>所以「多核调度」不只是把单核算法复制 N 份，它多了一个「放哪个核」的维度。</b></div>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">6. 为什么我电脑上开 100 个程序也不卡，服务器却要限制进程数？</div>
+      <div class="a">因为绝大部分程序在<b>阻塞等 I/O 或等用户操作</b>，根本没在抢 CPU（第 2 讲的阻塞队列）。真正在就绪队列里排队的只有个位数。<br>
+      而服务器限制进程数是为了防两件事：<b>内存</b>（每个进程一份地址空间）和 <b>PID 耗尽</b>（僵尸进程堆积就是这个后果）。<b>限制的不是「CPU 排不下」，而是「资源撑不住」。</b></div>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">7. 那「CPU 占用 100%」是好还是坏？</div>
+      <div class="a">取决于<b>有没有活在干</b>：<br>
+      · 跑编译、渲染、训练模型时 100% 是<b>好事</b>（没浪费）；<br>
+      · 只是开个浏览器就 100%，说明有东西在空转（死循环、忙等待、或者 bug）。<br>
+      一个诊断技巧：看 <span class="p3-mono">%sy</span>（内核态占比）。<b>如果 %sy 很高，说明 CPU 时间花在系统调用和中断上</b>，通常是 I/O 太碎或锁竞争太激烈，而不是计算太多。</div>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">8. MLFQ 里「周期性提升所有进程」会不会让长作业作弊？</div>
+      <div class="a">会，而且这是 MLFQ 的经典漏洞：<b>一个进程可以故意在时间片快用完时主动让出 CPU（比如做一次无害的 I/O），从而保住高优先级，永远赖在 Q1。</b><br>
+      现实中的对策：<b>记账式的配额</b>——不管你怎么让出，只要在 Q1 里累计用掉了多少 CPU，就强制降级（Linux 的 CFS 用 vruntime 天然解决了这个问题）。<b>这是「规则总有漏洞，所以要持续打补丁」的最好例子。</b></div>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">9. 实时系统为什么要放弃虚拟内存？</div>
+      <div class="a">因为<b>缺页的延迟不可预测</b>：命中内存可能 100 ns，缺页要去磁盘读可能 10 ms——差了 5 个数量级。硬实时系统要求「最坏情况」可控，所以宁可不换页。<br>
+      做法：把关键代码和数据<b>锁在内存里</b>（<span class="p3-mono">mlock</span>），或者干脆不用 MMU。这也是为什么 RTOS 的内存占用通常要用静态分配、禁用 <span class="p3-mono">malloc</span>。</div>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">10. 这一讲哪些是必考的？</div>
+      <div class="a">按频率排：① <b>画甘特图 + 算平均周转/带权周转</b>（<b>最高频的大题</b>，FCFS / SJF / SRTN / RR / HRRN 都可能）；② <b>六个指标的定义与换算</b>；③ <b>各算法的优缺点与适用场景</b>；④ <b>抢占与非抢占的区别</b>；⑤ <b>时间片大小的影响</b>；⑥ <b>MLFQ 的四条规则</b>；⑦ <b>三个层级的区别</b>。这一讲的自测第 3、4 题就是标准题型。</div>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">11. 下一讲讲什么？</div>
+      <div class="a">下一讲是 <b>④ 同步与互斥</b>——这是操作系统里<b>最容易出错、也最实用</b>的一讲：<br>
+      · 为什么 <span class="p3-mono">count++</span> 在多线程下会丢数据（一条 C 语句编译成三条指令，中间可以被抢）；<br>
+      · 临界区问题的三个条件（互斥、前进、有限等待），以及 Peterson 算法这种「纯软件解法」有多精妙；<br>
+      · <b>信号量</b>（P/V 操作）怎么用 8 行代码解决生产者-消费者；<br>
+      · 管程与条件变量；以及「死锁」是怎么从这些锁里长出来的。<br>
+      <b>预告：这一讲会配一个「两个线程同时 count++ 会发生什么」的交错执行模拟器。</b></div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var COLORS = ['c1', 'c2', 'c3', 'c4'];
+  var N = 4;
+  var DATA = [{ a: 0, b: 7 }, { a: 2, b: 4 }, { a: 4, b: 1 }, { a: 5, b: 4 }];
+  var PRESETS = {
+    classic: [{ a: 0, b: 7 }, { a: 2, b: 4 }, { a: 4, b: 1 }, { a: 5, b: 4 }],
+    convoy: [{ a: 0, b: 20 }, { a: 1, b: 2 }, { a: 2, b: 2 }, { a: 3, b: 3 }],
+    same: [{ a: 0, b: 6 }, { a: 0, b: 3 }, { a: 0, b: 8 }, { a: 0, b: 2 }]
+  };
+  var alg = 'fcfs';
+
+  /* ---------- 构建输入行 ---------- */
+  function buildRows() {
+    var h = '';
+    for (var i = 0; i < N; i++) {
+      h += '<div class="p3-row"><span class="nm">P' + (i + 1) + '</span>'
+        + '<span class="dot ' + COLORS[i] + '"></span>'
+        + '<label>到达</label><input id="a' + i + '" type="number" min="0" max="30" value="' + DATA[i].a + '">'
+        + '<label>服务</label><input id="b' + i + '" type="number" min="1" max="20" value="' + DATA[i].b + '"></div>';
+    }
+    $('simRows').innerHTML = h;
+    for (var j = 0; j < N; j++) {
+      $('a' + j).addEventListener('input', run);
+      $('b' + j).addEventListener('input', run);
+    }
+  }
+
+  function readData() {
+    var out = [];
+    for (var i = 0; i < N; i++) {
+      var a = parseInt($('a' + i).value, 10);
+      var b = parseInt($('b' + i).value, 10);
+      if (!isFinite(a) || a < 0) a = 0;
+      if (a > 30) a = 30;
+      if (!isFinite(b) || b < 1) b = 1;
+      if (b > 20) b = 20;
+      out.push({ i: i, name: 'P' + (i + 1), a: a, b: b });
+    }
+    return out;
+  }
+
+  /* ---------- 工具 ---------- */
+  function addSeg(segs, pid, s, e) {
+    if (e <= s) return;
+    var last = segs[segs.length - 1];
+    if (last && !last.idle && last.pid === pid && last.end === s) { last.end = e; return; }
+    segs.push({ pid: pid, start: s, end: e });
+  }
+  function addIdle(segs, s, e) {
+    if (e <= s) return;
+    var last = segs[segs.length - 1];
+    if (last && last.idle && last.end === s) { last.end = e; return; }
+    segs.push({ idle: true, start: s, end: e });
+  }
+  function readyList(procs, rem, t) {
+    var r = [];
+    for (var i = 0; i < procs.length; i++) {
+      if (rem[i] > 0 && procs[i].a <= t) r.push(i);
+    }
+    return r;
+  }
+  function nextArrival(procs, rem, t) {
+    var nt = Infinity;
+    for (var i = 0; i < procs.length; i++) {
+      if (rem[i] > 0 && procs[i].a > t && procs[i].a < nt) nt = procs[i].a;
+    }
+    return nt;
+  }
+
+  /* ---------- 五种算法 ---------- */
+  function fcfs(procs) {
+    var order = procs.map(function (p) { return p.i; })
+      .sort(function (x, y) { return procs[x].a - procs[y].a || x - y; });
+    var t = 0, segs = [], fin = [];
+    order.forEach(function (i) {
+      if (t < procs[i].a) { addIdle(segs, t, procs[i].a); t = procs[i].a; }
+      addSeg(segs, i, t, t + procs[i].b);
+      t += procs[i].b; fin[i] = t;
+    });
+    return { segs: segs, fin: fin };
+  }
+
+  function sjf(procs) {
+    var rem = procs.map(function (p) { return p.b; });
+    var t = 0, done = 0, segs = [], fin = [];
+    while (done < procs.length) {
+      var r = readyList(procs, rem, t);
+      if (!r.length) { var nt = nextArrival(procs, rem, t); addIdle(segs, t, nt); t = nt; continue; }
+      r.sort(function (x, y) { return rem[x] - rem[y] || procs[x].a - procs[y].a || x - y; });
+      var i = r[0];
+      addSeg(segs, i, t, t + rem[i]);
+      t += rem[i]; rem[i] = 0; fin[i] = t; done++;
+    }
+    return { segs: segs, fin: fin };
+  }
+
+  function srtn(procs) {
+    var rem = procs.map(function (p) { return p.b; });
+    var t = 0, done = 0, segs = [], fin = [];
+    while (done < procs.length) {
+      var r = readyList(procs, rem, t);
+      if (!r.length) { var nt = nextArrival(procs, rem, t); addIdle(segs, t, nt); t = nt; continue; }
+      r.sort(function (x, y) { return rem[x] - rem[y] || procs[x].a - procs[y].a || x - y; });
+      var i = r[0];
+      rem[i]--; t++;
+      addSeg(segs, i, t - 1, t);
+      if (rem[i] === 0) { fin[i] = t; done++; }
+    }
+    return { segs: segs, fin: fin };
+  }
+
+  function hrrn(procs) {
+    var rem = procs.map(function (p) { return p.b; });
+    var t = 0, done = 0, segs = [], fin = [];
+    while (done < procs.length) {
+      var r = readyList(procs, rem, t);
+      if (!r.length) { var nt = nextArrival(procs, rem, t); addIdle(segs, t, nt); t = nt; continue; }
+      r.sort(function (x, y) {
+        var rx = 1 + (t - procs[x].a) / rem[x];
+        var ry = 1 + (t - procs[y].a) / rem[y];
+        return ry - rx || procs[x].a - procs[y].a || x - y;
+      });
+      var i = r[0];
+      addSeg(segs, i, t, t + rem[i]);
+      t += rem[i]; rem[i] = 0; fin[i] = t; done++;
+    }
+    return { segs: segs, fin: fin };
+  }
+
+  function rr(procs, q) {
+    var rem = procs.map(function (p) { return p.b; });
+    var t = 0, done = 0, segs = [], fin = [];
+    var order = procs.map(function (p) { return p.i; })
+      .sort(function (x, y) { return procs[x].a - procs[y].a || x - y; });
+    var ai = 0, queue = [];
+    while (ai < order.length && procs[order[ai]].a <= t) { queue.push(order[ai]); ai++; }
+    while (done < procs.length) {
+      if (!queue.length) {
+        var nt = (ai < order.length) ? procs[order[ai]].a : t;
+        addIdle(segs, t, nt); t = nt;
+        while (ai < order.length && procs[order[ai]].a <= t) { queue.push(order[ai]); ai++; }
+        continue;
+      }
+      var i = queue.shift();
+      var run = Math.min(q, rem[i]);
+      var s = t;
+      for (var k = 0; k < run; k++) {
+        rem[i]--; t++;
+        while (ai < order.length && procs[order[ai]].a <= t) { queue.push(order[ai]); ai++; }
+      }
+      addSeg(segs, i, s, t);
+      if (rem[i] === 0) { fin[i] = t; done++; }
+      else queue.push(i);
+    }
+    return { segs: segs, fin: fin };
+  }
+
+  function solve(name, procs, q) {
+    if (name === 'fcfs') return fcfs(procs);
+    if (name === 'sjf') return sjf(procs);
+    if (name === 'srtn') return srtn(procs);
+    if (name === 'hrrn') return hrrn(procs);
+    return rr(procs, q);
+  }
+
+  /* ---------- 指标 ---------- */
+  function metrics(res, procs) {
+    var rows = [], sumT = 0, sumW = 0, sumWait = 0;
+    var first = [];
+    for (var i = 0; i < procs.length; i++) {
+      first[i] = -1;
+      for (var k = 0; k < res.segs.length; k++) {
+        var g = res.segs[k];
+        if (!g.idle && g.pid === i) { first[i] = g.start; break; }
+      }
+    }
+    for (var j = 0; j < procs.length; j++) {
+      var f = res.fin[j];
+      var tat = f - procs[j].a;
+      var wt = tat - procs[j].b;
+      rows.push({
+        name: procs[j].name, a: procs[j].a, b: procs[j].b,
+        start: first[j], fin: f, tat: tat, wt: wt,
+        w: tat / procs[j].b, resp: first[j] - procs[j].a
+      });
+      sumT += tat; sumW += tat / procs[j].b; sumWait += wt;
+    }
+    return {
+      rows: rows,
+      avgT: sumT / procs.length,
+      avgW: sumW / procs.length,
+      avgWait: sumWait / procs.length,
+      avgResp: rows.reduce(function (s, r) { return s + r.resp; }, 0) / procs.length,
+      total: res.segs[res.segs.length - 1].end,
+      busy: res.segs.reduce(function (s, g) { return g.idle ? s : s + (g.end - g.start); }, 0)
+    };
+  }
+
+  function avgTatOf(name, procs, q) {
+    return metrics(solve(name, procs, q), procs).avgT;
+  }
+
+  function run() {
+    var procs = readData();
+    var q = parseInt($('qVal').value, 10);
+    if (!isFinite(q) || q < 1) q = 1;
+    if (q > 8) q = 8;
+
+    var res = solve(alg, procs, q);
+    var m = metrics(res, procs);
+
+    /* 甘特图 */
+    var g = '<div class="gantt">';
+    res.segs.forEach(function (s) {
+      var w = (s.end - s.start) / m.total * 100;
+      if (s.idle) {
+        g += '<div class="g idle" style="width:' + w + '%">' + (w > 6 ? '空闲' : '') + '</div>';
+      } else {
+        g += '<div class="g ' + COLORS[s.pid] + '" style="width:' + w + '%">'
+          + (w > 4.5 ? procs[s.pid].name : '') + '</div>';
+      }
+    });
+    g += '</div><div class="gaxis">';
+    for (var k = 0; k <= 4; k++) g += '<span>' + Math.round(m.total * k / 4) + '</span>';
+    g += '</div>';
+
+    /* 明细表 */
+    var tb = '<table><tr><th>进程</th><th>到达</th><th>服务</th><th>开始</th><th>完成</th>'
+      + '<th>周转</th><th>带权周转</th><th>等待</th><th>响应</th></tr>';
+    m.rows.forEach(function (r) {
+      tb += '<tr><td><b>' + r.name + '</b></td><td>' + r.a + '</td><td>' + r.b + '</td><td>' + r.start
+        + '</td><td>' + r.fin + '</td><td>' + r.tat + '</td><td>' + r.w.toFixed(2)
+        + '</td><td>' + r.wt + '</td><td>' + r.resp + '</td></tr>';
+    });
+    tb += '<tr style="background:#f7f9fc"><td colspan="5"><b>平均</b></td><td><b>' + m.avgT.toFixed(2)
+      + '</b></td><td><b>' + m.avgW.toFixed(2) + '</b></td><td><b>' + m.avgWait.toFixed(2)
+      + '</b></td><td><b>' + m.avgResp.toFixed(2) + '</b></td></tr></table>';
+
+    /* 四种算法横向对比 */
+    var names = [['fcfs', 'FCFS'], ['sjf', 'SJF'], ['srtn', 'SRTN'], ['hrrn', 'HRRN'], ['rr', 'RR']];
+    var vals = names.map(function (n) { return { k: n[0], label: n[1], v: avgTatOf(n[0], procs, q) }; });
+    var best = Math.min.apply(null, vals.map(function (x) { return x.v; }));
+    var cmp = vals.map(function (x) {
+      var hl = (Math.abs(x.v - best) < 1e-9) ? ' style="color:#8B7CF6;font-weight:800"' : '';
+      var me = (x.k === alg) ? ' ←当前' : '';
+      return '<span' + hl + '>' + x.label + ' ' + x.v.toFixed(2) + me + '</span>';
+    }).join('　·　');
+
+    var util = (m.busy / m.total * 100).toFixed(1);
+
+    $('simOut').innerHTML = g + tb
+      + '<div class="p3-sum"><b>同一组数据下五种算法的平均周转：</b><br>' + cmp
+      + '<br><b>CPU 利用率：</b>' + util + '%（总时长 ' + m.total + '，其中空闲 ' + (m.total - m.busy) + '）'
+      + '<br><span style="color:#8a90a8;font-size:12px">注：本模拟器不计上下文切换开销，所以 RR 看起来没有「额外代价」——真实系统里 q 越小，这笔开销越明显。</span></div>';
+  }
+
+  /* ---------- 事件 ---------- */
+  [].forEach.call(document.querySelectorAll('.p3-picks button'), function (b) {
+    var a = b.getAttribute('data-alg');
+    var p = b.getAttribute('data-preset');
+    if (a) {
+      b.addEventListener('click', function () {
+        alg = a;
+        [].forEach.call(document.querySelectorAll('.p3-picks button[data-alg]'), function (x) {
+          x.classList.toggle('on', x === b);
+        });
+        run();
+      });
+    }
+    if (p) {
+      b.addEventListener('click', function () {
+        var d = PRESETS[p];
+        for (var i = 0; i < N; i++) { $('a' + i).value = d[i].a; $('b' + i).value = d[i].b; }
+        run();
+      });
+    }
+  });
+  $('qVal').addEventListener('input', run);
+
+  buildRows();
+  run();
+})();
+</script>
+</body>
+</html>
+
+

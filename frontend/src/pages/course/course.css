@@ -1,0 +1,723 @@
+/* 课程学习页样式 */
+.course-view {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  gap: 16px;
+  box-sizing: border-box;
+  padding: 16px;
+  overflow: hidden;
+}
+
+/* 主布局：左目录 + 右内容 */
+.course-view { display: flex; flex-direction: column; }
+.tree-pane, .content-pane { }
+.tree-pane {
+  border: 1px solid var(--border, #e6e8ec);
+  border-radius: 14px;
+  background: var(--surface, #fff);
+  overflow: hidden;
+  height: min(480px, 50vh);
+  flex-shrink: 0;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.05);
+}
+
+/* 目录树滚动区（sticky 头部以下） */
+.tree-scroll {
+  height: 100%;
+  overflow-y: auto;
+}
+.tree-header {
+  display: flex; align-items: center; gap: 8px;
+  padding: 12px 14px;
+  font-size: 13px; font-weight: 700;
+  border-bottom: 1px solid var(--border, #e6e8ec);
+  position: sticky; top: 0; background: var(--surface, #fff); z-index: 1;
+}
+/* 标题不再吃满剩余宽度：「当前课程」按钮要**紧挨着「目录」**（不是被推到右边跟节数作伴），
+   节数靠按钮的 margin-right:auto 顶到最右。 */
+.tree-title { flex: 0 0 auto; letter-spacing: .5px; }
+.tree-count {
+  flex-shrink: 0;
+  color: var(--muted, #8a8f98); font-weight: 600; font-size: 11px;
+  background: #f1f3f5; border-radius: 999px; padding: 2px 9px;
+}
+
+/* 目录旁的「当前课程」按钮：**唯一入口**，点开才出选择层（.cp-overlay）。
+   封面主色由 --tone 从 courseModules.js 传进来，换模块按钮也跟着换色。 */
+.course-cur {
+  display: inline-flex; align-items: center; gap: 6px;
+  margin-right: auto;
+  padding: 3px 9px 3px 3px;
+  border: 1px solid var(--border, #e6e8ec);
+  border-radius: 999px;
+  background: var(--surface, #fff);
+  font-family: inherit; font-size: 11.5px; font-weight: 700;
+  color: var(--text-secondary, #444);
+  cursor: pointer; flex-shrink: 0;
+  transition: border-color .15s, background .15s, color .15s;
+}
+.course-cur:hover { border-color: var(--tone, #2b3a72); color: var(--tone, #2b3a72); }
+.course-cur:focus-visible { outline: 2px solid var(--accent, #4338ca); outline-offset: 1px; }
+/* 封面的缩略：小方色块，让按钮上也能看出"这本是什么色" */
+.cc-chip {
+  width: 20px; height: 20px; border-radius: 6px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--tone, #2b3a72);
+  color: #f4edde; font-size: 9.5px;
+}
+.cc-cur-name { line-height: 1; }
+.cc-cur-caret { font-size: 8px; opacity: .55; }
+.course-back {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 32px;                 /* 手机上 27px 太矮，指头点不准 */
+  padding: 5px 11px; border-radius: 8px;
+  border: 1px solid var(--border, #e6e8ec);
+  background: transparent; color: var(--text-secondary, #444);
+  font-size: 12px; font-weight: 600; font-family: inherit; cursor: pointer;
+  transition: background .15s, color .15s, border-color .15s; flex-shrink: 0;
+}
+.course-back:hover { background: var(--hover, rgba(0,0,0,.05)); color: var(--text, #111); border-color: #cdd2da; }
+.course-back .ui-svg { font-size: 11px; }
+
+/* 搜索框 */
+.tree-search {
+  position: relative;
+  display: flex; align-items: center; gap: 8px;
+  margin: 10px 12px;
+  padding: 0 11px;
+  border: 1px solid var(--border, #e6e8ec);
+  border-radius: 9px;
+  background: #f7f8fa;
+  transition: border-color .15s, background .15s, box-shadow .15s;
+}
+.tree-search:focus-within {
+  background: #fff;
+  border-color: color-mix(in srgb, var(--accent, #4338ca) 55%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #4338ca) 12%, transparent);
+}
+.tree-search .ui-svg { color: var(--muted, #8a8f98); font-size: 12px; }
+.tree-search input {
+  flex: 1; border: 0; outline: none; background: transparent;
+  padding: 7px 0; font-size: 13px; font-family: inherit; color: #333;
+}
+.tree-search-clear { border: 0; background: transparent; color: var(--muted, #999); cursor: pointer; padding: 2px; font-size: 12px; }
+
+/* 搜索结果面板 */
+.search-panel { padding: 4px 8px 12px; display: flex; flex-direction: column; }
+.search-state {
+  padding: 14px; text-align: center; color: var(--muted, #999); font-size: 12px;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+.search-item {
+  display: flex; gap: 10px; align-items: flex-start;
+  padding: 9px 8px; margin: 2px 4px;
+  border: 0; border-radius: 8px; background: transparent;
+  cursor: pointer; text-align: left; font-family: inherit;
+}
+.search-item:hover { background: #f5f6f8; }
+.si-badge {
+  flex-shrink: 0; width: 26px; height: 26px; border-radius: 7px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 11px; color: var(--accent, #4338ca); background: color-mix(in srgb, var(--accent, #4338ca) 12%, transparent);
+}
+.si-body { display: flex; flex-direction: column; min-width: 0; }
+.si-title { font-size: 13px; font-weight: 600; color: #1f2329; }
+.si-sub { font-size: 11px; color: var(--muted, #8a8f98); margin-top: 1px; }
+.si-snippet {
+  font-size: 12px; color: #666; line-height: 1.5; margin-top: 3px;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.si-snippet .hl { color: var(--accent, #4338ca); font-style: normal; font-weight: 700; background: color-mix(in srgb, var(--accent) 15%, transparent); border-radius: 3px; padding: 0 2px; }
+
+/* 内容头部操作区 */
+.head-actions { display: flex; gap: 10px; align-items: center; }
+.btn.bookmark-toggle.active {
+  color: var(--accent, #4338ca); border-color: var(--accent, #4338ca);
+  background: color-mix(in srgb, var(--accent, #4338ca) 10%, #fff);
+}
+
+/* ============================================================
+ * 目录树：三级层次（阶段 → 章 → 节）
+ * 2026-10-26 重构：原来三级的字号/底色太接近，看不出从属关系。
+ *   阶段 = 灰底条 + 左侧色条（分区感）
+ *   章   = 缩进 + 底部 2px 完成度条
+ *   节   = 展开时包一块浅灰圆角底（明确「属于这一章」）
+ * 语法站没有 group（.grp.flat），单独把缩进收回去，保持平铺观感。
+ * ============================================================ */
+
+/* ---------- 一级：阶段 ---------- */
+.grp { border-bottom: 1px solid #eef0f3; }
+.grp:first-child { border-top: 1px solid #eef0f3; }
+.grp:last-child { border-bottom: 0; }
+
+/* 2026-12-04：分组标题原来 11.5px/#7a828f = 3.88:1，比章名(13px)还小、层级倒置，
+   计数更是 #a8b0bd 只有 2.19:1 —— 用户报"看不清"的真因。
+   现在提到 13px、颜色压到 #4b5563（约 7.5:1），保持西文字距但去掉过量的 .1em。 */
+.grp-head {
+  position: relative;
+  display: flex; align-items: center; gap: 8px;
+  width: 100%;
+  padding: 12px 12px 12px 16px;
+  border: 0;
+  background: linear-gradient(180deg, #fafbfc, #f3f6fa);
+  font-size: 13px; font-weight: 800; letter-spacing: .04em;
+  color: #4b5563;
+  cursor: pointer; font-family: inherit; text-align: left;
+  transition: background .15s, color .15s;
+}
+/* 左侧色条：一块小小的「分区」暗示 */
+.grp-head::before {
+  content: '';
+  position: absolute; left: 0; top: 50%;
+  width: 3px; height: 14px; margin-top: -7px;
+  border-radius: 0 2px 2px 0;
+  background: color-mix(in srgb, var(--accent, #4338ca) 32%, transparent);
+  transition: background .15s, height .15s, margin-top .15s;
+}
+.grp-head:hover { background: #edf2f9; color: var(--accent, #4338ca); }
+.grp-head:hover::before { background: var(--accent, #4338ca); height: 18px; margin-top: -9px; }
+/* 展开中的阶段 = 当前所在阶段，色条转实色，和其他阶段的浅色条拉开 */
+.grp:has(use[href*="i-chevron-down"]) .grp-head::before {
+  background: var(--accent, #4338ca);
+  height: 18px; margin-top: -9px;
+}
+.grp-head .ui-svg { font-size: 10px; width: 11px; flex: 0 0 auto; color: #6b7280; transition: color .15s; }
+.grp-head:hover .ui-svg { color: var(--accent, #4338ca); }
+.grp-title { flex: 1; }
+.grp-count {
+  /* 10px/#a8b0bd 只有 2.19:1，几乎看不见；提到 11px + #6b7280（约 4.8:1） */
+  font-size: 11px; font-weight: 600; color: #6b7280;
+  letter-spacing: 0; font-variant-numeric: tabular-nums;
+}
+.grp-body { background: #fff; }
+
+/* 无分组（语法站）：连标题条都不要，保持原来的平铺观感 */
+.grp.flat { border: 0; }
+.grp.flat .grp-body { background: transparent; }
+
+/* ---------- 二级：章 ---------- */
+/* 2026-11-09 改版：章行改成「状态圆点 + 章名 + 进度 + 折叠箭头」。
+   去掉了原来贴底的 2px 进度条 —— 满进度时它横贯整行、看着像文字下划线，
+   在 12 行白底列表里比高亮还抢眼；同样信息改用左侧圆点表达（三态一眼可辨）。 */
+.ch-item { border-bottom: 0; }
+
+.ch-head {
+  position: relative;
+  display: flex; align-items: center; gap: 9px;
+  width: 100%;
+  height: 34px;                  /* 32→34，给加粗后的字留呼吸 */
+  padding: 0 10px 0 14px;
+  border: 0; background: transparent;
+  font-size: 13px; font-weight: 600;   /* 500→600：章名要和它下面的节拉开重量 */
+  color: #303846;
+  cursor: pointer; font-family: inherit; text-align: left;
+  transition: background .15s, color .15s;
+}
+.ch-head:hover { background: #f6f8fb; color: #1f2329; }
+
+/* 章状态圆点：已完成=实心绿，进行中=半环，未开始=空心 */
+.ch-dot {
+  width: 7px; height: 7px; border-radius: 50%; flex: 0 0 auto;
+  border: 1.5px solid #ccd4e0; background: #fff;
+  transition: border-color .15s, background .15s;
+}
+.ch-dot.done { background: #12946a; border-color: #12946a; }
+.ch-dot.doing {
+  border-color: var(--accent, #4338ca);
+  background: linear-gradient(90deg, var(--accent, #4338ca) 0 50%, #fff 50% 100%);
+}
+/* 当前章的圆点也要看得见：未开始时它本来是浅灰环，压在淡蓝底上几乎消失 */
+.ch-item.is-current .ch-dot { border-color: var(--accent, #4338ca); }
+.ch-item.is-current .ch-dot.done { border-color: #12946a; }
+
+/* 折叠箭头挪到最右：左侧留给状态圆点，两个信号不再挤在一起 */
+.ch-cv {
+  width: 10px; flex: 0 0 auto; font-size: 8px;
+  color: #c6ccd7; margin-left: 1px;
+  transition: color .15s;
+}
+.ch-item:has(use[href*="i-chevron-down"]) .ch-cv { color: var(--accent, #4338ca); }
+
+.ch-title {
+  flex: 1; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+/* 当前正在读的那一章：整行淡色底 + 贴左边框的通高色条 + 字重，一眼找到「我在哪」 */
+.ch-item.is-current > .ch-head {
+  color: var(--accent, #4338ca);
+  font-weight: 700;
+  background: color-mix(in srgb, var(--accent, #4338ca) 7%, #fff);
+}
+.ch-item.is-current > .ch-head::before {
+  content: '';
+  position: absolute; left: 0; top: 0; bottom: 0;
+  width: 3px; height: auto; margin-top: 0;
+  border-radius: 0 2px 2px 0;
+  background: var(--accent, #4338ca);
+}
+/* 悬停时别把当前章的底色盖成灰色：它比别的章更需要保持可见 */
+.ch-item.is-current > .ch-head:hover { background: color-mix(in srgb, var(--accent, #4338ca) 10%, #fff); }
+
+/* 章完成度：只留数字（未开始的章整个不显示，省掉一列 0/x） */
+.ch-progress {
+  font-size: 11px; font-weight: 600; color: #6b7280;
+  font-variant-numeric: tabular-nums;
+  transition: color .15s;
+}
+.ch-item.is-current .ch-progress { color: var(--accent, #4338ca); }
+
+/* ---------- 三级：节 ---------- */
+/* 不再整块套浅灰底（会和白卡糊在一起）：改成缩进 + 悬停/选中时自己带底色 */
+.ch-sections {
+  display: flex; flex-direction: column;
+  margin: 0 8px 8px 18px;
+  padding: 2px 0;
+  background: transparent;
+}
+
+.sec-item {
+  position: relative;
+  display: flex; align-items: center; gap: 8px;
+  height: 30px;
+  padding: 0 8px;
+  border: 0; background: transparent;
+  font-size: 12.5px; font-weight: 500; cursor: pointer;
+  font-family: inherit; text-align: left;
+  color: #4b5563;            /* 原来 #616a78 只有 5.47:1 且 400 太细 */
+  border-radius: 6px;
+  transition: background .15s, color .15s;
+}
+.sec-item:hover { background: #f6f8fb; color: #2b3038; }
+
+/* 选中：淡色胶囊（不再加竖条 —— 上面章行已经有通高色条，两个竖条会打架） */
+.sec-item.active {
+  background: color-mix(in srgb, var(--accent, #4338ca) 10%, #fff);
+  color: var(--accent, #4338ca);
+  font-weight: 700;
+}
+
+/* 完成勾选：小圆点，未完成空心、完成实心（尺寸留够，能点中） */
+.sec-check {
+  color: #c9cdd4; font-size: 10px; width: 13px; height: 13px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 50%;
+  border: 1.5px solid #d5dae2;
+  background: #fff;
+  transition: all .15s;
+  flex-shrink: 0;
+}
+.sec-check .ui-svg { display: none; font-size: 7px; }
+.sec-check.done {
+  color: #fff; background: #12946a;
+  border-color: #12946a;
+}
+.sec-check.done .ui-svg { display: inline-block; }
+.sec-check:hover { border-color: var(--accent, #4338ca); transform: scale(1.15); }
+.sec-item.active .sec-check.done { color: #fff; }
+
+.sec-title {
+  flex: 1; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+/* 已完成的小节标题弱化 */
+.sec-item:has(.sec-check.done) .sec-title { color: #9aa1ac; }
+.sec-item.active:has(.sec-check.done) .sec-title { color: var(--accent, #4338ca); }
+
+/* 语法站（无阶段分组）：缩进收回去，别让左侧空一块 */
+.grp.flat .ch-head { padding-left: 10px; }
+.grp.flat .ch-sections { margin-left: 20px; }
+
+/* 内容区 */
+.content-pane {
+  flex: 1;
+  border: 1px solid var(--border, #e6e8ec);
+  border-radius: 14px;
+  background: var(--surface, #fff);
+  padding: 26px 30px;
+  overflow-y: auto;
+  min-height: 200px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.05);
+}
+.content-head {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 18px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--border, #e6e8ec);
+}
+/* 页头眉标：所在章的名字。字号小、字距开，只用来交代「你在哪一章」，
+   不跟主标题抢视觉重量（主标题 = 这一节叫什么）。 */
+.content-eyebrow {
+  font-size: 11px; font-weight: 700; letter-spacing: .12em;
+  color: #98a1b0; margin-bottom: 5px;
+}
+.content-title {
+  margin: 0 0 10px; font-size: 24px; letter-spacing: -0.03em;
+  line-height: 1.3; color: #1a1d24;
+}
+/* 状态 / 时长统一为胶囊组 */
+.content-status {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 12px; font-weight: 600; color: #989da6;
+  background: #f1f3f5; border-radius: 999px; padding: 3px 11px;
+}
+.content-status.done {
+  color: #059669; font-weight: 700;
+  background: #ecfdf5;
+}
+.study-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  margin-left: 8px; padding: 3px 11px; border-radius: 999px;
+  font-size: 11px; font-weight: 600; color: #8a8f98;
+  background: #f1f3f5;
+}
+.btn {
+  border: 1px solid var(--border, #e6e8ec);
+  border-radius: 9px;
+  padding: 8px 15px;
+  font-size: 13px; font-weight: 700;
+  cursor: pointer; font-family: inherit;
+  background: #fff; color: #333;
+  transition: all .15s;
+  white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.btn:hover { border-color: #cdd2da; }
+.btn-primary {
+  background: var(--accent, #4338ca); border-color: var(--accent, #4338ca); color: #fff;
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--accent, #4338ca) 35%, transparent);
+}
+.btn-primary:hover { filter: brightness(1.06); box-shadow: 0 2px 8px color-mix(in srgb, var(--accent, #4338ca) 35%, transparent); }
+.btn-primary:active { transform: translateY(1px); }
+.btn-ghost:hover { background: #f5f6f8; }
+/* Markdown 正文样式已迁移至共享的 src/markdown.css（课程/拓展/资料库统一） */
+
+/* 笔记：卡片容器 */
+.note-block {
+  margin-top: 26px;
+  padding: 16px 18px 18px;
+  background: #f8f9fb;
+  border: 1px solid #eef0f3;
+  border-radius: 12px;
+}
+.note-head {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 10px; font-size: 13px; font-weight: 700; color: #1f2329;
+}
+.note-head .ui-svg { color: var(--accent, #4338ca); margin-right: 6px; }
+.note-hint {
+  color: var(--muted, #8a8f98); font-weight: 500; font-size: 11px;
+  background: #eef0f3; border-radius: 999px; padding: 2px 9px;
+}
+.note-block textarea {
+  width: 100%; min-height: 90px; resize: vertical;
+  border: 1px solid var(--border, #e6e8ec); border-radius: 9px;
+  padding: 12px 14px; font-size: 14px; font-family: inherit; line-height: 1.6;
+  outline: none; background: #fff;
+  transition: border-color .15s, box-shadow .15s;
+  box-sizing: border-box;
+}
+.note-block textarea:focus {
+  border-color: color-mix(in srgb, var(--accent, #4338ca) 55%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #4338ca) 10%, transparent);
+}
+
+/* 上一篇 / 下一篇 */
+.pn-nav {
+  display: flex; justify-content: space-between; gap: 12px;
+  margin-top: 30px;           /* 与上方正文留出间距，不再紧贴最后一行 */
+}
+.pn-btn {
+  flex: 1;
+  border: 1px solid var(--border, #e6e8ec); border-radius: 11px;
+  background: var(--surface, #fff);
+  padding: 12px 16px; cursor: pointer;
+  font-size: 13px; font-weight: 600; font-family: inherit;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  transition: all .15s;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.pn-btn:hover:not(:disabled) {
+  border-color: var(--accent, #4338ca); color: var(--accent, #4338ca);
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--accent, #4338ca) 14%, transparent);
+}
+.pn-btn:active:not(:disabled) { transform: translateY(1px); }
+.pn-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+/* 占位 */
+.placeholder { padding: 32px; text-align: center; color: var(--muted, #999); font-size: 13px; }
+.placeholder.error { color: #d33; }
+.placeholder.empty { padding: 80px 32px; }
+.placeholder.empty .ui-svg { font-size: 40px; color: #d6d9de; display: block; margin-bottom: 12px; }
+
+/* 桌面：左右布局 */
+@media (min-width: 860px) {
+  .course-view { display: grid; grid-template-columns: 300px 1fr; grid-template-rows: 1fr auto; height: 100%; min-height: 0; padding: 16px 16px 16px 0; gap: 16px; }
+  .tree-pane { height: 100%; grid-row: 1 / 3; overflow: hidden; display: flex; flex-direction: column; }
+  .tree-scroll { flex: 1; min-height: 0; overflow-y: auto; }
+  /* 与左侧目录一起跨满两行：原先内容区只占第 1 行，
+     目录跨 1~2 行，底部正好差一个 gap(16px)，两张卡片看着不齐。 */
+  .content-pane { grid-column: 2; grid-row: 1 / 3; overflow-y: auto; min-height: 0; }
+  /* .pn-nav 已移入内容区末尾（随文档流动），不再作为底部固定条 */
+}
+
+/* ================================================================
+   课程选择层（点「目录」旁的当前课程按钮打开）
+   —— 交互与「背单词 · 更换词书」同一套：入口一个按钮 → 点开出卡片网格。
+      网格自动换行 + 整层可滚动，所以课程加到多少本都排得下。
+   —— 封面是**数据驱动**的：色/字来自 courseModules.js 的 cover，
+      这里只管画法。加模块不用新增图片、不用改部署清单。
+   ================================================================ */
+.cp-overlay {
+  position: fixed; inset: 0; z-index: 900;
+  overflow-y: auto;
+  background: rgba(15, 23, 42, .46);
+  display: flex; align-items: flex-start; justify-content: center;
+  padding: 32px 20px;
+}
+.cp-panel {
+  width: 100%; max-width: 560px;
+  /* margin:auto 0 → 在 flex 交叉轴上居中；面板比视口高时自动退化为 0，
+     配合遮罩的 overflow-y:auto 仍能从头滚到底（直接 align-items:center 会裁掉顶部）。 */
+  margin: auto 0;
+  /* ⚠️ 必须用**不透明**底色。--surface 是 rgba(255,255,255,.65)（玻璃卡语义），
+     压在暗遮罩上会透出底色、整块发灰 —— 浮层要实色。 */
+  background: var(--bg-secondary, #fff);
+  border: 1px solid var(--border, #e6e8ec);
+  border-radius: 16px;
+  padding: 22px 24px 24px;
+  box-sizing: border-box;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, .28);
+}
+.cp-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 18px; }
+.cp-head-text { flex: 1; min-width: 0; }
+.cp-title { font-size: 18px; font-weight: 800; color: var(--text, #111827); letter-spacing: .3px; }
+.cp-sub { margin-top: 6px; font-size: 12.5px; line-height: 1.7; color: var(--muted, #8a8f98); max-width: 48ch; }
+.cp-close {
+  flex-shrink: 0;
+  width: 32px; height: 32px; border-radius: 50%;
+  border: 1px solid var(--border, #e6e8ec);
+  background: var(--surface, #fff);
+  color: var(--muted, #8a8f98);
+  font-size: 13px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: background .15s, color .15s, border-color .15s;
+}
+.cp-close:hover { background: #f1f3f5; color: var(--text, #111827); border-color: #cdd2da; }
+.cp-close:focus-visible { outline: 2px solid var(--accent, #4338ca); outline-offset: 1px; }
+
+/* auto-fit（不是 auto-fill）：模块数少时卡片**拉伸铺满**一行，
+   不会出现"两张卡占两列、右边空一片"。加课程时自动多列、多行。 */
+.cp-grid {
+  display: grid; gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+}
+.cp-card {
+  display: flex; flex-direction: column; gap: 7px;
+  border: 0; background: none; padding: 0;
+  cursor: pointer; text-align: left; font-family: inherit;
+}
+
+/* ---- 封面本体 ---- */
+.cp-cover {
+  position: relative; display: block;
+  aspect-ratio: 4 / 5.2;
+  border-radius: 10px;
+  overflow: hidden;
+  background: linear-gradient(160deg, var(--tone, #2b3a72) 0%, var(--deep, #161f42) 100%);
+  color: #f4edde;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, .14);
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+/* 背景水印字母：给扁平色块一点深度，不承担信息 */
+.cp-glyph {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 104px; line-height: 1;
+  color: rgba(255, 255, 255, .05);
+  user-select: none;
+}
+/* 内缩细框 + 左上/右下两个角，呼应词书封面的金线装帧 */
+.cp-frame {
+  position: absolute; inset: 7px;
+  border: 1px solid rgba(232, 201, 138, .30);
+  border-radius: 6px;
+  pointer-events: none;
+}
+.cp-frame::before, .cp-frame::after {
+  content: ''; position: absolute; width: 13px; height: 13px;
+  border: 1px solid rgba(232, 201, 138, .72);
+}
+.cp-frame::before { top: -1px; left: -1px; border-right: 0; border-bottom: 0; border-top-left-radius: 6px; }
+.cp-frame::after { bottom: -1px; right: -1px; border-left: 0; border-top: 0; border-bottom-right-radius: 6px; }
+
+/* 封面文字：居中一组（大字 → 分隔线 → 西文），顶上一行西文小字 */
+.cp-mid {
+  position: absolute; left: 0; right: 0; top: 50%;
+  transform: translateY(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 0 10px;
+}
+.cp-script {
+  position: absolute; top: 15px; left: 0; right: 0;
+  text-align: center;
+  font-size: 8.5px; letter-spacing: 2.4px; font-weight: 600;
+  color: rgba(244, 237, 222, .70);
+  text-transform: uppercase;
+}
+.cp-main {
+  font-size: 32px; font-weight: 700; letter-spacing: 5px; text-indent: 5px;
+  font-family: 'Songti SC', 'STSong', Georgia, 'Times New Roman', serif;
+  color: #f4edde;
+  line-height: 1.15;
+}
+.cp-rule {
+  width: 44px; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(232, 201, 138, .85), transparent);
+}
+.cp-latin {
+  font-size: 8.5px; letter-spacing: 2.6px; font-weight: 600;
+  color: rgba(244, 237, 222, .62);
+}
+.cp-badge {
+  position: absolute; top: 8px; right: 8px;
+  display: inline-flex; align-items: center; gap: 4px;
+  background: rgba(244, 237, 222, .93);
+  color: var(--tone, #2b3a72);
+  font-size: 9.5px; font-weight: 700; letter-spacing: .4px;
+  padding: 2px 7px; border-radius: 999px;
+}
+.cp-badge .ui-svg { font-size: 8px; }
+
+/* ---- 卡片文字 ---- */
+.cp-name { font-size: 13.5px; font-weight: 700; color: var(--text, #111827); line-height: 1.3; }
+.cp-desc { font-size: 11.5px; color: var(--muted, #8a8f98); line-height: 1.5; }
+.cp-stat { font-size: 11px; font-weight: 600; color: var(--accent, #4338ca); }
+
+.cp-card:hover .cp-cover { transform: translateY(-3px); box-shadow: 0 12px 26px rgba(15, 23, 42, .24); }
+.cp-card:focus-visible { outline: none; }
+.cp-card:focus-visible .cp-cover { outline: 2px solid var(--accent, #4338ca); outline-offset: 2px; }
+.cp-card.active .cp-cover { outline: 2px solid var(--accent, #4338ca); outline-offset: 2px; }
+
+/* ---- VIP 专属模块（锁态）----
+   刻意保持可点：点了不是"什么都不发生"，而是弹出开通说明（cp-vip-hint），
+   比直接禁用可点性更好——用户知道为什么进不去。真正的拦截在服务端。 */
+.cp-card.locked .cp-cover {
+  filter: grayscale(.6) brightness(1.04);
+  opacity: .72;
+}
+.cp-card.locked:hover .cp-cover { transform: none; box-shadow: none; }
+.cp-card.locked .cp-name,
+.cp-card.locked .cp-desc,
+.cp-card.locked .cp-stat { opacity: .55; }
+.cp-badge.cp-lock { background: #f3e3b8; color: #7a5606; }
+.cp-badge.cp-lock .ui-svg { font-size: 9px; }
+.cp-vip-hint {
+  display: flex; align-items: center; gap: 6px;
+  margin: 12px 2px 0;
+  font-size: 12.5px; line-height: 1.6; color: #7a5606;
+}
+.cp-vip-hint .ui-svg { font-size: 11px; }
+
+@media (max-width: 560px) {
+  .cp-overlay { padding: 20px 12px; }
+  .cp-panel { padding: 18px 16px 20px; border-radius: 14px; }
+  .cp-title { font-size: 16.5px; }
+  .cp-sub { font-size: 12px; }
+  .cp-grid { grid-template-columns: repeat(auto-fit, minmax(124px, 1fr)); gap: 12px; }
+  .cp-main { font-size: 27px; letter-spacing: 4px; text-indent: 4px; }
+  .cp-glyph { font-size: 84px; }
+}
+/* ===== 手机端：目录浮层 + 正文整屏（≤900px） =====
+ * 原来目录是「高度 50vh 的卡片」，390 宽的屏上吃掉一半首屏，正文只剩 296px。
+ * 现在目录变成从顶栏下方滑出的浮层，正文占满；上方留一条「目录 · N 节」按钮。 */
+@media (max-width: 900px) {
+  .course-view { padding: 8px; gap: 8px; }
+
+  .tree-pane {
+    position: fixed;
+    left: 8px; right: 8px;
+    top: calc(var(--topbar-height, 56px) + 8px); /* 顶栏 + 8，别盖住顶部控件 */
+    height: auto;
+    max-height: calc(100vh - 140px);  /* 顶栏 64 + 底部 tab 56 + 余量 */
+    z-index: 330;                     /* 高于底部 tab(260) 与侧栏抽屉(300) */
+    display: flex;
+    flex-direction: column;
+    /* 收起时的位移量必须 ≥ top 的绝对值。
+       原来写 -100% - 24px：位移只跟自身高度有关，元素底边永远停在
+       top - 24 = 40px 处 —— 正好压在 56px 高的顶栏上，留下一块挡视线的浮层。
+       现在多退「顶栏高 + 16」，底边落在 -8px，整块彻底滑出视口。 */
+    transform: translateY(calc(-100% - var(--topbar-height, 56px) - 16px));
+    transition: transform .24s ease, visibility .24s ease;
+    /* 收起后不参与命中测试（否则滑出后仍可能截到顶部的手势/点击） */
+    visibility: hidden;
+    box-shadow: 0 16px 44px rgba(15, 23, 42, .22);
+  }
+  .tree-pane.m-open { transform: translateY(0); visibility: visible; }
+  /* ⛔ 手机端目录是**浮层**，必须实色底：基础规则用的 --surface 是玻璃色，
+     浮在正文上会透字（截图里章节名和正文叠在一起，完全没法看）。
+     浅色用 --bg-secondary，粒子暗色另铺实底，与底部 tab 同一套口径。 */
+  .tree-pane { background: var(--bg-secondary, #fff); }
+  html.particle-dark .tree-pane { background: #0f172a; border-color: rgba(148, 163, 184, .26); }
+  /* 浮层里让目录树自己滚（原来 height:100% 在 flex 下不成立） */
+  .tree-pane .tree-scroll { flex: 1 1 auto; height: auto; min-height: 0; }
+
+  .m-tree-mask {
+    position: fixed; inset: 0; z-index: 320;
+    background: rgba(15, 23, 42, .35);
+  }
+
+  .m-dirbar {
+    display: flex; align-items: center; gap: 10px;
+    flex: 0 0 auto;
+  }
+  .m-dir-btn {
+    flex: none; min-height: 40px; padding: 0 12px;
+    display: inline-flex; align-items: center; gap: 6px;
+    border: 1px solid var(--border, #e6e8ec); border-radius: 10px;
+    background: var(--surface, #fff); color: var(--text);
+    font-size: 13px; font-family: inherit; cursor: pointer;
+  }
+  .m-dir-btn .ui-svg { color: var(--accent); font-size: 12px; }
+  .m-dir-cur {
+    flex: 1 1 auto; min-width: 0;
+    font-size: 12.5px; color: var(--muted);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+
+  .content-pane { padding: 14px; border-radius: 12px; }
+}
+
+/* 深色粒子背景下（全站白字），页头文字与侧栏硬编码深色需要翻白 */
+html.particle-dark .content-title { color: #f4f7fc; }
+html.particle-dark .content-eyebrow { color: #9aa9c0; }
+html.particle-dark .content-status { color: #aab6c8; }
+html.particle-dark .si-title { color: #dbe3f0; }
+html.particle-dark .grp-head { color: #c2cede; }         /* 约 10:1 */
+html.particle-dark .grp-head .ui-svg { color: #9fb0c6; }
+html.particle-dark .grp-count,
+html.particle-dark .ch-progress { color: #a8b8ce; }      /* 两个小字别用浅色版的深色值 */
+html.particle-dark .ch-head { color: #dbe3f0; }
+html.particle-dark .ch-head:hover { background: rgba(148,163,184,.1); color: #fff; }
+html.particle-dark .sec-title { color: #c9d4e4; }
+html.particle-dark .sec-item:hover { background: rgba(148,163,184,.1); color: #fff; }
+html.particle-dark .course-search input { background: rgba(10,15,28,.82); color: #e8eef8; border-color: rgba(148,163,184,.3); }
+html.particle-dark .content-pane { background: rgba(12,18,32,.72); border-color: rgba(148,163,184,.22); }
+
+/* 深色粒子下：侧栏选中态 / 搜索框 / 完成勾选用暗底亮字，别留白胶囊 */
+html.particle-dark .sec-item.active {
+  background: color-mix(in srgb, var(--accent, #4338ca) 26%, rgba(10,15,28,.6));
+  color: color-mix(in srgb, var(--accent, #4338ca) 40%, #fff);
+}
+html.particle-dark .ch-item.is-current > .ch-head {
+  background: color-mix(in srgb, var(--accent, #4338ca) 22%, rgba(10,15,28,.6));
+  color: #f4f7fc;
+}
+html.particle-dark .ch-item.is-current > .ch-head:hover {
+  background: color-mix(in srgb, var(--accent, #4338ca) 30%, rgba(10,15,28,.6));
+}
+html.particle-dark .sec-check { background: rgba(10,15,28,.8); border-color: rgba(148,163,184,.4); }
+html.particle-dark .sec-item:hover { background: rgba(148,163,184,.1); }

@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第 2 讲 · 性能指标 · 带宽、时延、吞吐量</title>
+<link rel="stylesheet" href="../shared/ds-common.css">
+<link rel="stylesheet" href="../shared/course.css">
+<style>
+
+  /* ===== 时延计算器 ===== */
+  .cn-calc{background:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.9);border-radius:16px;padding:18px;margin:16px 0}
+  .cn-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+  .cn-field label{display:block;font-size:12.5px;color:#7a80a8;margin-bottom:5px}
+  .cn-field input{width:100%;padding:9px 11px;border-radius:9px;border:1.5px solid rgba(180,190,230,.7);
+    font-family:Consolas,monospace;font-size:15px;color:#1f2447;background:rgba(255,255,255,.9)}
+  .cn-field input:focus{outline:none;border-color:#12B7F5}
+  .cn-presets{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .cn-presets button{padding:6px 13px;border-radius:20px;border:1.5px solid rgba(180,190,230,.7);
+    background:#fff;color:#4a5080;font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit;transition:.2s}
+  .cn-presets button:hover{border-color:#12B7F5;color:#12B7F5}
+  .cn-out{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:16px}
+  .cn-cell{background:linear-gradient(180deg,rgba(255,255,255,.92),rgba(255,255,255,.75));
+    border:1px solid rgba(255,255,255,.95);border-radius:12px;padding:11px 14px}
+  .cn-cell .k{font-size:11.5px;color:#7a80a8}
+  .cn-cell .v{font-family:Consolas,monospace;font-size:17px;font-weight:700;color:#1f2447;margin-top:2px}
+  .cn-cell .v small{font-size:11px;font-weight:400;color:#7a80a8}
+  .cn-cell.hl .v{color:#e84393}
+  .cn-cell.ok .v{color:#1e7e4f}
+  .cn-bar{display:flex;height:26px;border-radius:8px;overflow:hidden;margin-top:14px;background:rgba(180,190,230,.2)}
+  .cn-bar div{display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff;
+    font-family:Consolas,monospace;white-space:nowrap;overflow:hidden;transition:width .25s ease}
+  .cn-bar .tx{background:linear-gradient(135deg,#12B7F5,#5fd0ff)}
+  .cn-bar .prop{background:linear-gradient(135deg,#8B7CF6,#b3a6ff)}
+  .cn-hint{margin-top:10px;font-size:12.5px;color:#7a80a8}
+
+
+  @media(max-width:620px){
+    .cn-bar div{font-size:10px}
+  }
+</style>
+<script src="../shared/ds-core.js" defer></script>
+</head>
+<body data-ds-home="/cn" data-ds-lecture="2" data-ds-total="4" data-ds-prev="01-网络是什么.html" data-ds-prev-name="网络是什么" data-ds-next="03-物理层与链路层.html" data-ds-next-name="物理层">
+
+<div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+
+<div class="wrap">
+
+  <div class="hero glass">
+    <span class="tag">第 2 讲 · 计算机网络 · 性能</span>
+    <h1>性能指标 <span class="hl">—— 网速到底是怎么算的</span></h1>
+    <p>"我办的 100M 宽带，为什么下载只有 12MB/s？""ping 显示 20ms，是不是打开网页就要 20ms？""为什么同一个网，下电影很快、打游戏却卡？"——这些问题背后其实是四个量：<b>带宽、时延、吞吐量、RTT</b>。这一讲把它们一个个拆开，最后用一个计算器让你自己调参数看结果。</p>
+    <div class="meta">
+      <span>🔢 12MB/s 的谜底</span>
+      <span>🧮 四种时延</span>
+      <span>🧪 可交互时延计算器</span>
+      <span>📐 时延带宽积</span>
+    </div>
+  </div>
+
+  <nav class="glass">
+    <a href="#why">12MB/s 之谜</a>
+    <a href="#rate">三个"速度"</a>
+    <a href="#delay">四种时延</a>
+    <a href="#calc">计算器</a>
+    <a href="#bdp">时延带宽积</a>
+    <a href="#rtt">RTT</a>
+    <a href="#example">完整例题</a>
+    <a href="#loss">丢包与抖动</a>
+    <a href="#try">动手测</a>
+    <a href="#map">课程地图</a>
+    <a href="#recap">小结</a>
+    <a href="#faq">你可能想问</a>
+  </nav>
+
+  <!-- ============ 1 ============ -->
+  <section class="glass" id="why">
+    <h2><span class="num">1</span>先解开那个谜：100M 宽带为什么只有 12MB/s？</h2>
+    <p class="lead">这是学网络第一个"被骗了"的时刻。答案就一个字：<b>单位不一样</b>。</p>
+
+    <h3>运营商说的 "M" 和你电脑显示的 "MB" 不是一回事</h3>
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:26%">写法</th><th style="width:26%">全称</th><th style="width:22%">是什么</th><th>谁在用</th></tr>
+      <tr><td><b>Mbps</b>（或 Mb/s）</td><td>megabits per second</td><td>每秒多少<b>比特</b>（bit）</td><td>运营商、路由器包装盒、测速网站</td></tr>
+      <tr><td><b>MB/s</b></td><td>megabytes per second</td><td>每秒多少<b>字节</b>（Byte）</td><td>迅雷、浏览器下载、任务管理器</td></tr>
+    </table></div>
+    <div class="note good" style="text-align:center;font-size:17px">
+      <b>1 Byte = 8 bit</b>　→　100 Mbps ÷ 8 = <b>12.5 MB/s</b>
+    </div>
+    <p>所以"100M 宽带"= 100 Mbps = 理论最高 12.5 MB/s。你看到 12 MB/s 已经是<b>跑满了</b>，一点都不亏。</p>
+    <p class="lead">记法：<b>小写 b = bit（比特），大写 B = Byte（字节）</b>。看到 bps/bit 就除以 8。</p>
+
+    <h3>为什么网络偏偏用 bit 而不用字节？</h3>
+    <p>因为底层传的确实是<b>比特</b>：网线上一个电平、光纤里一次亮灭，就是一个 bit。而"字节"是计算机<b>组织数据</b>的单位（一个 char、一块内存）。<b>传输看比特，存储看字节</b>——两个世界，两套单位。</p>
+
+    <h3>再补一刀：这里的 K、M、G 是 10 进制</h3>
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:22%">场景</th><th style="width:26%">1 K 等于</th><th>说明</th></tr>
+      <tr><td>网络速率（bit/s）</td><td><b>1000</b></td><td>1 kbps = 1000 bps，1 Mbps = 1000 kbps（十进制，跑分口径）</td></tr>
+      <tr><td>文件大小（Byte）</td><td><b>1024</b></td><td>1 KB = 1024 B（二进制，操作系统口径）</td></tr>
+    </table></div>
+    <p>这就是为什么 1 Gbps 的网卡传 1 GB 文件不可能只要 8 秒：<b>1 Gbps = 1000 Mbps，1 GB = 1024 MB</b>，两头都在"占便宜"，实际要 8.6 秒左右（还没算协议开销）。</p>
+
+    <div class="note soft">
+      <b>那为什么实际连 12.5 都跑不到？</b>三个原因：① 协议开销（每个包都有几十字节首部）；② 线路和设备的实际损耗；③ 运营商说的 100M 是<b>你家到机房</b>这一段，服务器那一端可能更慢。<br>
+      所以看到 <b>11～12 MB/s</b> 就是正常的满速。
+    </div>
+  </section>
+
+  <!-- ============ 2 ============ -->
+  <section class="glass" id="rate">
+    <h2><span class="num">2</span>三个"速度"：带宽、速率、吞吐量</h2>
+    <p class="lead">这三个词日常混着用，但考试和分析问题必须分清。一句话先记住：<b>带宽是"能跑多快"，吞吐量是"实际跑了多少"。</b></p>
+
+    <h3>① 带宽（bandwidth）</h3>
+    <p>这个词有两个含义，看上下文：</p>
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:22%">用法</th><th style="width:30%">单位</th><th>含义</th></tr>
+      <tr><td><b>频带宽度</b>（通信原理）</td><td>赫兹 Hz</td><td>一段频率范围有多宽，比如"这段线能传 0~4 kHz"</td></tr>
+      <tr><td><b>数据传输速率</b>（计算机网络）</td><td>bit/s</td><td>这条链路<b>最高</b>每秒能送多少比特 —— <b>本课一律用这个含义</b></td></tr>
+    </table></div>
+    <p>它是<b>链路的物理上限</b>，由介质和网卡决定，跟你当时忙不忙无关。</p>
+
+    <h3>② 速率 / 数据传输速率</h3>
+    <p>指<b>实际</b>每秒传了多少比特。它永远 ≤ 带宽。教材里"速率"和"带宽"常常当同义词用，答题时按题意区分即可。</p>
+
+    <h3>③ 吞吐量（throughput）</h3>
+    <p>指<b>端到端实际跑出来的</b>数据量（每秒）。它受三件事限制：</p>
+    <ul>
+      <li><b>瓶颈链路</b>：整条路上最窄的那一段（木桶效应）</li>
+      <li><b>协议开销</b>：每个包的 IP/TCP 首部都占位置</li>
+      <li><b>拥塞与丢包</b>：路上堵了，实际速率就掉</li>
+    </ul>
+
+    <div class="viz">
+      <svg viewBox="0 0 860 230" width="100%" height="230" font-family="Consolas,monospace">
+        <defs>
+          <marker id="r1" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#8B7CF6"/></marker>
+        </defs>
+        <g font-size="11.5">
+          <text x="20" y="24" font-size="12" font-weight="bold" fill="#1f2447">端到端吞吐量 = 这条路上最窄的那一段</text>
+
+          <!-- 三段管道 -->
+          <rect x="30" y="50" width="200" height="56" rx="8" fill="#e2f4fd" stroke="#12B7F5" stroke-width="2"/>
+          <text x="130" y="76" text-anchor="middle" font-size="12.5" fill="#0b7ea8">你家 → 路由器</text>
+          <text x="130" y="94" text-anchor="middle" font-size="11" fill="#5a6088">1000 Mbps</text>
+
+          <path d="M 234 78 L 262 78" stroke="#8B7CF6" stroke-width="2" marker-end="url(#r1)"/>
+
+          <rect x="266" y="50" width="200" height="56" rx="8" fill="#ffe9f2" stroke="#FF6B9D" stroke-width="2.6"/>
+          <text x="366" y="76" text-anchor="middle" font-size="12.5" fill="#c2185b">运营商这一段</text>
+          <text x="366" y="94" text-anchor="middle" font-size="11" fill="#c2185b">100 Mbps ← 瓶颈</text>
+
+          <path d="M 470 78 L 498 78" stroke="#8B7CF6" stroke-width="2" marker-end="url(#r1)"/>
+
+          <rect x="502" y="50" width="200" height="56" rx="8" fill="#f3e9ff" stroke="#8B7CF6" stroke-width="2"/>
+          <text x="602" y="76" text-anchor="middle" font-size="12.5" fill="#5b4bd6">服务器带宽</text>
+          <text x="602" y="94" text-anchor="middle" font-size="11" fill="#5a6088">500 Mbps</text>
+
+          <text x="20" y="146" fill="#5a6088">整条路最快只能按 100 Mbps 跑 —— 水管再粗，最细的那节决定流量。</text>
+
+          <!-- 带宽 vs 吞吐 -->
+          <rect x="30" y="164" width="380" height="46" rx="8" fill="rgba(18,183,245,.12)" stroke="rgba(18,183,245,.5)" stroke-width="1.6"/>
+          <text x="46" y="184" font-size="11.5" fill="#0b7ea8"><tspan font-weight="bold">带宽 100 Mbps</tspan>：物理上限，理想情况</text>
+          <text x="46" y="202" font-size="11.5" fill="#0b7ea8">相当于"水管直径"</text>
+
+          <rect x="430" y="164" width="380" height="46" rx="8" fill="rgba(255,107,157,.12)" stroke="rgba(255,107,157,.5)" stroke-width="1.6"/>
+          <text x="446" y="184" font-size="11.5" fill="#c2185b"><tspan font-weight="bold">吞吐量 85 Mbps</tspan>：实测结果，含开销与丢包</text>
+          <text x="446" y="202" font-size="11.5" fill="#c2185b">相当于"实际流过去的水"</text>
+        </g>
+      </svg>
+      <div class="cap">带宽是上限，吞吐量是实测；两者之间差的是开销和拥塞</div>
+    </div>
+
+    <div class="note warn">
+      <b>答题写法：</b>题目问"这条链路的带宽是多少"→ 答物理上限（bit/s）；问"用户实际体验到多少"→ 答吞吐量，并说明受瓶颈链路与协议开销影响。
+    </div>
+  </section>
+
+  <!-- ============ 3 ============ -->
+  <section class="glass" id="delay">
+    <h2><span class="num">3</span>时延：数据从 A 到 B，时间花在哪四件事上</h2>
+    <p class="lead">带宽讲的是"每秒能送多少"，时延讲的是"送过去要多久"。这两个是<b>完全不同的两件事</b>——很多人以为"带宽大就一定快"，其实小文件看时延，大文件才看带宽。</p>
+
+    <div class="viz">
+      <svg viewBox="0 0 860 300" width="100%" height="300" font-family="Consolas,monospace">
+        <defs>
+          <marker id="d1" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#12B7F5"/></marker>
+        </defs>
+        <g font-size="11.5">
+          <!-- 发送端 -->
+          <rect x="24" y="70" width="120" height="70" rx="8" fill="#dfefff" stroke="#12B7F5" stroke-width="2"/>
+          <text x="84" y="100" text-anchor="middle" font-size="12" fill="#1f2447">路由器 A</text>
+          <text x="84" y="120" text-anchor="middle" font-size="10.5" fill="#7a80a8">排队 → 处理</text>
+
+          <!-- 链路 -->
+          <line x1="150" y1="105" x2="700" y2="105" stroke="#c8d4f0" stroke-width="6"/>
+
+          <!-- 正在发送的比特（发送时延） -->
+          <g>
+            <rect x="152" y="92" width="10" height="26" fill="#12B7F5"/>
+            <rect x="166" y="92" width="10" height="26" fill="#12B7F5" opacity=".8"/>
+            <rect x="180" y="92" width="10" height="26" fill="#12B7F5" opacity=".6"/>
+            <rect x="194" y="92" width="10" height="26" fill="#12B7F5" opacity=".4"/>
+          </g>
+          <text x="180" y="82" text-anchor="middle" font-size="11" fill="#0b7ea8">发送时延</text>
+
+          <!-- 传播 -->
+          <path d="M 230 130 L 620 130" stroke="#8B7CF6" stroke-width="2" stroke-dasharray="7,5" marker-end="url(#d1)"/>
+          <text x="425" y="148" text-anchor="middle" font-size="11" fill="#5b4bd6">传播时延（信号在介质里跑）</text>
+
+          <!-- 接收端 -->
+          <rect x="706" y="70" width="120" height="70" rx="8" fill="#e3fbf0" stroke="#6ad9a6" stroke-width="2"/>
+          <text x="766" y="100" text-anchor="middle" font-size="12" fill="#1f2447">路由器 B</text>
+          <text x="766" y="120" text-anchor="middle" font-size="10.5" fill="#7a80a8">处理 → 排队</text>
+
+          <!-- 时间轴 -->
+          <line x1="24" y1="190" x2="826" y2="190" stroke="#8a93bd" stroke-width="1.6"/>
+          <text x="24" y="212" font-size="11" fill="#7a80a8">时间 →</text>
+
+          <rect x="24" y="220" width="126" height="30" rx="6" fill="rgba(244,185,66,.35)"/>
+          <text x="87" y="240" text-anchor="middle" font-size="10.5" fill="#8a6d00">排队 + 处理</text>
+
+          <rect x="150" y="220" width="80" height="30" rx="6" fill="rgba(18,183,245,.35)"/>
+          <text x="190" y="240" text-anchor="middle" font-size="10.5" fill="#0b7ea8">发送</text>
+
+          <rect x="230" y="220" width="470" height="30" rx="6" fill="rgba(139,124,246,.32)"/>
+          <text x="465" y="240" text-anchor="middle" font-size="10.5" fill="#5b4bd6">传播（这一段最长，由距离决定）</text>
+
+          <rect x="700" y="220" width="126" height="30" rx="6" fill="rgba(244,185,66,.35)"/>
+          <text x="763" y="240" text-anchor="middle" font-size="10.5" fill="#8a6d00">排队 + 处理</text>
+
+          <text x="24" y="280" font-size="11.5" fill="#5a6088">总时延 = 发送时延 + 传播时延 + 处理时延 + 排队时延</text>
+        </g>
+      </svg>
+      <div class="cap">同一段路，四段耗时叠在一起</div>
+    </div>
+
+    <h3>四个时延，各有各的公式</h3>
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:18%">时延</th><th style="width:38%">公式</th><th>由什么决定 / 怎么理解</th></tr>
+      <tr>
+        <td><b>发送时延</b><br><span style="font-size:11.5px;color:#7a80a8">（传输时延）</span></td>
+        <td><code>数据长度(bit) ÷ 发送速率(bit/s)</code></td>
+        <td>把数据<b>推上线路</b>的时间。文件越大越久；带宽越大越短。<b>这个和"距离"无关。</b></td>
+      </tr>
+      <tr>
+        <td><b>传播时延</b></td>
+        <td><code>距离(m) ÷ 传播速度(m/s)</code></td>
+        <td>信号在介质里<b>跑</b>的时间。铜缆/光纤约 <b>2×10⁸ m/s</b>（光在玻璃里会变慢，不是 3×10⁸）。<b>和数据大小无关。</b></td>
+      </tr>
+      <tr>
+        <td><b>处理时延</b></td>
+        <td>没有简单公式，一般实测</td>
+        <td>路由器拆包、查表、算校验的时间，通常几十微秒到几毫秒。</td>
+      </tr>
+      <tr>
+        <td><b>排队时延</b></td>
+        <td>没有简单公式，取决于拥塞</td>
+        <td>包在路由器队列里<b>等</b>的时间。网络越忙越长，极端情况就是"丢包"。</td>
+      </tr>
+    </table></div>
+
+    <div class="note warn">
+      <b>最容易搞混的一对：发送时延 vs 传播时延</b><br>
+      · <b>发送时延</b>看"数据多大、带宽多宽"——1 GB 文件传到隔壁房间，发送时延可能几十秒。<br>
+      · <b>传播时延</b>看"距离多远"——只发 1 个比特到 3000 公里外，发送时延几乎为 0，但传播时延固定 15 毫秒。<br>
+      记法：<b>发送是"往管子里塞"，传播是"在管子里流"。</b>
+    </div>
+
+    <h3>什么时候谁占大头？</h3>
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:34%">场景</th><th style="width:30%">主导的是</th><th>结论</th></tr>
+      <tr><td>局域网传大文件（1 GB，同楼层）</td><td><b>发送时延</b></td><td>提升带宽最有效</td></tr>
+      <tr><td>跨洲发一条聊天消息（几 KB）</td><td><b>传播时延</b></td><td>加带宽没用，物理距离决定下限</td></tr>
+      <tr><td>玩游戏（每帧才几十字节）</td><td><b>传播 + 排队</b></td><td>所以"延迟低"比"带宽大"重要</td></tr>
+      <tr><td>晚高峰下电影</td><td><b>排队时延</b>（拥塞）</td><td>带宽被大家分掉了，这才是"卡"的原因</td></tr>
+    </table></div>
+
+    <p class="lead">教材里常把总时延写成：<code>总时延 = 发送 + 传播 + 处理 + 排队</code>，并强调<b>高速链路只能减少发送时延，减少不了传播时延</b>——因为光速是物理上限。</p>
+  </section>
+
+  <!-- ============ 4 ============ -->
+  <section class="glass" id="calc">
+    <h2><span class="num">4</span>时延计算器：自己调参数看结果</h2>
+    <p class="lead">下面的计算器用真实公式算。改改数字，你会立刻发现"加带宽"和"缩距离"效果完全不同。</p>
+
+    <div class="cn-calc">
+      <div class="cn-fields">
+        <div class="cn-field">
+          <label>文件大小（MB）</label>
+          <input type="number" id="inSize" value="10" min="0.01" step="1">
+        </div>
+        <div class="cn-field">
+          <label>链路带宽（Mbps）</label>
+          <input type="number" id="inBw" value="100" min="0.1" step="10">
+        </div>
+        <div class="cn-field">
+          <label>端到端距离（km）</label>
+          <input type="number" id="inDist" value="1000" min="0" step="50">
+        </div>
+      </div>
+
+      <div class="cn-presets">
+        <button data-s="10" data-b="1000" data-d="0.05">同屋 Wi-Fi</button>
+        <button data-s="10" data-b="100" data-d="1000">跨城（1000 km）</button>
+        <button data-s="1024" data-b="500" data-d="3000">跨洲下电影</button>
+        <button data-s="0.001" data-b="10" data-d="36000">卫星（3.6 万 km）</button>
+      </div>
+
+      <div class="cn-out">
+        <div class="cn-cell"><div class="k">发送时延（塞进管子）</div><div class="v" id="outTx">—</div></div>
+        <div class="cn-cell"><div class="k">传播时延（在管子里跑）</div><div class="v" id="outProp">—</div></div>
+        <div class="cn-cell hl"><div class="k">总时延</div><div class="v" id="outTotal">—</div></div>
+        <div class="cn-cell"><div class="k">时延带宽积（在途数据）</div><div class="v" id="outBdp">—</div></div>
+        <div class="cn-cell ok"><div class="k">理论最高下载速度</div><div class="v" id="outSpeed">—</div></div>
+      </div>
+
+      <div class="cn-bar">
+        <div class="tx" id="barTx" style="width:50%">发送</div>
+        <div class="prop" id="barProp" style="width:50%">传播</div>
+      </div>
+      <div class="cn-hint" id="calcHint"></div>
+    </div>
+
+    <div class="note soft">
+      <b>三个可以立刻做的实验：</b><br>
+      ① 把带宽从 100 改成 1000，看<b>总时延</b>降了多少（发送时延降了，传播时延一动不动）；<br>
+      ② 把距离从 1 km 改成 10000 km，看传播时延怎么线性变长；<br>
+      ③ 把文件从 10 MB 改成 0.001 MB 再拉远距离——你会看到<b>传播时延几乎就是全部</b>，这就是"小文件看时延"的含义。
+    </div>
+  </section>
+
+  <!-- ============ 5 ============ -->
+  <section class="glass" id="bdp">
+    <h2><span class="num">5</span>时延带宽积：这条链路一次能"装"多少数据</h2>
+    <p class="lead">这是教材里一个很不直观、但特别有用的概念。它问的是：<b>如果把链路想象成一根管子，这根管子里最多同时有多少数据在飞？</b></p>
+
+    <div class="note good" style="text-align:center;font-size:16px">
+      时延带宽积 = <b>传播时延 × 带宽</b>　（单位：比特 bit）
+    </div>
+
+    <div class="viz">
+      <svg viewBox="0 0 860 220" width="100%" height="220" font-family="Consolas,monospace">
+        <g font-size="11.5">
+          <text x="20" y="24" font-size="12" font-weight="bold" fill="#1f2447">管道越长（传播时延大）或越粗（带宽大），里面同时在飞的比特就越多</text>
+
+          <!-- 管道 -->
+          <path d="M 90 60 L 770 60" stroke="#c8d4f0" stroke-width="2"/>
+          <path d="M 90 130 L 770 130" stroke="#c8d4f0" stroke-width="2"/>
+          <path d="M 90 60 L 90 130" stroke="#c8d4f0" stroke-width="2"/>
+          <path d="M 770 60 L 770 130" stroke="#c8d4f0" stroke-width="2"/>
+
+          <!-- 里面的比特 -->
+          <g fill="#12B7F5">
+            <rect x="104" y="70" width="14" height="14" rx="3"/><rect x="128" y="70" width="14" height="14" rx="3"/>
+            <rect x="152" y="70" width="14" height="14" rx="3"/><rect x="176" y="70" width="14" height="14" rx="3"/>
+            <rect x="200" y="70" width="14" height="14" rx="3"/><rect x="224" y="70" width="14" height="14" rx="3"/>
+            <rect x="248" y="70" width="14" height="14" rx="3"/><rect x="272" y="70" width="14" height="14" rx="3"/>
+            <rect x="296" y="70" width="14" height="14" rx="3"/><rect x="320" y="70" width="14" height="14" rx="3"/>
+            <rect x="344" y="70" width="14" height="14" rx="3"/><rect x="368" y="70" width="14" height="14" rx="3"/>
+            <rect x="392" y="70" width="14" height="14" rx="3"/><rect x="416" y="70" width="14" height="14" rx="3"/>
+            <rect x="440" y="70" width="14" height="14" rx="3"/><rect x="464" y="70" width="14" height="14" rx="3"/>
+            <rect x="488" y="70" width="14" height="14" rx="3"/><rect x="512" y="70" width="14" height="14" rx="3"/>
+            <rect x="536" y="70" width="14" height="14" rx="3"/><rect x="560" y="70" width="14" height="14" rx="3"/>
+            <rect x="584" y="70" width="14" height="14" rx="3"/><rect x="608" y="70" width="14" height="14" rx="3"/>
+            <rect x="632" y="70" width="14" height="14" rx="3"/><rect x="656" y="70" width="14" height="14" rx="3"/>
+            <rect x="680" y="70" width="14" height="14" rx="3"/>
+            <rect x="140" y="96" width="14" height="14" rx="3" opacity=".7"/><rect x="176" y="96" width="14" height="14" rx="3" opacity=".7"/>
+            <rect x="212" y="96" width="14" height="14" rx="3" opacity=".7"/><rect x="248" y="96" width="14" height="14" rx="3" opacity=".7"/>
+            <rect x="284" y="96" width="14" height="14" rx="3" opacity=".7"/><rect x="320" y="96" width="14" height="14" rx="3" opacity=".7"/>
+            <rect x="356" y="96" width="14" height="14" rx="3" opacity=".7"/><rect x="392" y="96" width="14" height="14" rx="3" opacity=".7"/>
+            <rect x="428" y="96" width="14" height="14" rx="3" opacity=".7"/><rect x="464" y="96" width="14" height="14" rx="3" opacity=".7"/>
+            <rect x="500" y="96" width="14" height="14" rx="3" opacity=".7"/><rect x="536" y="96" width="14" height="14" rx="3" opacity=".7"/>
+            <rect x="572" y="96" width="14" height="14" rx="3" opacity=".7"/><rect x="608" y="96" width="14" height="14" rx="3" opacity=".7"/>
+          </g>
+
+          <text x="430" y="52" text-anchor="middle" font-size="11" fill="#0b7ea8">管道里这些"在途"的数据 = 带宽 × 传播时延</text>
+
+          <!-- 长度标注 -->
+          <path d="M 90 158 L 770 158" stroke="#8B7CF6" stroke-width="1.6" marker-start="url(#d1)" marker-end="url(#d1)"/>
+          <text x="430" y="176" text-anchor="middle" font-size="11" fill="#5b4bd6">管长 ← 传播时延（距离）</text>
+
+          <!-- 宽度标注 -->
+          <path d="M 806 60 L 806 130" stroke="#FF6B9D" stroke-width="1.6"/>
+          <text x="812" y="100" font-size="11" fill="#c2185b" transform="rotate(90 812 100)">管粗 ← 带宽</text>
+
+          <text x="20" y="204" font-size="11" fill="#5a8088">举例：100 Mbps × 5 ms = 500 000 bit ≈ 61 KB —— 这条链路同一瞬间最多只有 61 KB 在飞</text>
+        </g>
+      </svg>
+      <div class="cap">把链路当管道：截面积是带宽，长度是传播时延，体积就是在途数据量</div>
+    </div>
+
+    <h3>它有什么用？</h3>
+    <ul>
+      <li><b>解释 TCP 为什么要"窗口"：</b>如果一次只能发一点点、然后等确认，那么这条长管道就永远装不满——一半时间在空跑。窗口要够大，才能"边发边等"。</li>
+      <li><b>解释卫星链路为什么慢：</b>带宽不小，但传播时延 500 ms 以上，时延带宽积很大，"发出去的东西要很久才被确认"。</li>
+      <li><b>解释"长肥管道"（Long Fat Network）：</b>又长又粗的链路（跨洲高带宽），是最容易跑不满的，因为协议参数没调好。</li>
+    </ul>
+
+    <div class="note warn">
+      <b>别把它和"带宽"混了：</b>带宽单位是 bit/s（速度），时延带宽积单位是 bit（数量）。<b>一个说多快，一个说装多少。</b>
+    </div>
+  </section>
+
+  <!-- ============ 6 ============ -->
+  <section class="glass" id="rtt">
+    <h2><span class="num">6</span>RTT：为什么 ping 显示的是"往返"</h2>
+    <p class="lead">你 ping 一个地址，显示 <code>time=20ms</code>，这 20ms 是<b>一去一回</b>的时间，不是单程。这个量就叫 <b>RTT（Round-Trip Time，往返时间）</b>。</p>
+
+    <div class="viz">
+      <svg viewBox="0 0 860 240" width="100%" height="240" font-family="Consolas,monospace">
+        <defs>
+          <marker id="t1" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#12B7F5"/></marker>
+          <marker id="t2" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#e84393"/></marker>
+        </defs>
+        <g font-size="11.5">
+          <text x="70" y="30" text-anchor="middle" font-size="12" font-weight="bold" fill="#1f2447">你的电脑</text>
+          <text x="740" y="30" text-anchor="middle" font-size="12" font-weight="bold" fill="#1f2447">服务器</text>
+          <line x1="70" y1="44" x2="70" y2="210" stroke="#12B7F5" stroke-width="2" stroke-dasharray="6,5"/>
+          <line x1="740" y1="44" x2="740" y2="210" stroke="#6ad9a6" stroke-width="2" stroke-dasharray="6,5"/>
+
+          <!-- 去 -->
+          <path d="M 74 78 L 736 78" stroke="#12B7F5" stroke-width="2" marker-end="url(#t1)"/>
+          <text x="405" y="70" text-anchor="middle" font-size="11" fill="#0b7ea8">请求（单程传播时延 10 ms）</text>
+
+          <!-- 处理 -->
+          <rect x="686" y="90" width="108" height="26" rx="6" fill="rgba(244,185,66,.3)"/>
+          <text x="740" y="108" text-anchor="middle" font-size="10.5" fill="#8a6d00">服务器处理 5 ms</text>
+
+          <!-- 回 -->
+          <path d="M 736 140 L 74 140" stroke="#e84393" stroke-width="2" marker-end="url(#t2)"/>
+          <text x="405" y="132" text-anchor="middle" font-size="11" fill="#c2185b">响应（再 10 ms）</text>
+
+          <!-- RTT 括号 -->
+          <path d="M 46 78 L 30 78 L 30 140 L 46 140" fill="none" stroke="#8B7CF6" stroke-width="2"/>
+          <text x="18" y="115" text-anchor="end" font-size="11.5" font-weight="bold" fill="#5b4bd6">RTT</text>
+          <text x="18" y="132" text-anchor="end" font-size="10.5" fill="#5b4bd6">= 25 ms</text>
+
+          <text x="70" y="186" font-size="11.5" fill="#5a6088">RTT ≈ 往返传播时延 + 中间设备处理 + 排队（通常说的 RTT 里不含"你本地生成数据"的时间）</text>
+          <text x="70" y="208" font-size="11.5" fill="#c2185b">关键：只有一次往返的沟通，最短也要花一个 RTT —— 这是"网络为什么有延迟"的物理下限</text>
+        </g>
+      </svg>
+      <div class="cap">ping 的 time 就是这段"来回"</div>
+    </div>
+
+    <h3>RTT 决定了什么？</h3>
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:30%">场景</th><th style="width:22%">要几个 RTT</th><th>说明</th></tr>
+      <tr><td>TCP 建立连接</td><td><b>1 个 RTT</b></td><td>三次握手：请求 → 确认 → 再确认，前面两次就占掉 1 个往返</td></tr>
+      <tr><td>发起一个 HTTP 请求</td><td>1 个 RTT 以上</td><td>请求发出去、响应回来至少一个往返；HTTPS 还要多几个 RTT（TLS 握手）</td></tr>
+      <tr><td>DNS 查询</td><td>1 个 RTT（缓存命中则 0）</td><td>这是为什么"第一次打开某网站慢一点"</td></tr>
+      <tr><td>TCP 慢启动阶段</td><td>随窗口增长按 RTT 递增</td><td>RTT 越大，同样的窗口增长要等越久</td></tr>
+    </table></div>
+
+    <div class="note soft">
+      <b>所以"RTT 20ms"意味着：</b>打开一个网页，就算带宽无限大、服务器瞬间响应，也要花掉好几个 20ms 去做"打招呼、问域名、要数据"。<b>这就是为什么"延迟低"比"带宽大"更影响手感。</b>
+    </div>
+
+    <div class="note warn">
+      <b>常见误解：</b>"RTT 是传播时延的两倍"——只在"两端直连、忽略处理与排队"时近似成立。真实链路上还有其他时延，所以 RTT 往往比"2 × 单程传播时延"大。
+    </div>
+  </section>
+
+  <!-- ============ 7 ============ -->
+  <section class="glass" id="example">
+    <h2><span class="num">7</span>一道完整例题：这个网页要多久才能打开</h2>
+    <p class="lead">把前面四个量串起来算一遍。这道题是"性能指标"最典型的综合考法。</p>
+
+    <div class="note soft">
+      <b>题目：</b>你要打开一个网页，页面大小 <b>100 KB</b>，你的链路带宽 <b>10 Mbps</b>，到服务器的 <b>RTT = 40 ms</b>，服务器处理请求需要 <b>20 ms</b>。忽略 TCP 慢启动和协议开销，问：从点回车到页面显示，最少要多久？
+    </div>
+
+    <h3>第一步：先把数据换算成比特</h3>
+    <p><code>100 KB = 100 × 1024 B = 102 400 B</code>，再转比特：<code>102 400 × 8 = 819 200 bit</code>。</p>
+
+    <h3>第二步：算"数据上线路"的时间（发送时延）</h3>
+    <p><code>819 200 bit ÷ 10 000 000 bit/s = 0.0819 s ≈ 82 ms</code>。</p>
+    <p class="lead">注意：这个 82 ms 是<b>数据本身的发送时延</b>，请求和响应各算一次（请求很小，可以忽略）。</p>
+
+    <h3>第三步：把"来回打招呼"的时间加上</h3>
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:8%">步</th><th style="width:42%">发生什么</th><th style="width:22%">耗时</th><th>为什么</th></tr>
+      <tr><td>1</td><td>建立 TCP 连接（一次往返）</td><td><b>40 ms</b>（1 RTT）</td><td>握手必须一来一回</td></tr>
+      <tr><td>2</td><td>发请求 → 服务器收到</td><td>≈ 20 ms（半个 RTT）</td><td>请求很小，发送时延可忽略，主要是传播</td></tr>
+      <tr><td>3</td><td>服务器处理</td><td><b>20 ms</b></td><td>题目给定</td></tr>
+      <tr><td>4</td><td>响应传回来（100 KB 上线路 + 回程）</td><td><b>82 ms + 20 ms</b> ≈ 102 ms</td><td>发送时延 + 半个 RTT</td></tr>
+      <tr><td colspan="2"><b>合计</b></td><td><b>≈ 182 ms</b></td><td>差不多"眨眼就到"</td></tr>
+    </table></div>
+
+    <h3>这道题教了我们什么</h3>
+    <div class="vs">
+      <div class="col a">
+        <h4>把带宽加到 100 Mbps 会怎样？</h4>
+        <ul>
+          <li>发送时延：82 ms → <b>8.2 ms</b></li>
+          <li>但 RTT 那 40 ms <b>一点没变</b></li>
+          <li>总时间约 <b>108 ms</b>：只快了 40%</li>
+        </ul>
+      </div>
+      <div class="col b">
+        <h4>把 RTT 从 40 降到 10 ms 会怎样？</h4>
+        <ul>
+          <li>握手 40 → 10 ms</li>
+          <li>来回两趟都变快</li>
+          <li>总时间约 <b>122 ms</b>：快了 33%</li>
+        </ul>
+      </div>
+    </div>
+    <p><b>结论：小文件（几十 KB 的网页）主要被 <b>RTT</b> 拖着；大文件（GB 级的电影）才是 <b>带宽</b>说了算。</b>这也解释了为什么"升级到千兆宽带，打开网页没感觉快多少，但下电影快多了"。</p>
+
+    <div class="note good">
+      <b>一句话公式（背下来能应付很多题）：</b><br>
+      <b>总时间 ≈ 需要的往返次数 × RTT + 数据量 ÷ 带宽</b><br>
+      前半句看"延迟"，后半句看"带宽"。
+    </div>
+  </section>
+
+  <!-- ============ 8 ============ -->
+  <section class="glass" id="loss">
+    <h2><span class="num">8</span>还有两个词：丢包率 与 抖动</h2>
+    <p class="lead">这两个不常考计算，但解释"为什么卡"离不开它们。</p>
+
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:20%">指标</th><th style="width:32%">含义</th><th>影响</th></tr>
+      <tr><td><b>丢包率</b></td><td>发出的包里，有多少比例<b>没到</b></td><td>TCP 会重传（变慢）；UDP 就直接缺一块（花屏、声音断）</td></tr>
+      <tr><td><b>抖动（jitter）</b></td><td>相邻两个包的<b>时延变化</b>有多大</td><td>时延大但稳定还能玩；时延忽大忽小最难受，视频会议靠"抖动缓冲"来抹平</td></tr>
+    </table></div>
+
+    <div class="note soft">
+      <b>为什么打游戏怕抖动、下载不怕？</b>因为下载是"越多越好"，慢一点没关系、丢了一块重传就行；而游戏每秒要刷新几十次状态，<b>每个包都有时效性</b>，晚到的包等于没用，忽快忽慢就会"瞬移"。
+    </div>
+  </section>
+
+  <!-- ============ 9 ============ -->
+  <section class="glass" id="try">
+    <h2><span class="num">9</span>动手：把这一讲的数亲手量出来</h2>
+
+    <h3>① 测带宽：看它是不是真的 100 Mbps</h3>
+    <p>浏览器打开任意测速网站（或用 <code>speedtest</code> 命令行），对比"下载 Mbps"和"下载 MB/s"两个数字——<b>应该正好差 8 倍</b>。如果不是，说明单位搞错了。</p>
+
+    <h3>② 测 RTT：ping 三个不同远度的地址</h3>
+    <pre>ping www.baidu.com        <span class="cm">// 国内，通常 10~40 ms</span>
+ping 8.8.8.8              <span class="cm">// 国外，通常 150~300 ms</span>
+ping 192.168.1.1          <span class="cm">// 你家网关，通常 &lt; 5 ms</span></pre>
+    <p>你会看到：<b>距离越远，RTT 越大，而且几乎是线性关系</b>——这就是传播时延。</p>
+
+    <h3>③ 数一数"经过了多少跳"</h3>
+    <pre>tracert www.baidu.com     <span class="cm">// Windows</span>
+traceroute www.baidu.com  <span class="cm">// macOS / Linux</span></pre>
+    <p>每一行就是一个路由器。注意：<b>跳数多不一定慢，绕远路才慢</b>。有时候 15 跳只要 20 ms，有时候 3 跳就要 80 ms。</p>
+
+    <h3>④ 看一次真实请求的耗时拆解</h3>
+    <p>F12 → Network → 点开一条请求 → <b>Timing</b> 标签，你会直接看到：</p>
+    <ul>
+      <li><code>Queueing</code>：排队（排队时延）</li>
+      <li><code>Initial connection</code>：TCP 握手（RTT）</li>
+      <li><code>SSL</code>：TLS 握手（多几个 RTT）</li>
+      <li><code>Content Download</code>：数据下载（发送时延 + 传播时延）</li>
+    </ul>
+    <p class="lead">这一屏就是本讲的"实景版"——以后调优网页速度，先看这里哪一段最长。</p>
+  </section>
+
+  <!-- ============ 10 ============ -->
+  <section class="glass" id="map">
+    <h2><span class="num">10</span>课程地图：你在第 2 格</h2>
+    <div class="cn-map">
+      <div class="m"><b>第 1 讲</b>网络是什么：介质 / 地址 / 协议 + 分层思想</div>
+      <div class="m now"><span class="tag-now">本讲</span><b>第 2 讲</b>性能指标：带宽、时延、吞吐量、RTT、时延带宽积</div>
+      <div class="m"><b>第 3 讲</b>物理层与数据链路层：信号、编码、帧、MAC 地址</div>
+      <div class="m"><b>第 4 讲</b>以太网与交换机：同一局域网里怎么找到对方（ARP）</div>
+      <div class="m"><b>第 5 讲</b>IP 地址与子网划分：掩码、网段、为什么要有子网</div>
+      <div class="m"><b>第 6 讲</b>路由与转发：数据包怎么一跳跳找到目的地</div>
+      <div class="m"><b>第 7 讲</b>TCP（上）：三次握手、四次挥手、为什么可靠</div>
+      <div class="m"><b>第 8 讲</b>TCP（下）：滑动窗口、拥塞控制、超时重传</div>
+      <div class="m"><b>第 9 讲</b>UDP 与实时传输：为什么直播、游戏用它</div>
+      <div class="m"><b>第 10 讲</b>应用层：HTTP / HTTPS、DNS 解析全过程</div>
+      <div class="m"><b>第 11 讲</b>网络安全入门：加密、证书、中间人攻击</div>
+      <div class="m"><b>第 12 讲</b>综合实战：一次访问的完整抓包复盘 + 常见故障排查</div>
+    </div>
+    <div class="note soft">
+      <b>本讲和下一讲的关系：</b>这一讲的"时延"是后面每一讲都要用的尺子——第 7 讲讲 TCP 时会反复问"这次往返值多少毫秒"，第 10 讲讲 HTTP 会算"这个页面要几个 RTT"。<b>先把这个尺子校准，后面才不会糊。</b>
+    </div>
+  </section>
+
+  <!-- ============ 11 ============ -->
+  <section class="glass" id="recap">
+    <h2><span class="num">11</span>本讲小结：六句话</h2>
+    <div class="note good" style="font-size:15px">
+      <b>①</b> 1 Byte = 8 bit。<b>100 Mbps ÷ 8 = 12.5 MB/s</b>，所以你看到的 12MB/s 是满速。<br>
+      <b>②</b> 网络速率的 K/M/G 是<b>十进制</b>（1000），文件大小的 K/M/G 是<b>二进制</b>（1024）。<br>
+      <b>③</b> <b>带宽</b>是上限（能跑多快），<b>吞吐量</b>是实测（实际跑了多少），差在开销、拥塞、瓶颈链路。<br>
+      <b>④</b> 总时延 = <b>发送 + 传播 + 处理 + 排队</b>；发送看"数据大小÷带宽"，传播看"距离÷光速"。<br>
+      <b>⑤</b> 时延带宽积 = 传播时延 × 带宽 = <b>链路里同时在飞的比特数</b>，解释窗口和"跑到不满"。<br>
+      <b>⑥</b> 总时间 ≈ <b>往返次数 × RTT + 数据量 ÷ 带宽</b>：小文件看 RTT，大文件看带宽。
+    </div>
+
+    <h3>自测：能答上来就算过</h3>
+    <ol style="padding-left:22px;font-size:14.5px;color:#3a3f60">
+      <li>500 Mbps 的宽带，理论最高下载速度是多少 MB/s？</li>
+      <li>发送时延和传播时延，分别由什么决定？各举一个"只有它很大"的场景。</li>
+      <li>一条 1 Gbps、传播时延 20 ms 的链路，时延带宽积是多少？它的物理意义是什么？</li>
+      <li>为什么"升级带宽"对打开一个 50 KB 的网页帮助不大？</li>
+      <li>ping 显示 30 ms，那么单程传播时延大约是多少？为什么不能精确地说就是 15 ms？</li>
+    </ol>
+
+    <details class="cn-ans">
+      <summary>对答案（先自己答完再点开）</summary>
+      <ol>
+        <li><b>约 62.5 MB/s</b>：500 ÷ 8 = 62.5。</li>
+        <li><b>发送时延</b>由"数据量 ÷ 带宽"决定，极端例子是同城传 1 TB 硬盘数据；<b>传播时延</b>由"距离 ÷ 光速"决定，极端例子是给 3.6 万公里外的卫星发 1 个字节。</li>
+        <li><b>1 Gbps × 20 ms = 2.5 MB ≈ 20 Mbit</b>（0.02 s × 10⁹ bit/s = 2×10⁷ bit）。意义：这条链路同一瞬间最多有 2.5 MB 数据"在飞"，窗口小于它就永远跑不满。</li>
+        <li>因为 50 KB 只有 400 kbit，带宽再大，发送时延也很小（10 Mbps 下 40 ms，1 Gbps 下 0.4 ms）；而握手要 1 个 RTT、DNS 要 1 个 RTT，<b>RTT 不变，总时间就降不下来</b>。</li>
+        <li>单程约 <b>15 ms</b>（忽略处理与排队时取一半）。不能精确说是 15 ms，因为 RTT 还包含中间设备的处理、排队，以及去程回程路径可能不对称。</li>
+      </ol>
+    </details>
+  </section>
+
+  <!-- ============ 12 ============ -->
+  <section class="glass" id="faq">
+    <h2><span class="num">❓</span>你可能想问</h2>
+
+    <div class="cn-q">
+      <div class="q">Q1：为什么我 500M 宽带，测速只有 100M？</div>
+      <div class="a">按顺序查：① 网线是不是老的五类线（只支持百兆）；② 路由器 WAN/LAN 口是不是千兆口；③ 电脑网卡是不是千兆；④ 测速服务器本身够不够快；⑤ 连的是 2.4G Wi-Fi 还是 5G（2.4G 实际只有几十到一百多兆）。<b>任何一环是百兆，整条路就只有百兆</b>——这就是上一节的"瓶颈链路"。</div>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">Q2：延迟（ping）和带宽，打游戏哪个重要？</div>
+      <div class="a"><b>延迟（更准确说是 RTT 和抖动）</b>。游戏每秒只传很少的数据（几十 KB），带宽早就够用；但每个包都要"及时"，RTT 100 ms 就会明显感觉到"开枪慢半拍"，抖动大就会"瞬移"。</div>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">Q3：为什么光纤的传播速度按 2×10⁸ m/s 算，而不是 3×10⁸？</div>
+      <div class="a">3×10⁸ m/s 是<b>真空</b>中的光速。光在玻璃里会因为折射率（约 1.5）变慢：<code>v = c / n ≈ 2×10⁸ m/s</code>。铜缆里电信号也差不多是这个量级。<b>考试一般给 2×10⁸，题目给了就按题目算。</b></div>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">Q4：为什么"带宽提高 10 倍，下载只快了 2 倍"？</div>
+      <div class="a">因为总时间 = 往返次数 × RTT + 数据量 ÷ 带宽。带宽只作用在后半段；如果前半段的 RTT 和握手占了大头，或者服务器/中间链路仍是瓶颈，提升就有限。<b>先找出瓶颈在哪一段，再决定加什么。</b></div>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">Q5：时延带宽积到底是"bit"还是"字节"？考试怎么答？</div>
+      <div class="a"><b>比特（bit）</b>，因为它是"传播时延(s) × 带宽(bit/s)"。教材定义是"链路可容纳的比特数"，也叫"以比特为单位的链路长度"。答题写清单位，别写成 MB。</div>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">Q6：下一讲讲什么？</div>
+      <div class="a">第 3 讲下到最底层：<b>物理层与数据链路层</b>——0 和 1 怎么变成电信号/光信号、为什么要编码、帧长什么样、MAC 地址到底怎么用。<b>会配一张"一个帧的解剖图"</b>，把每个字段都标出来。</div>
+    </div>
+  </section>
+
+  <div class="footer">第 2 讲 · 性能指标 · 下一讲：物理层与数据链路层</div>
+
+</div>
+
+<script>
+/* ===== 时延计算器 =====
+   公式：发送时延 = 数据位数 / 带宽；传播时延 = 距离 / 2e8；
+        时延带宽积 = 传播时延 × 带宽。
+   约定：1 MB = 1024 × 1024 B（和 Windows 显示一致）。 */
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var SPEED = 2e8;                 // 光在光纤/铜缆中的传播速度 m/s
+
+  function fmtTime(sec) {
+    if (sec < 0.001) return (sec * 1e6).toFixed(1) + ' <small>µs</small>';
+    if (sec < 1) return (sec * 1000).toFixed(sec < 0.01 ? 2 : 1) + ' <small>ms</small>';
+    return sec.toFixed(2) + ' <small>s</small>';
+  }
+
+  function calc() {
+    var mb = parseFloat($('inSize').value) || 0;
+    var mbps = parseFloat($('inBw').value) || 0;
+    var km = parseFloat($('inDist').value) || 0;
+
+    var bits = mb * 1024 * 1024 * 8;
+    var tx = mbps > 0 ? bits / (mbps * 1e6) : 0;
+    var prop = (km * 1000) / SPEED;
+    var total = tx + prop;
+    var bdp = prop * mbps * 1e6;
+
+    $('outTx').innerHTML = fmtTime(tx);
+    $('outProp').innerHTML = fmtTime(prop);
+    $('outTotal').innerHTML = fmtTime(total);
+    $('outBdp').innerHTML = bdp >= 1024 * 1024
+      ? (bdp / 1024 / 1024).toFixed(2) + ' <small>Mbit</small>'
+      : (bdp / 1024).toFixed(0) + ' <small>Kbit</small>';
+    var sp = mbps / 8;
+    $('outSpeed').innerHTML = sp.toFixed(sp >= 100 ? 0 : (sp >= 10 ? 1 : 2)) + ' <small>MB/s</small>';
+
+    var pct = total > 0 ? (tx / total) * 100 : 50;
+    $('barTx').style.width = pct + '%';
+    $('barProp').style.width = (100 - pct) + '%';
+    $('barTx').textContent = pct > 12 ? '发送 ' + pct.toFixed(0) + '%' : '';
+    $('barProp').textContent = (100 - pct) > 12 ? '传播 ' + (100 - pct).toFixed(0) + '%' : '';
+
+    var hint;
+    if (total === 0) hint = '把三个数填上。';
+    else if (pct > 80) hint = '这个场景<b>发送时延占大头</b>：数据太多或带宽太小 —— 加带宽、压缩数据最有效。';
+    else if (pct < 20) hint = '这个场景<b>传播时延占大头</b>：距离太远 —— 加带宽几乎没用，光速是物理上限。';
+    else hint = '发送和传播<b>差不多大</b>：想变快，两个方向都要想办法。';
+    $('calcHint').innerHTML = '总时延 ≈ ' + (total * 1000).toFixed(1) + ' ms　|　' + hint;
+  }
+
+  ['inSize', 'inBw', 'inDist'].forEach(function (id) {
+    $(id).addEventListener('input', calc);
+  });
+
+  document.querySelectorAll('.cn-presets button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      $('inSize').value = b.dataset.s;
+      $('inBw').value = b.dataset.b;
+      $('inDist').value = b.dataset.d;
+      calc();
+    });
+  });
+
+  calc();
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "host": "你的服务器IP",
+  "user": "root",
+  "password": "你的SSH密码（勿提交此文件的真实副本）",
+  "remotePath": "/var/www/cstudy",
+  "pm2Name": "cstudy",
+  "localProj": "项目在本机的绝对路径，如 D:/Studying Web",
+  "deployMode": "incremental",
+  "restartBackend": false
+}

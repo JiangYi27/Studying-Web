@@ -1,0 +1,122 @@
+/**
+ * 手机端触控尺寸（≤900px 生效，桌面完全不受影响）
+ *
+ * 背景：手机上实测有一批 15~32px 高的可点元素（"去完成""完整分析"、任务勾选圆、
+ * 成就分类胶囊…），手指点不准。目标是**至少 40×40**（iOS/Android 建议 44，
+ * 取 40 是为了不把紧凑卡片撑变形）。
+ *
+ * ⛔ 两个纪律：
+ *  ① 只改"命中区"或"最小高度"，不重新设计视觉 —— 勾选圆视觉仍是 21px，
+ *     靠伪元素把可点范围撑到 41px。
+ *  ② 选择器一律带 `.shell-content` 前缀。页面自己的 css 是按需 chunk 注入的、
+ *     常常排在本文件之后，同特异性会被反杀（AppShell 里踩过同样的坑）。
+ */
+
+@media (max-width: 900px) {
+  /* ---- 文字型链接 / 按钮：撑最小高度，横向用负 margin 抵消新增内边距 ---- */
+  .shell-content .da-go-btn,
+  .shell-content .da-link,
+  .shell-content .hm-go-link,
+  .shell-content .ext-back {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding-inline: 4px;
+    margin-inline: -4px;
+  }
+
+  /* ---- 通用按钮 / 分段 / 筛选 / 分类胶囊 ---- */
+  .shell-content .st-btn,
+  .shell-content .st-nav-item,
+  .shell-content .da-seg-btn,
+  .shell-content .da-pg-btn,
+  .shell-content .task-filter,
+  .shell-content .bdg-filter {
+    min-height: 40px;
+  }
+  .shell-content .da-seg-btn { padding-block: 10px; }
+  .shell-content .bdg-filter { height: auto; }
+
+  /* ---- 圆形勾选：外观不动，命中区扩到 41px（21 + 10×2） ---- */
+  .shell-content .qt-check { position: relative; }
+  .shell-content .qt-check::after {
+    content: '';
+    position: absolute;
+    inset: -10px;
+    border-radius: 50%;
+  }
+  .shell-content .hm-task-toggle { position: relative; }
+  .shell-content .hm-task-toggle::after {
+    content: '';
+    position: absolute;
+    inset: -10px;
+    border-radius: 8px;
+  }
+
+  /* ---- 任务行内的图标按钮：24~38 → 40（行高本来就够） ---- */
+  .shell-content .qt-act,
+  .shell-content .qt-display,
+  .shell-content .add-detail,
+  .shell-content .da-remove-btn {
+    width: 40px;
+    height: 40px;
+  }
+  /* 带文字的按钮只抬高度，不要动宽度（否则文字会被挤掉） */
+  .shell-content .da-refresh { height: auto; min-height: 40px; }
+
+  /* ---- 纯文字按钮 ---- */
+  .shell-content .st-btn-text,
+  .shell-content .da-go-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding-inline: 4px;
+    margin-inline: -4px;
+  }
+
+  /* ---- 头像上的小铅笔（22px）：视觉不动，命中区扩到 42px ---- */
+  .shell-content .st-banner-avatar-edit { position: absolute; }
+  .shell-content .st-banner-avatar-edit::after {
+    content: '';
+    position: absolute;
+    inset: -10px;
+    border-radius: 50%;
+  }
+
+  /* ---- 签到按钮：34 → 40 ---- */
+  .shell-content .hm-signin-btn { padding-block: 11px; }
+
+  /* ---- 正文可读性：课程实测 p=15px，手机上手离眼更远，抬到 16 ----
+   * 只抬正文容器（p/li 继承），pre 自己有固定 13px 不受影响。 */
+  .shell-content .markdown-body,
+  .shell-content .content-body {
+    font-size: 16px;
+  }
+
+  /* ---- 排行榜指标胶囊：5 个在 390px 一行放不下 ----
+   * 原来 flex-wrap 会把每个胶囊压窄，文字变成「经/验/值」竖排；
+   * 这里让胶囊保持自身宽度 + 文字不换行 → 自动折成两行，全部可见（比横滑更好找）。 */
+  .shell-content .rnk-tab,
+  .shell-content .task-filter {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    min-height: 40px;
+  }
+
+  /* ---- 设置页的悬浮返回球：原本 bottom:20px / left:80px（给桌面侧栏留的位置），
+   *      手机端会被 56px 的底部 tab 整个盖住，往左上挪 ---- */
+  .shell-content .st-back-fab {
+    bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+    left: 16px;
+    min-height: 44px;
+  }
+}
+
+/* ==================== 排行榜（手机）====================
+ * 2026-12-02：手机端只留「名次 + 学习者 + 当前维度的数值」。
+ * · 每行原来还有一行 4 个胶囊（等级 / 连续 / 时长 / 小节）：等级和左侧徽章重复，
+ *   其余三个与当前排序维度无关，还把每行撑成两行，一屏只看得到三四个人。
+ * 2026-12-11：「我的排名」模块整体下线（太占位置），无需再兜样式。 */
+@media (max-width: 640px) {
+  .shell-content .rnk-item .rnk-col.extra { display: none; }
+}

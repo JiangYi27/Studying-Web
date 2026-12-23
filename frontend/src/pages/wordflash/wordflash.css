@@ -1,0 +1,815 @@
+/* ==========================================================================
+   一分钟单词 · 词缀串词短片
+   --------------------------------------------------------------------------
+   两种形态：
+     1) 列表（浅色，跟站内玻璃风格一致）
+     2) 播放（**深色影院**，position:fixed 铺满视口，盖住顶栏与底栏）
+   播放态刻意用深底：词要能被「看」而不是「读」，浅底 + 彩色词缀会糊成一片。
+   ========================================================================== */
+
+.wf-page {
+  --wf-radius: 18px;
+  /* 全宽路由（FULL_WIDTH_ROUTES）下 .shell-content 的左右 padding 是 0，
+     页面必须自己兜住边距，否则标题会顶在视口左边。 */
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 18px clamp(16px, 3.2vw, 40px) 40px;
+}
+
+/* ============================== 列表 ============================== */
+
+/* 列表页左上角返回按钮（2026-12-02）：从首页点进来后，列表页此前没有任何退路，
+   手机上只能按浏览器返回键。做成浅色描边胶囊，与页面其他次要操作同色系。 */
+.wf-back-list {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 13px;
+  margin: 0 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border, rgba(226, 232, 240, 0.9));
+  background: var(--surface, #fff);
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: color .2s ease, border-color .2s ease, background .2s ease;
+}
+.wf-back-list .ui-svg { font-size: 12px; }
+.wf-back-list:hover {
+  color: var(--text);
+  border-color: currentColor;
+}
+.wf-back-list:active { opacity: .7; }
+
+.wf-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 4px 0 20px;
+  flex-wrap: wrap;
+}
+.wf-head-main h1 {
+  margin: 0 0 8px;
+  font-size: clamp(24px, 3vw, 32px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+.wf-head-main p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--text-muted);
+  max-width: 620px;
+}
+.wf-head-main p b { color: var(--text); font-weight: 700; }
+
+.wf-random {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--glass-bg);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+.wf-random:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+  box-shadow: 0 8px 22px rgba(var(--accent-rgb), .14);
+}
+.wf-random:active { transform: translateY(0); }
+
+.wf-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 16px;
+}
+
+.wf-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 20px 20px 16px;
+  border-radius: var(--wf-radius);
+  border: 1px solid color-mix(in srgb, var(--tint-a) 22%, var(--border));
+  /* 卡片底色取词族主色 —— 十张卡各有身份，又不会抢走站内主色。
+     ⛔ 底不能用 --bg-card 也不能写 #fff：--bg-card 在 html.particle-dark 下
+        没被覆写（仍是白色 88%），暗色粒子里会跳出一排白卡。
+        改用 --glass-bg（暗色主题下是深玻璃），混色用 transparent 而不是白色。 */
+  background:
+    radial-gradient(120% 120% at 0% 0%, color-mix(in srgb, var(--tint-a) 15%, transparent) 0%, transparent 62%),
+    var(--glass-bg);
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform .22s cubic-bezier(.2,.8,.3,1), box-shadow .22s ease, border-color .22s ease;
+}
+.wf-card::after {
+  /* 顶部一条 3px 的主色进度带，鼠标划过时长出来 */
+  content: '';
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 100%;
+  height: 3px;
+  background: linear-gradient(90deg, var(--tint-a), var(--tint-b));
+  transform: scaleX(.18);
+  transform-origin: left;
+  transition: transform .28s cubic-bezier(.2,.8,.3,1);
+}
+.wf-card:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--tint-a) 45%, var(--border));
+  box-shadow: 0 14px 34px color-mix(in srgb, var(--tint-a) 18%, transparent);
+}
+.wf-card:hover::after { transform: scaleX(1); }
+
+.wf-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.wf-card-affix {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  background: linear-gradient(100deg, var(--tint-a), var(--tint-b));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  line-height: 1.2;
+}
+.wf-card-flag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  font-size: 10px;
+  color: #fff;
+  background: color-mix(in srgb, var(--tint-a) 82%, #000 4%);
+}
+.wf-card-cn {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+.wf-card-words {
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--text-muted);
+  word-break: break-word;
+}
+.wf-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  /* 贴底：示例词有的占一行、有的两行，不给 auto 的话「N 词 · N 秒」会高低不齐 */
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px dashed color-mix(in srgb, var(--tint-a) 24%, var(--border));
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.wf-card-play {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  font-size: 10px;
+  color: #fff;
+  background: linear-gradient(135deg, var(--tint-a), var(--tint-b));
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--tint-a) 40%, transparent);
+  transition: transform .22s ease;
+}
+.wf-card:hover .wf-card-play { transform: scale(1.12); }
+
+.wf-footnote {
+  margin: 24px 2px 0;
+  font-size: 13px;
+  line-height: 1.85;
+  color: var(--text-muted);
+}
+.wf-footnote b { color: var(--text); }
+
+/* ---- 粒子暗色主题（html.particle-dark）----
+   ⛔ --glass-bg 在粒子模式下被 theme.js 写成 rgba(255,255,255,.3)（玻璃强制透明），
+      卡片会变成半透明白 —— 而这里的文字是 var(--text)=#f1f5fb 白字，
+      结果就是白字压白底、中文几乎看不见（实测截图确认）。
+      必须自己给深色实底，不依赖背后的粒子层是否已经画出来。 */
+html.particle-dark .wf-card {
+  background:
+    radial-gradient(120% 120% at 0% 0%, color-mix(in srgb, var(--tint-a) 22%, transparent) 0%, transparent 62%),
+    rgba(15, 22, 38, .84);
+  border-color: color-mix(in srgb, var(--tint-a) 30%, rgba(148, 163, 184, .26));
+  box-shadow: 0 10px 26px rgba(0, 0, 0, .38);
+}
+html.particle-dark .wf-random {
+  background: rgba(15, 22, 38, .8);
+  border-color: rgba(148, 163, 184, .26);
+  color: #eef2ff;
+}
+html.particle-dark .wf-card-affix { filter: brightness(1.18) saturate(1.05); }
+
+/* ============================== 舞台 ============================== */
+/* ⛔ fixed + z-index 500：要压住手机底栏(260)、侧栏抽屉(300)、课程目录(330) */
+.wf-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--tint-a) 42%, #05070d) 0%, #05070d 62%),
+    #05070d;
+  color: #f6f8ff;
+  isolation: isolate;
+}
+html.wf-lock { overflow: hidden; }
+/* 站内的滚动容器是 .shell-content，不是 body —— 只锁 html 手机还能把底层页面拖走 */
+html.wf-lock body,
+html.wf-lock .shell-content { overflow: hidden; }
+
+/* 缓慢漂移的两团光 —— 静止画面会有「PPT」感，必须一直在动 */
+.wf-bg { position: absolute; inset: -10%; z-index: 0; pointer-events: none; }
+.wf-blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(70px);
+  opacity: .5;
+}
+.wf-b1 {
+  width: 46vw; height: 46vw; min-width: 320px; min-height: 320px;
+  left: -6%; top: 4%;
+  background: var(--tint-a);
+  animation: wf-drift-a 17s ease-in-out infinite alternate;
+}
+.wf-b2 {
+  width: 40vw; height: 40vw; min-width: 280px; min-height: 280px;
+  right: -8%; bottom: -6%;
+  background: var(--tint-b);
+  opacity: .38;
+  animation: wf-drift-b 21s ease-in-out infinite alternate;
+}
+.wf-grain {
+  position: absolute; inset: 0;
+  background-image: radial-gradient(rgba(255,255,255,.055) 1px, transparent 1px);
+  background-size: 3px 3px;
+  opacity: .5;
+}
+@keyframes wf-drift-a {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to   { transform: translate3d(12vw, 8vh, 0) scale(1.18); }
+}
+@keyframes wf-drift-b {
+  from { transform: translate3d(0, 0, 0) scale(1.1); }
+  to   { transform: translate3d(-10vw, -7vh, 0) scale(.92); }
+}
+
+/* 顶栏 */
+.wf-bar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px clamp(16px, 3vw, 34px);
+  flex: 0 0 auto;
+}
+.wf-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,.16);
+  background: rgba(255,255,255,.07);
+  color: #eef2ff;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background .2s ease, border-color .2s ease;
+}
+.wf-back:hover { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.3); }
+.wf-bar-title {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+.wf-bar-title b {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  background: linear-gradient(100deg, var(--tint-b), #fff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  white-space: nowrap;
+}
+.wf-bar-title span {
+  font-size: 13px;
+  color: rgba(233,238,255,.6);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wf-time {
+  margin-left: auto;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  color: rgba(233,238,255,.62);
+  letter-spacing: .04em;
+}
+
+/* 屏幕 */
+.wf-screen {
+  position: relative;
+  z-index: 2;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 clamp(20px, 5vw, 60px);
+  min-height: 0;
+}
+
+/* ---------------- 片头 ---------------- */
+.wf-intro {
+  text-align: center;
+  animation: wf-in .5s ease both;
+}
+.wf-affix-big {
+  font-size: clamp(64px, 15vw, 190px);
+  font-weight: 800;
+  line-height: .95;
+  letter-spacing: -0.05em;
+  background: linear-gradient(115deg, #fff 10%, var(--tint-b) 55%, var(--tint-a) 95%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: wf-settle .9s cubic-bezier(.2,.9,.25,1) both;
+}
+.wf-affix-cn {
+  margin-top: 12px;
+  font-size: clamp(20px, 3vw, 34px);
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: .04em;
+  animation: wf-rise .55s .45s ease both;
+}
+.wf-formula {
+  margin-top: 22px;
+  display: inline-block;
+  padding: 9px 20px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,.18);
+  background: rgba(255,255,255,.06);
+  font-size: clamp(14px, 1.6vw, 17px);
+  font-weight: 600;
+  letter-spacing: .06em;
+  color: #dfe6ff;
+  animation: wf-rise .5s .95s ease both;
+}
+.wf-note {
+  margin: 18px auto 0;
+  max-width: 560px;
+  font-size: clamp(13px, 1.5vw, 15px);
+  line-height: 1.8;
+  color: rgba(226,233,255,.66);
+  animation: wf-rise .5s 1.5s ease both;
+}
+
+/* 换幕扫光：一条斜向高光从左掠到右，给硬切换一个「剪辑点」 */
+.wf-wipe {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(
+    104deg,
+    transparent 32%,
+    rgba(255, 255, 255, .11) 48%,
+    rgba(255, 255, 255, .03) 56%,
+    transparent 68%
+  );
+  animation: wf-sweep .6s cubic-bezier(.3, .6, .3, 1) both;
+}
+@keyframes wf-sweep {
+  from { transform: translateX(-105%); opacity: 1; }
+  to   { transform: translateX(105%); opacity: 0; }
+}
+
+/* ---------------- 一个词 ---------------- */
+.wf-word {
+  position: relative;
+  width: 100%;
+  max-width: 900px;
+  text-align: center;
+  /* 整幕进场：轻微压近 + 去模糊，像镜头对准 —— 比单纯淡入更像视频 */
+  animation: wf-scene .5s cubic-bezier(.2, .8, .3, 1) both;
+}
+@keyframes wf-scene {
+  from { opacity: 0; transform: scale(.965) translateY(8px); filter: blur(5px); }
+  to   { opacity: 1; transform: none; filter: blur(0); }
+}
+.wf-step {
+  position: absolute;
+  left: 50%;
+  top: -8px;
+  transform: translateX(-50%);
+  font-size: 12px;
+  letter-spacing: .18em;
+  color: rgba(226,233,255,.4);
+  animation: wf-in .4s ease both;
+}
+.wf-ico {
+  display: block;
+  font-size: clamp(56px, 8vw, 92px);
+  line-height: 1;
+  margin-bottom: clamp(10px, 2vh, 22px);
+  color: #fff;
+  opacity: .9;
+  filter: drop-shadow(0 0 26px color-mix(in srgb, var(--tint-b) 70%, transparent));
+  animation: wf-pop .75s cubic-bezier(.2,.9,.3,1.35) both,
+             wf-float 4.2s 1.1s ease-in-out infinite;
+}
+
+/* 词形：词根白、词缀用主色渐变 —— 一眼看出「这个词是多出来的那截」。
+   字号按字母数自适应：--len 由模板写入（cur.w.length），
+   一屏最多 underdeveloped / claustrophobia 这种 14 字母词，
+   固定 96px 会把它们顶出屏幕，固定 40px 又让 doglike 显得没气势。 */
+.wf-term {
+  font-size: max(30px, min(96px, calc(880px / var(--len, 8) * 1.818)));
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  animation: wf-wipe .8s .1s cubic-bezier(.4,0,.2,1) both;
+}
+.wf-term-lo { color: #fff; }
+.wf-term-hi {
+  background: linear-gradient(100deg, var(--tint-b), color-mix(in srgb, var(--tint-b) 70%, #fff));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* 拆解行 */
+.wf-break {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 2vw, 22px);
+  margin-top: clamp(14px, 2.6vh, 26px);
+  font-size: clamp(14px, 1.7vw, 19px);
+  animation: wf-rise .55s .55s ease both;
+}
+.wf-break-a, .wf-break-b {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  padding: 6px 14px;
+  border-radius: 11px;
+  background: rgba(255,255,255,.07);
+  border: 1px solid rgba(255,255,255,.12);
+  font-weight: 700;
+  color: #fff;
+}
+.wf-break-a em, .wf-break-b em {
+  font-style: normal;
+  font-size: .82em;
+  font-weight: 500;
+  color: rgba(226,233,255,.62);
+}
+.wf-break-plus { color: rgba(226,233,255,.5); font-weight: 700; }
+
+/* 中文：字面义（轻）→ 常用义（重，带底色扫过） */
+.wf-cn {
+  margin-top: clamp(14px, 2.4vh, 24px);
+  font-size: clamp(19px, 2.6vw, 30px);
+  font-weight: 700;
+  line-height: 1.4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 10px 14px;
+}
+.wf-cn-lit {
+  color: rgba(240,244,255,.78);
+  font-weight: 600;
+  animation: wf-rise .5s .9s ease both;
+}
+.wf-cn-real {
+  color: #fff;
+  padding: 0 4px;
+  /* 底色用 background 画（永远在文字之后），比 ::after + z-index:-1 稳：
+     z-index 负值会掉到 .wf-stage 的背景层后面，整条下划线直接看不见。 */
+  background-image: linear-gradient(
+    color-mix(in srgb, var(--tint-b) 58%, transparent),
+    color-mix(in srgb, var(--tint-b) 58%, transparent)
+  );
+  background-repeat: no-repeat;
+  background-position: left bottom;
+  background-size: 0% 34%;
+  animation: wf-rise .5s 1.25s ease both,
+             wf-underline .55s 1.55s cubic-bezier(.4,0,.2,1) both;
+}
+
+/* 画面句（字幕） */
+.wf-hook {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: clamp(16px, 3vh, 30px);
+  max-width: 640px;
+  padding: 12px 20px;
+  border-radius: 14px;
+  border: 1px solid rgba(255,255,255,.12);
+  background: rgba(9,13,26,.42);
+  font-size: clamp(14px, 1.7vw, 18px);
+  line-height: 1.7;
+  color: rgba(244,247,255,.9);
+  animation: wf-rise .55s 1.85s ease both;
+}
+.wf-hook .ui-svg { font-size: .78em; color: var(--tint-b); margin-top: .45em; opacity: .8; }
+
+/* ---------------- 片尾 ---------------- */
+.wf-outro {
+  width: 100%;
+  max-width: 880px;
+  text-align: center;
+}
+.wf-outro h2 {
+  margin: 0 0 clamp(16px, 3vh, 28px);
+  font-size: clamp(20px, 2.6vw, 28px);
+  font-weight: 800;
+  color: #fff;
+  animation: wf-rise .5s ease both;
+}
+.wf-recap {
+  display: grid;
+  /* 列数由模板按词数算好（--recap-cols）：
+     auto-fit 在 8 词时会排成 5+3，缺角很难看；给 4 列正好 4+4 */
+  grid-template-columns: repeat(var(--recap-cols, 4), minmax(0, 1fr));
+  gap: 10px;
+}
+.wf-recap-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 12px 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(255,255,255,.13);
+  background: rgba(255,255,255,.06);
+  animation: wf-pop .5s calc(var(--i) * .09s) cubic-bezier(.2,.9,.3,1.3) both;
+}
+.wf-recap-item b {
+  font-size: clamp(14px, 1.6vw, 18px);
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: -0.01em;
+}
+.wf-recap-item span {
+  font-size: 12px;
+  color: rgba(226,233,255,.66);
+  line-height: 1.5;
+}
+.wf-outro-tip {
+  margin: clamp(16px, 3vh, 26px) 0 0;
+  font-size: clamp(13px, 1.5vw, 15px);
+  color: rgba(226,233,255,.62);
+  animation: wf-rise .5s .8s ease both;
+}
+.wf-outro-hint {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  color: rgba(226,233,255,.4);
+  animation: wf-rise .5s 1.1s ease both;
+}
+.wf-outro-hint .ui-svg { margin-left: 4px; font-size: .9em; }
+
+/* ---------------- 控制条 ---------------- */
+.wf-ctrl {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  padding: 0 clamp(16px, 3vw, 34px) max(18px, env(safe-area-inset-bottom));
+}
+.wf-progress {
+  position: relative;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+.wf-progress::before {
+  content: '';
+  position: absolute;
+  left: 0; right: 0;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255,255,255,.14);
+}
+.wf-progress-fill {
+  position: relative;
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--tint-a), var(--tint-b));
+  box-shadow: 0 0 12px color-mix(in srgb, var(--tint-b) 60%, transparent);
+  transition: width .1s linear;
+}
+.wf-progress-fill::after {
+  content: '';
+  position: absolute;
+  right: -5px; top: 50%;
+  width: 10px; height: 10px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--tint-b) 80%, transparent);
+}
+.wf-ctrl-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.wf-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid rgba(255,255,255,.14);
+  background: rgba(255,255,255,.07);
+  color: #eef2ff;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background .18s ease, transform .18s ease, opacity .18s ease;
+}
+.wf-btn:hover:not(:disabled) { background: rgba(255,255,255,.16); }
+.wf-btn:active:not(:disabled) { transform: scale(.94); }
+.wf-btn:disabled { opacity: .32; cursor: default; }
+.wf-play {
+  width: 46px;
+  height: 46px;
+  font-size: 15px;
+  color: #0a0f1c;
+  background: #fff;
+  border-color: transparent;
+}
+.wf-play:hover { background: #fff; opacity: .92; }
+.wf-counter {
+  margin-left: 6px;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  color: rgba(226,233,255,.6);
+  letter-spacing: .06em;
+}
+.wf-ctrl-gap { flex: 1 1 auto; }
+.wf-ghost { width: 34px; height: 34px; font-size: 12px; }
+
+/* ============================== 动画 ============================== */
+@keyframes wf-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes wf-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes wf-pop {
+  0%   { opacity: 0; transform: scale(.62) rotate(-7deg); }
+  62%  { transform: scale(1.07) rotate(2deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0); }
+}
+@keyframes wf-settle {
+  0%   { opacity: 0; transform: scale(1.42); letter-spacing: .06em; }
+  100% { opacity: 1; transform: scale(1); letter-spacing: -0.05em; }
+}
+/* 从左往右「揭开」——比淡入更像字幕机打出来的 */
+@keyframes wf-wipe {
+  from { opacity: 0; clip-path: inset(0 100% -12% 0); }
+  to   { opacity: 1; clip-path: inset(0 0 -12% 0); }
+}
+@keyframes wf-underline {
+  from { background-size: 0% 34%; }
+  to   { background-size: 100% 34%; }
+}
+@keyframes wf-float {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-9px); }
+}
+
+/* 暂停：整幕动画一起停（视频语义），别让光斑还在飘 */
+.wf-stage.is-paused .wf-screen *,
+.wf-stage.is-paused .wf-blob {
+  animation-play-state: paused !important;
+}
+
+/* ============================== 手机 / 平板 ============================== */
+@media (max-width: 900px) {
+  .wf-head { margin-bottom: 16px; }
+  .wf-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .wf-card { padding: 14px 14px 12px; border-radius: 15px; gap: 4px; }
+  .wf-card-affix { font-size: 21px; }
+  .wf-card-cn { font-size: 12.5px; }
+  .wf-card-words { font-size: 11.5px; line-height: 1.6; }
+  .wf-card-foot { font-size: 11px; margin-top: 6px; padding-top: 9px; }
+  .wf-card-play { width: 22px; height: 22px; font-size: 9px; }
+  .wf-footnote { font-size: 12px; margin-top: 18px; }
+
+  .wf-bar { padding: 12px 14px; gap: 10px; }
+  .wf-back span { display: none; }        /* 手机上只留箭头，省横向空间 */
+  .wf-back { width: 34px; padding: 0; justify-content: center; }
+  .wf-bar-title b { font-size: 17px; }
+  .wf-bar-title span { font-size: 11.5px; }
+  .wf-time { font-size: 11px; }
+
+  .wf-screen { padding: 0 16px; }
+  .wf-step { top: -18px; }
+  .wf-ico { margin-bottom: 10px; }
+
+  /* 词形可能很长（underdeveloped / claustrophobia 都是 14 字母），窄屏按字母数收字号，
+     不断行。310 而不是 358（实际可用宽）—— 中文字体下英文平均 0.6em/字母，
+     留 15% 余量才不会被 w/m 这类宽字母顶出屏幕。 */
+  .wf-term { font-size: max(22px, min(54px, calc(310px / var(--len, 8) * 1.818))); }
+  .wf-ico { font-size: clamp(60px, 16vw, 84px); }
+  .wf-break {
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 13px;
+    margin-top: 12px;
+  }
+  .wf-break-a, .wf-break-b { padding: 5px 10px; border-radius: 9px; }
+  .wf-cn { font-size: clamp(17px, 5vw, 23px); margin-top: 12px; gap: 6px 10px; }
+  .wf-hook {
+    font-size: 13.5px;
+    padding: 10px 14px;
+    margin-top: 14px;
+    text-align: left;
+  }
+  .wf-recap { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .wf-recap-item { padding: 9px 8px; }
+  .wf-recap-item b { font-size: 13px; }
+  .wf-recap-item span { font-size: 11px; }
+
+  .wf-ctrl { padding: 0 14px max(14px, env(safe-area-inset-bottom)); }
+  .wf-btn { width: 36px; height: 36px; }
+  .wf-play { width: 44px; height: 44px; }
+}
+
+/* 竖屏手机：舞台高度按 dvh 算，地址栏收起不会把控制条顶出屏幕 */
+@media (max-width: 700px) {
+  .wf-intro { padding: 0 4px; }
+  .wf-affix-big { font-size: clamp(56px, 20vw, 120px); }
+  .wf-affix-cn { margin-top: 8px; font-size: 18px; }
+  .wf-formula { margin-top: 16px; font-size: 13px; padding: 7px 14px; }
+  .wf-note { font-size: 12.5px; margin-top: 14px; line-height: 1.75; }
+}
+
+/* 矮屏（横屏手机 / 小笔记本）：压缩纵向留白，别让控制条被挤出视口 */
+@media (max-height: 620px) and (min-width: 701px) {
+  .wf-ico { font-size: 40px; margin-bottom: 6px; }
+  .wf-term { font-size: clamp(30px, 5.6vw, 60px); }
+  .wf-break { margin-top: 8px; }
+  .wf-cn { margin-top: 8px; font-size: clamp(15px, 1.7vw, 20px); }
+  .wf-hook { margin-top: 10px; padding: 8px 16px; font-size: 13px; }
+}
+
+/* 极矮的窗口（手机横屏 390px 高）：整幕必须能塞进一屏，否则舞台会裁掉字幕 */
+@media (max-height: 520px) {
+  .wf-bar { padding: 8px 14px; }
+  .wf-ico { font-size: 26px; margin-bottom: 4px; }
+  .wf-term { font-size: clamp(20px, 4vw, 40px); }
+  .wf-break { margin-top: 6px; font-size: 11.5px; gap: 6px; }
+  .wf-break-a, .wf-break-b { padding: 3px 8px; }
+  .wf-cn { margin-top: 6px; font-size: 15px; }
+  .wf-hook { margin-top: 8px; padding: 6px 12px; font-size: 12px; }
+  .wf-ctrl { padding-bottom: 8px; }
+  .wf-step { display: none; }
+}
+
+/* 减少动效偏好：只留淡入，别让光斑一直晃 */
+@media (prefers-reduced-motion: reduce) {
+  .wf-blob, .wf-ico { animation: none !important; }
+}

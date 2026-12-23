@@ -1,0 +1,1366 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第 9 讲 · 栈与队列综合 · 六道例题，把两讲练成一种直觉</title>
+<link rel="stylesheet" href="../shared/ds-common.css">
+<script src="../shared/ds-core.js" defer></script>
+</head>
+<body data-ds-home="/ds" data-ds-lecture="9" data-ds-total="9" data-ds-prev="Day09-队列.html" data-ds-prev-name="队列">
+
+<div class="wrap">
+
+  <div class="hero glass">
+    <span class="tag">第 9 讲 · 综合练习</span>
+    <h1>栈与队列综合 <span class="hl">—— 六道题，把两讲练成一种直觉</span></h1>
+    <p>第 7、8 讲把栈和队列分开讲清楚了，但考卷上它们从来不是分开考的。这一讲不做新知识，只做三件事：<b>把五种形态收成一张表</b>、
+    <b>给出五个识别信号</b>、<b>用六道题把「谁是那个还在等的元素」练成条件反射</b>。每道题都有完整思路、分步表、可运行代码和真实输出。</p>
+    <div class="meta">
+      <span>🎯 六道例题 · 三种题型</span>
+      <span>📋 每步都有分步表</span>
+      <span>💻 六份可编译代码</span>
+      <span>⚠️ 12 条易错总表</span>
+    </div>
+  </div>
+
+  <nav class="glass">
+    <a href="#map">全景</a>
+    <a href="#table">五种形态</a>
+    <a href="#signal">识别信号</a>
+    <a href="#ex1">例1 序列判定</a>
+    <a href="#ex2">例2 最小栈</a>
+    <a href="#ex3">例3 双栈队列</a>
+    <a href="#ex4">例4 双队列栈</a>
+    <a href="#ex5">例5 单调栈</a>
+    <a href="#ex6">例6 最长括号</a>
+    <a href="#pit">易错总表</a>
+    <a href="#faq">问答</a>
+  </nav>
+
+  <!-- 1 -->
+  <section class="glass" id="map">
+    <h2><span class="num">1</span>先把这八讲串成一条线</h2>
+    <p>你已经学完了六种结构。它们不是并列的六个知识点，而是<b>一棵树</b>：</p>
+
+    <div class="viz">
+      <svg viewBox="0 0 760 300" width="100%" height="300">
+        <defs>
+          <marker id="ar" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+            <path d="M0,0 L7,3 L0,6 Z" fill="#8b93b8"/>
+          </marker>
+        </defs>
+        <g font-family="system-ui,sans-serif" font-size="13">
+          <rect x="300" y="12" width="160" height="40" rx="10" fill="rgba(139,124,246,.12)" stroke="#8B7CF6" stroke-width="1.6"/>
+          <text x="380" y="37" text-anchor="middle" fill="#4a3fb0" font-weight="700">线性表</text>
+
+          <path d="M 340 52 L 210 92" stroke="#8b93b8" stroke-width="1.4" marker-end="url(#ar)"/>
+          <path d="M 420 52 L 550 92" stroke="#8b93b8" stroke-width="1.4" marker-end="url(#ar)"/>
+
+          <rect x="130" y="92" width="160" height="38" rx="9" fill="#fff" stroke="#c8d4f0"/>
+          <text x="210" y="116" text-anchor="middle" fill="#3a3f60">顺序存储（数组）</text>
+          <rect x="470" y="92" width="160" height="38" rx="9" fill="#fff" stroke="#c8d4f0"/>
+          <text x="550" y="116" text-anchor="middle" fill="#3a3f60">链式存储（指针）</text>
+
+          <path d="M 200 130 L 190 158" stroke="#8b93b8" stroke-width="1.2" marker-end="url(#ar)"/>
+          <path d="M 560 130 L 570 158" stroke="#8b93b8" stroke-width="1.2" marker-end="url(#ar)"/>
+
+          <rect x="100" y="158" width="190" height="52" rx="9" fill="rgba(18,183,245,.07)" stroke="#12B7F5" stroke-dasharray="4,3"/>
+          <text x="195" y="178" text-anchor="middle" fill="#0d7ea8" font-size="12">顺序表 · 栈 · 循环队列</text>
+          <text x="195" y="196" text-anchor="middle" fill="#7a80a8" font-size="11.5">靠下标算地址，O(1) 随机访问</text>
+
+          <rect x="470" y="158" width="190" height="52" rx="9" fill="rgba(232,67,147,.06)" stroke="#e84393" stroke-dasharray="4,3"/>
+          <text x="565" y="178" text-anchor="middle" fill="#b02a6b" font-size="12">单/双/循环链表 · 链栈 · 链队列</text>
+          <text x="565" y="196" text-anchor="middle" fill="#7a80a8" font-size="11.5">靠指针连，插删不搬家</text>
+
+          <path d="M 195 210 L 340 246" stroke="#8b93b8" stroke-width="1.2" marker-end="url(#ar)"/>
+          <path d="M 565 210 L 420 246" stroke="#8b93b8" stroke-width="1.2" marker-end="url(#ar)"/>
+
+          <rect x="240" y="246" width="280" height="46" rx="10" fill="rgba(16,185,129,.09)" stroke="#10b981" stroke-width="1.6"/>
+          <text x="380" y="266" text-anchor="middle" fill="#0b7a58" font-weight="700" font-size="12.5">受限线性表：栈（7）· 队列（8）</text>
+          <text x="380" y="283" text-anchor="middle" fill="#7a80a8" font-size="11">操作口少了，但要管的事也少了</text>
+        </g>
+      </svg>
+    </div>
+
+    <p>看最后一行：<b>栈和队列不是第七、第八种存储方式，而是给"表"加了使用规则</b>。顺序栈 = 只在末尾增删的顺序表，链队列 = 带尾指针的单链表。所以 Day03~Day06 的代码你只要改两个函数，就等于会写栈和队列。</p>
+
+    <h3>这一讲练什么</h3>
+    <p>前两讲是"讲知识"，这一讲是"练判断"。综合题只有三种出法，六道例题正好各覆盖一遍：</p>
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:16%">题型</th><th style="width:30%">长什么样</th><th>考你什么</th></tr>
+      <tr>
+        <td><b>判定题</b></td>
+        <td>给一个进出序列，问"可能吗"</td>
+        <td>对 LIFO/FIFO 的<b>理解</b>，不需要写代码也能考</td>
+      </tr>
+      <tr>
+        <td><b>设计题</b></td>
+        <td>"设计一个栈，要求 xxx 操作 O(1)"<br>"用两个栈实现队列"</td>
+        <td>能不能在<b>限制下想办法</b>——考研 408 和面试都爱考</td>
+      </tr>
+      <tr>
+        <td><b>应用题</b></td>
+        <td>"下一个更大的元素""窗口最大值"</td>
+        <td>能不能<b>认出套路</b>（单调栈 / 单调队列）</td>
+      </tr>
+    </table></div>
+    <div class="note soft">
+      <b>先记住一句话：</b>所有栈/队列的综合题，第一反应都应该是——<b>"谁是那个还没被解决的元素，它要等谁来解？"</b>
+      栈/队列里装的不是数据，而是<b>悬而未决的问题</b>。想清楚这一点，例 1、例 5、例 6 就都是同一道题。
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section class="glass" id="table">
+    <h2><span class="num">2</span>五种形态一张表</h2>
+    <p>"栈"和"队列"其实各有升级版。考场上看到题干里的关键词，先在这张表里定位。</p>
+    <div class="tbl-scroll"><table>
+      <tr>
+        <th style="width:13%">形态</th><th style="width:17%">进出规则</th>
+        <th style="width:22%">O(1) 的秘诀</th><th style="width:26%">典型题</th><th>一句话记</th>
+      </tr>
+      <tr>
+        <td><b>栈</b></td>
+        <td>同一端进出（LIFO）</td>
+        <td>只动 <code>top</code> 一个下标</td>
+        <td>括号匹配、表达式求值、出栈序列、函数调用</td>
+        <td>只记"最近的那个"</td>
+      </tr>
+      <tr>
+        <td><b>队列</b></td>
+        <td>一头进一头出（FIFO）</td>
+        <td><code>front</code> / <code>rear</code> 各管一头</td>
+        <td>BFS、缓冲、调度、按层遍历</td>
+        <td>只记"最早的那个"</td>
+      </tr>
+      <tr>
+        <td><b>双端队列</b></td>
+        <td>两头都能进能出</td>
+        <td>两个下标都允许双向移动</td>
+        <td>输入/输出受限的序列判定、撤销+重做</td>
+        <td>栈和队列的超集</td>
+      </tr>
+      <tr>
+        <td><b>单调栈</b></td>
+        <td>栈内元素保持单调</td>
+        <td>新元素进栈前，<b>把破坏单调的都弹掉</b></td>
+        <td>每日温度、下一个更大元素、接雨水、柱状图最大矩形</td>
+        <td>找"左右第一个比它大的"</td>
+      </tr>
+      <tr>
+        <td><b>单调队列</b></td>
+        <td>队内元素保持单调</td>
+        <td>队头踢过期、队尾踢更差的</td>
+        <td>滑动窗口最大值/最小值</td>
+        <td>窗口走一步，只动两头</td>
+      </tr>
+    </table></div>
+
+    <h3>最容易混的一处：单调栈 vs 单调队列</h3>
+    <div class="divider">
+      <b>单调栈</b>解决"<b>谁比我先遇到比我大的</b>"——问的是<b>位置关系</b>，一次扫描就能定下来。<br>
+      <b>单调队列</b>解决"<b>这一段区间里最大的是谁</b>"——问的是<b>区间最值</b>，区间还会往前滑。<br>
+      <span style="font-size:13px;color:#7a80a8">两者的共同点：都不是新数据结构，而是"<b>扔掉那些永远没机会的元素</b>"这个想法，只不过扔的规则不同。</span>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="glass" id="signal">
+    <h2><span class="num">3</span>五个识别信号：看到这句话，就该想到它</h2>
+    <p>综合题最怕"读完题没思路"。其实题干里有信号词，认出来就不用现想。</p>
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:36%">题干里出现这些字</th><th style="width:20%">用什么</th><th>为什么</th></tr>
+      <tr>
+        <td>匹配 / 嵌套 / 配对 / 撤销 / 回溯 / 括号 / 最近的</td>
+        <td><b>栈</b></td>
+        <td>要"先处理最近进来的"，正好是后进先出</td>
+      </tr>
+      <tr>
+        <td>按层 / 顺序 / 缓冲 / 排队 / 最短步数 / 先来先服务</td>
+        <td><b>队列</b></td>
+        <td>要"按到达顺序处理"，先来先走</td>
+      </tr>
+      <tr>
+        <td>下一个更大 / 下一个更小 / 左边第一个比它高 / 还要等多久</td>
+        <td><b>单调栈</b></td>
+        <td>每个元素在等一个"解"，栈里放的就是这些等待中的元素</td>
+      </tr>
+      <tr>
+        <td>滑动窗口 / 区间长度 k / 每 k 个里的最大（小）值</td>
+        <td><b>单调队列</b></td>
+        <td>窗口每移一步，只有两头的元素状态变了</td>
+      </tr>
+      <tr>
+        <td>用 A 实现 B / 只能借助另一个 A / O(1) 取最值</td>
+        <td><b>辅助容器</b></td>
+        <td>借一个同类的空容器当"暂存区"，或者记一份"附注"</td>
+      </tr>
+    </table></div>
+    <div class="note">
+      <b>读题的顺序建议：</b>① 先明确"要维护的是什么关系"（最近？最早？最大？）；② 再看"操作是单次还是重复"（重复就要想均摊）；③ 最后看有没有"O(1) 空间/时间"的额外要求——有要求时，栈往往能退化成几个计数器（例 6 就是这样）。
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section class="glass" id="ex1">
+    <h2><span class="num">例1</span>判断出栈序列是否合法</h2>
+
+    <div class="note soft">
+      <b>题目：</b>元素按 <code>1 2 3 ... n</code> 的顺序入栈（每个元素入栈后可以立刻出栈，也可以等着），
+      问给定的输出序列能不能由这个栈得到。<br>
+      <b>示例（n = 4）：</b><code>4 3 2 1</code> 合法 ｜ <code>3 2 4 1</code> 合法 ｜ <code>4 3 1 2</code> <b>不合法</b>
+    </div>
+
+    <h3>思路：别背结论，直接"演一遍"</h3>
+    <p>很多人想背"逆序对"的结论，但条件记错就全错。<b>最可靠的办法是用栈模拟一遍</b>：</p>
+    <ol>
+      <li>手上有三样东西：一个空栈、一个"下一个该入栈的数"（从 1 开始）、一个指向输出序列的指针 <code>j</code>。</li>
+      <li>看当前想要的是 <code>out[j]</code>：
+        <b>栈顶正好是它</b> → 弹掉，<code>j++</code>；
+        <b>不是但它还没入栈</b> → 继续往里压，直到压出它；
+        <b>既不是栈顶、也没得压了</b> → 这个序列不可能。</li>
+      <li>输出序列走完 → 合法。</li>
+    </ol>
+    <p><b>为什么这一定对：</b>入栈顺序是固定的，所以任何时刻"栈里的内容"是唯一确定的。你只要每一步都做唯一可能的那件事，就能判定可行性——这正是模拟的意义。</p>
+
+    <h3>分步看：<code>3 2 4 1</code> 为什么合法</h3>
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:8%">步骤</th><th style="width:14%">想要 out[j]</th><th style="width:20%">栈内容（底→顶）</th><th style="width:14%">下一个可入</th><th>动作</th></tr>
+      <tr><td>1</td><td>3</td><td>[]</td><td>1</td><td>栈顶不是 3 → 压 1</td></tr>
+      <tr><td>2</td><td>3</td><td>[1]</td><td>2</td><td>还不是 → 压 2</td></tr>
+      <tr><td>3</td><td>3</td><td>[1 2]</td><td>3</td><td>还不是 → 压 3</td></tr>
+      <tr><td>4</td><td>3</td><td>[1 2 3]</td><td>4</td><td><b>栈顶是 3 → 弹</b>，j→1</td></tr>
+      <tr><td>5</td><td>2</td><td>[1 2]</td><td>4</td><td>栈顶是 2 → 弹，j→2</td></tr>
+      <tr><td>6</td><td>4</td><td>[1]</td><td>4</td><td>栈顶不是 4 → 压 4</td></tr>
+      <tr><td>7</td><td>4</td><td>[1 4]</td><td>5</td><td>栈顶是 4 → 弹，j→3</td></tr>
+      <tr><td>8</td><td>1</td><td>[1]</td><td>5</td><td>栈顶是 1 → 弹，j→4 结束 ✓</td></tr>
+    </table></div>
+
+    <h3>再看 <code>4 3 1 2</code> 为什么不可能</h3>
+    <p>要点出 4，必须先把 1 2 3 全压进去、再压 4。弹出 4、弹出 3 之后，栈里是 <code>[1 2]</code>（2 在上）。
+    这时要出 1，可栈顶是 2——<b>2 压在 1 上面，必须比 1 先出</b>。矛盾，所以不可能。</p>
+    <div class="note warn">
+      <b>记住这个判据（考场上 5 秒出答案）：</b>对出栈序列里任意两个元素 <code>x</code>、<code>y</code>，
+      如果 <code>x &lt; y</code> 且 <b>x 比 y 先出栈</b>，那么所有"入栈在 x 之后、x 出栈之前"的元素都必须比 x 后出。
+      一句话版本：<b>小数先出，则它后面的元素不能"倒着"出来</b>。
+    </div>
+
+    <h3>核心代码</h3>
+<pre class="snippet"><span class="ty">int</span> <span class="fn">validPopSeq</span>(<span class="ty">const</span> <span class="ty">int</span> *out, <span class="ty">int</span> n) {
+    <span class="ty">int</span> st[MAXN], top = -<span class="num-l">1</span>;      <span class="cm">/* 模拟栈 */</span>
+    <span class="ty">int</span> next = <span class="num-l">1</span>;                <span class="cm">/* 下一个该入栈的数（入栈序列就是 1..n） */</span>
+    <span class="ty">int</span> j = <span class="num-l">0</span>;                   <span class="cm">/* out 里已经匹配到哪一位 */</span>
+
+    <span class="kw">while</span> (j &lt; n) {
+        <span class="cm">/* ① 栈顶正好是想要的 → 弹掉 */</span>
+        <span class="kw">if</span> (top &gt;= <span class="num-l">0</span> &amp;&amp; st[top] == out[j]) {
+            top--;
+            j++;
+        }
+        <span class="cm">/* ② 不是 → 继续入栈（还能入的话） */</span>
+        <span class="kw">else</span> <span class="kw">if</span> (next &lt;= n) {
+            st[++top] = next++;
+        }
+        <span class="cm">/* ③ 栈顶不是、也没得入了 → 不可能 */</span>
+        <span class="kw">else</span> {
+            <span class="kw">return</span> <span class="num-l">0</span>;
+        }
+    }
+    <span class="kw">return</span> <span class="num-l">1</span>;
+}
+</pre>
+
+    <h3>完整程序（可编译运行）</h3>
+<pre class="prog"><span class="cm">/* 例 1：判断出栈序列是否合法
+ * 入栈顺序固定为 1..n，给定一个输出序列，问能不能由这个栈得到。
+ * 编译：gcc ex1.c -o ex1     （TCC：tcc -run ex1.c）
+ */</span>
+<span class="kw">#include</span> &lt;stdio.h&gt;
+<span class="kw">#include</span> &lt;string.h&gt;
+
+<span class="kw">#define</span> MAXN <span class="num-l">64</span>
+
+<span class="cm">/* 返回 1 合法 / 0 非法 */</span>
+<span class="ty">int</span> <span class="fn">validPopSeq</span>(<span class="ty">const</span> <span class="ty">int</span> *out, <span class="ty">int</span> n) {
+    <span class="ty">int</span> st[MAXN], top = -<span class="num-l">1</span>;      <span class="cm">/* 模拟栈 */</span>
+    <span class="ty">int</span> next = <span class="num-l">1</span>;                <span class="cm">/* 下一个该入栈的数（入栈序列就是 1..n） */</span>
+    <span class="ty">int</span> j = <span class="num-l">0</span>;                   <span class="cm">/* out 里已经匹配到哪一位 */</span>
+
+    <span class="kw">while</span> (j &lt; n) {
+        <span class="cm">/* ① 栈顶正好是想要的 → 弹掉 */</span>
+        <span class="kw">if</span> (top &gt;= <span class="num-l">0</span> &amp;&amp; st[top] == out[j]) {
+            top--;
+            j++;
+        }
+        <span class="cm">/* ② 不是 → 继续入栈（还能入的话） */</span>
+        <span class="kw">else</span> <span class="kw">if</span> (next &lt;= n) {
+            st[++top] = next++;
+        }
+        <span class="cm">/* ③ 栈顶不是、也没得入了 → 不可能 */</span>
+        <span class="kw">else</span> {
+            <span class="kw">return</span> <span class="num-l">0</span>;
+        }
+    }
+    <span class="kw">return</span> <span class="num-l">1</span>;
+}
+
+<span class="ty">int</span> <span class="fn">main</span>(<span class="ty">void</span>) {
+    <span class="ty">int</span> cases[][<span class="num-l">5</span>] = {
+        {<span class="num-l">4</span>, <span class="num-l">3</span>, <span class="num-l">2</span>, <span class="num-l">1</span>, <span class="num-l">0</span>},   <span class="cm">/* 合法：一路进一路弹 */</span>
+        {<span class="num-l">1</span>, <span class="num-l">2</span>, <span class="num-l">3</span>, <span class="num-l">4</span>, <span class="num-l">0</span>},   <span class="cm">/* 合法：进一个弹一个 */</span>
+        {<span class="num-l">3</span>, <span class="num-l">2</span>, <span class="num-l">4</span>, <span class="num-l">1</span>, <span class="num-l">0</span>},   <span class="cm">/* 合法：1 2 3 进，弹 3 2，4 进，弹 4 1 */</span>
+        {<span class="num-l">4</span>, <span class="num-l">3</span>, <span class="num-l">1</span>, <span class="num-l">2</span>, <span class="num-l">0</span>},   <span class="cm">/* 非法：1 在 2 前面出，但 2 压在 1 上面 */</span>
+        {<span class="num-l">3</span>, <span class="num-l">4</span>, <span class="num-l">1</span>, <span class="num-l">2</span>, <span class="num-l">0</span>},   <span class="cm">/* 非法：同上 */</span>
+        {<span class="num-l">2</span>, <span class="num-l">4</span>, <span class="num-l">1</span>, <span class="num-l">3</span>, <span class="num-l">0</span>},   <span class="cm">/* 非法 */</span>
+    };
+    <span class="ty">const</span> <span class="ty">char</span> *desc[] = {
+        <span class="st">"一路进一路弹"</span>, <span class="st">"进一个弹一个"</span>, <span class="st">"3 2 先出再 4 进"</span>,
+        <span class="st">"1 比 2 先出（2 在它上面）"</span>, <span class="st">"1 比 2 先出"</span>, <span class="st">"1 在 3 前出但 3 压在 1 上"</span>,
+    };
+    <span class="ty">int</span> n = <span class="num-l">4</span>;
+
+    <span class="kw">for</span> (<span class="ty">int</span> i = <span class="num-l">0</span>; i &lt; <span class="num-l">6</span>; i++) {
+        <span class="ty">int</span> ok = <span class="fn">validPopSeq</span>(cases[i], n);
+        <span class="fn">printf</span>(<span class="st">"出栈序列 "</span>);
+        <span class="kw">for</span> (<span class="ty">int</span> k = <span class="num-l">0</span>; k &lt; n; k++) <span class="fn">printf</span>(<span class="st">"%d "</span>, cases[i][k]);
+        <span class="fn">printf</span>(<span class="st">"→ %s   （%s）\n"</span>, ok ? <span class="st">"合法 ✓"</span> : <span class="st">"非法 ✗"</span>, desc[i]);
+    }
+
+    <span class="cm">/* 4 个元素的所有出栈序列共 Catalan(4) = 14 种，数一遍验证 */</span>
+    <span class="ty">int</span> total = <span class="num-l">0</span>, valid = <span class="num-l">0</span>;
+    <span class="kw">for</span> (<span class="ty">int</span> a = <span class="num-l">1</span>; a &lt;= <span class="num-l">4</span>; a++)
+      <span class="kw">for</span> (<span class="ty">int</span> b = <span class="num-l">1</span>; b &lt;= <span class="num-l">4</span>; b++)
+        <span class="kw">for</span> (<span class="ty">int</span> c = <span class="num-l">1</span>; c &lt;= <span class="num-l">4</span>; c++)
+          <span class="kw">for</span> (<span class="ty">int</span> d = <span class="num-l">1</span>; d &lt;= <span class="num-l">4</span>; d++) {
+            <span class="kw">if</span> (a==b||a==c||a==d||b==c||b==d||c==d) <span class="kw">continue</span>;  <span class="cm">/* 必须是个排列 */</span>
+            <span class="ty">int</span> s[<span class="num-l">4</span>] = {a, b, c, d};
+            total++;
+            <span class="kw">if</span> (<span class="fn">validPopSeq</span>(s, <span class="num-l">4</span>)) valid++;
+          }
+    <span class="fn">printf</span>(<span class="st">"\n1..4 的全排列 %d 种，其中合法出栈序列 %d 种（Catalan(4)=14）\n"</span>, total, valid);
+    <span class="kw">return</span> <span class="num-l">0</span>;
+}
+</pre>
+
+    <h3>运行结果</h3>
+<pre>出栈序列 4 3 2 1 → 合法 ✓   （一路进一路弹）
+出栈序列 1 2 3 4 → 合法 ✓   （进一个弹一个）
+出栈序列 3 2 4 1 → 合法 ✓   （3 2 先出再 4 进）
+出栈序列 4 3 1 2 → 非法 ✗   （1 比 2 先出（2 在它上面））
+出栈序列 3 4 1 2 → 非法 ✗   （1 比 2 先出）
+出栈序列 2 4 1 3 → 非法 ✗   （1 在 3 前出但 3 压在 1 上）
+
+1..4 的全排列 24 种，其中合法出栈序列 14 种（Catalan(4)=14）</pre>
+
+    <div class="note good">
+      <b>看到最后一行了吗：</b><code>1..4</code> 的 24 种排列里，合法的正好 <b>14 种</b>——这就是卡特兰数
+      <code>C(4) = 14</code>。n 个元素的合法出栈序列数 = <code>(2n)! / (n!(n+1)!)</code>。
+      <b>这不是巧合：</b>合法的出栈序列和"n 对括号的正确配对方式"是一一对应的（都是卡特兰数），例 6 会再遇到它。
+    </div>
+  </section>
+
+  <!-- 5 -->
+  <section class="glass" id="ex2">
+    <h2><span class="num">例2</span>最小栈：四个操作全 O(1)</h2>
+
+    <div class="note soft">
+      <b>题目：</b>设计一个栈，支持 <code>push</code> / <code>pop</code> / <code>top</code> / <b><code>getMin</code></b>，
+      要求<b>四个操作都是 O(1)</b>。<br>
+      <b>示例：</b>依次压 5、3、7、2 → <code>getMin() = 2</code>；弹掉 2 之后 <code>getMin() = 3</code>。
+    </div>
+
+    <h3>思路：暴力为什么不行，加什么才能行</h3>
+    <p><b>暴力：</b><code>getMin</code> 时把栈扫一遍找最小，O(n)。题目要求 O(1)，说明<b>答案必须提前算好放着</b>。</p>
+    <p>关键观察：<b>最小值只会在 push 时变小，在 pop 时可能变大</b>。而且——"弹掉当前最小之后，新的最小是多少？"
+    这个答案恰好是 "<b>弹掉之前、它下面所有元素里的最小值</b>"。</p>
+    <p>所以再开一个<b>辅助栈</b>，和数据栈<b>一一对应</b>：<code>minv[i]</code> 存"<code>data[0..i]</code> 里的最小值"。
+    这样弹栈时辅助栈跟着一起退，取最小值就是看辅助栈顶——两个指针完全同步，不需要任何查找。</p>
+
+    <div class="viz">
+      <svg viewBox="0 0 760 200" width="100%" height="200">
+        <g font-family="Consolas,monospace" font-size="13">
+          <text x="120" y="24" text-anchor="middle" font-size="12" fill="#3a3f60" font-weight="700">数据栈 data</text>
+          <text x="300" y="24" text-anchor="middle" font-size="12" fill="#0d7ea8" font-weight="700">辅助栈 minv</text>
+          <text x="470" y="24" font-size="11.5" fill="#7a80a8">说明</text>
+
+          <g>
+            <rect x="80" y="34" width="80" height="30" fill="#fff" stroke="#c8d4f0"/><text x="120" y="55" text-anchor="middle">5</text>
+            <rect x="260" y="34" width="80" height="30" fill="rgba(18,183,245,.1)" stroke="#12B7F5"/><text x="300" y="55" text-anchor="middle" fill="#0d7ea8">5</text>
+            <text x="470" y="54" font-size="11.5" fill="#7a80a8">空栈 → 自己就是最小</text>
+
+            <rect x="80" y="66" width="80" height="30" fill="#fff" stroke="#c8d4f0"/><text x="120" y="87" text-anchor="middle">3</text>
+            <rect x="260" y="66" width="80" height="30" fill="rgba(18,183,245,.1)" stroke="#12B7F5"/><text x="300" y="87" text-anchor="middle" fill="#0d7ea8">3</text>
+            <text x="470" y="86" font-size="11.5" fill="#7a80a8">3 &lt; 5 → 变 3</text>
+
+            <rect x="80" y="98" width="80" height="30" fill="#fff" stroke="#c8d4f0"/><text x="120" y="119" text-anchor="middle">7</text>
+            <rect x="260" y="98" width="80" height="30" fill="rgba(18,183,245,.1)" stroke="#12B7F5"/><text x="300" y="119" text-anchor="middle" fill="#0d7ea8">3</text>
+            <text x="470" y="118" font-size="11.5" fill="#7a80a8">7 &gt; 3 → 抄下面的 3</text>
+
+            <rect x="80" y="130" width="80" height="30" fill="#fff" stroke="#e84393" stroke-width="1.6"/><text x="120" y="151" text-anchor="middle">2</text>
+            <rect x="260" y="130" width="80" height="30" fill="rgba(232,67,147,.12)" stroke="#e84393" stroke-width="1.6"/><text x="300" y="151" text-anchor="middle" fill="#b02a6b">2</text>
+            <text x="470" y="150" font-size="11.5" fill="#7a80a8">2 &lt; 3 → 变 2（栈顶）</text>
+          </g>
+          <text x="120" y="184" text-anchor="middle" font-size="11" fill="#b9c0d8">↑ 弹掉 2 之后</text>
+          <text x="300" y="184" text-anchor="middle" font-size="11" fill="#b9c0d8">↑ 跟着退，露出 3</text>
+        </g>
+      </svg>
+    </div>
+
+    <h3>另一种写法：不同步的辅助栈</h3>
+    <p>辅助栈只在"刷新最小值"时才压入。<code>push(5)</code> 压 5，<code>push(7)</code> <b>不压</b>（7 不是新最小）。
+    这样省空间，但 <code>pop</code> 时必须判断"弹掉的是不是当前最小"，是才让辅助栈也退一格。写法稍绕，考试推荐<b>同步版</b>（不容易错）。</p>
+
+    <h3>核心代码</h3>
+<pre class="snippet"><span class="kw">typedef</span> <span class="kw">struct</span> {
+    <span class="ty">int</span> data[CAP];
+    <span class="ty">int</span> minv[CAP];      <span class="cm">/* minv[i] = data[0..i] 里的最小值 */</span>
+    <span class="ty">int</span> top;            <span class="cm">/* 空栈 = -1 */</span>
+} MinStack;
+
+<span class="ty">void</span> <span class="fn">init</span>(MinStack *S) { S-&gt;top = -<span class="num-l">1</span>; }
+<span class="ty">int</span>  <span class="fn">empty</span>(MinStack *S) { <span class="kw">return</span> S-&gt;top == -<span class="num-l">1</span>; }
+
+<span class="ty">int</span> <span class="fn">push</span>(MinStack *S, <span class="ty">int</span> x) {
+    <span class="kw">if</span> (S-&gt;top == CAP - <span class="num-l">1</span>) <span class="kw">return</span> <span class="num-l">0</span>;
+    S-&gt;top++;
+    S-&gt;data[S-&gt;top] = x;
+    <span class="cm">/* 同步栈：空栈时自己就是最小；否则和"下面那个位置的最小值"比 */</span>
+    S-&gt;minv[S-&gt;top] = (S-&gt;top == <span class="num-l">0</span>) ? x
+                     : (x &lt; S-&gt;minv[S-&gt;top - <span class="num-l">1</span>] ? x : S-&gt;minv[S-&gt;top - <span class="num-l">1</span>]);
+    <span class="kw">return</span> <span class="num-l">1</span>;
+}
+
+<span class="ty">int</span> <span class="fn">pop</span>(MinStack *S, <span class="ty">int</span> *x) {
+    <span class="kw">if</span> (<span class="fn">empty</span>(S)) <span class="kw">return</span> <span class="num-l">0</span>;
+    *x = S-&gt;data[S-&gt;top];
+    S-&gt;top--;                    <span class="cm">/* minv 跟着一起退，不需要额外操作 */</span>
+    <span class="kw">return</span> <span class="num-l">1</span>;
+}
+
+<span class="ty">int</span> <span class="fn">top</span>(MinStack *S)    { <span class="kw">return</span> <span class="fn">empty</span>(S) ? -<span class="num-l">1</span> : S-&gt;data[S-&gt;top]; }
+<span class="ty">int</span> <span class="fn">getMin</span>(MinStack *S) { <span class="kw">return</span> <span class="fn">empty</span>(S) ? -<span class="num-l">1</span> : S-&gt;minv[S-&gt;top]; }
+</pre>
+
+    <h3>完整程序（可编译运行）</h3>
+<pre class="prog"><span class="cm">/* 例 2：最小栈 —— push / pop / top / getMin 全部 O(1)
+ * 关键：辅助栈与数据栈**同步**，每个位置存"到这里为止的最小值"。
+ * 编译：gcc ex2.c -o ex2     （TCC：tcc -run ex2.c）
+ */</span>
+<span class="kw">#include</span> &lt;stdio.h&gt;
+
+<span class="kw">#define</span> CAP <span class="num-l">32</span>
+
+<span class="kw">typedef</span> <span class="kw">struct</span> {
+    <span class="ty">int</span> data[CAP];
+    <span class="ty">int</span> minv[CAP];      <span class="cm">/* minv[i] = data[0..i] 里的最小值 */</span>
+    <span class="ty">int</span> top;            <span class="cm">/* 空栈 = -1 */</span>
+} MinStack;
+
+<span class="ty">void</span> <span class="fn">init</span>(MinStack *S) { S-&gt;top = -<span class="num-l">1</span>; }
+<span class="ty">int</span>  <span class="fn">empty</span>(MinStack *S) { <span class="kw">return</span> S-&gt;top == -<span class="num-l">1</span>; }
+
+<span class="ty">int</span> <span class="fn">push</span>(MinStack *S, <span class="ty">int</span> x) {
+    <span class="kw">if</span> (S-&gt;top == CAP - <span class="num-l">1</span>) <span class="kw">return</span> <span class="num-l">0</span>;
+    S-&gt;top++;
+    S-&gt;data[S-&gt;top] = x;
+    <span class="cm">/* 同步栈：空栈时自己就是最小；否则和"下面那个位置的最小值"比 */</span>
+    S-&gt;minv[S-&gt;top] = (S-&gt;top == <span class="num-l">0</span>) ? x
+                     : (x &lt; S-&gt;minv[S-&gt;top - <span class="num-l">1</span>] ? x : S-&gt;minv[S-&gt;top - <span class="num-l">1</span>]);
+    <span class="kw">return</span> <span class="num-l">1</span>;
+}
+
+<span class="ty">int</span> <span class="fn">pop</span>(MinStack *S, <span class="ty">int</span> *x) {
+    <span class="kw">if</span> (<span class="fn">empty</span>(S)) <span class="kw">return</span> <span class="num-l">0</span>;
+    *x = S-&gt;data[S-&gt;top];
+    S-&gt;top--;                    <span class="cm">/* minv 跟着一起退，不需要额外操作 */</span>
+    <span class="kw">return</span> <span class="num-l">1</span>;
+}
+
+<span class="ty">int</span> <span class="fn">top</span>(MinStack *S)    { <span class="kw">return</span> <span class="fn">empty</span>(S) ? -<span class="num-l">1</span> : S-&gt;data[S-&gt;top]; }
+<span class="ty">int</span> <span class="fn">getMin</span>(MinStack *S) { <span class="kw">return</span> <span class="fn">empty</span>(S) ? -<span class="num-l">1</span> : S-&gt;minv[S-&gt;top]; }
+
+<span class="ty">void</span> <span class="fn">dump</span>(MinStack *S, <span class="ty">const</span> <span class="ty">char</span> *act) {
+    <span class="fn">printf</span>(<span class="st">"%-14s → 栈 ["</span>, act);
+    <span class="kw">for</span> (<span class="ty">int</span> i = <span class="num-l">0</span>; i &lt;= S-&gt;top; i++) <span class="fn">printf</span>(<span class="st">"%d%s"</span>, S-&gt;data[i], i &lt; S-&gt;top ? <span class="st">" "</span> : <span class="st">""</span>);
+    <span class="fn">printf</span>(<span class="st">"]  栈顶 %d  最小值 %d\n"</span>, <span class="fn">top</span>(S), <span class="fn">getMin</span>(S));
+}
+
+<span class="ty">int</span> <span class="fn">main</span>(<span class="ty">void</span>) {
+    MinStack S;
+    <span class="fn">init</span>(&amp;S);
+
+    <span class="fn">push</span>(&amp;S, <span class="num-l">5</span>);  <span class="fn">dump</span>(&amp;S, <span class="st">"push 5"</span>);
+    <span class="fn">push</span>(&amp;S, <span class="num-l">3</span>);  <span class="fn">dump</span>(&amp;S, <span class="st">"push 3"</span>);
+    <span class="fn">push</span>(&amp;S, <span class="num-l">7</span>);  <span class="fn">dump</span>(&amp;S, <span class="st">"push 7"</span>);
+    <span class="fn">push</span>(&amp;S, <span class="num-l">2</span>);  <span class="fn">dump</span>(&amp;S, <span class="st">"push 2"</span>);
+
+    <span class="ty">int</span> x;
+    <span class="fn">pop</span>(&amp;S, &amp;x);  <span class="fn">printf</span>(<span class="st">"pop %d\n"</span>, x); <span class="fn">dump</span>(&amp;S, <span class="st">"  （弹掉 2 后）"</span>);
+    <span class="fn">pop</span>(&amp;S, &amp;x);  <span class="fn">printf</span>(<span class="st">"pop %d\n"</span>, x); <span class="fn">dump</span>(&amp;S, <span class="st">"  （弹掉 7 后）"</span>);
+    <span class="fn">pop</span>(&amp;S, &amp;x);  <span class="fn">printf</span>(<span class="st">"pop %d\n"</span>, x); <span class="fn">dump</span>(&amp;S, <span class="st">"  （弹掉 3 后）"</span>);
+
+    <span class="cm">/* 边界：空栈时 top / getMin / pop 都返回 -1 / 0，不崩 */</span>
+    <span class="fn">pop</span>(&amp;S, &amp;x);
+    <span class="fn">printf</span>(<span class="st">"\n空栈：top=%d  getMin=%d  pop 返回 %d\n"</span>, <span class="fn">top</span>(&amp;S), <span class="fn">getMin</span>(&amp;S), <span class="fn">pop</span>(&amp;S, &amp;x));
+
+    <span class="cm">/* 对比：如果每次 getMin 都扫一遍栈，复杂度是多少？ */</span>
+    <span class="fn">printf</span>(<span class="st">"若不用辅助栈：每次 getMin 要扫 %d 个元素 → O(n)\n"</span>, <span class="num-l">4</span>);
+    <span class="kw">return</span> <span class="num-l">0</span>;
+}
+</pre>
+
+    <h3>运行结果</h3>
+<pre>push 5         → 栈 [5]  栈顶 5  最小值 5
+push 3         → 栈 [5 3]  栈顶 3  最小值 3
+push 7         → 栈 [5 3 7]  栈顶 7  最小值 3
+push 2         → 栈 [5 3 7 2]  栈顶 2  最小值 2
+pop 2
+  （弹掉 2 后） → 栈 [5 3 7]  栈顶 7  最小值 3
+pop 7
+  （弹掉 7 后） → 栈 [5 3]  栈顶 3  最小值 3
+pop 3
+  （弹掉 3 后） → 栈 [5]  栈顶 5  最小值 5
+
+空栈：top=-1  getMin=-1  pop 返回 0
+若不用辅助栈：每次 getMin 要扫 4 个元素 → O(n)</pre>
+
+    <div class="note warn">
+      <b>三个易错点：</b><br>
+      ① 空栈时 <code>getMin()</code> 要有明确返回值（这题返回 -1），别直接读 <code>minv[-1]</code>；<br>
+      ② 同步版的 <code>minv[top]</code> 一定要用 <b>top 更新之后</b>的下标，否则会拿上一格的数据；<br>
+      ③ <code>pop</code> 时辅助栈只管 <code>top--</code>，<b>不要</b>再去比较或修 <code>minv</code>——它已经存好了历史。
+    </div>
+  </section>
+
+  <!-- 6 -->
+  <section class="glass" id="ex3">
+    <h2><span class="num">例3</span>用两个栈实现队列</h2>
+
+    <div class="note soft">
+      <b>题目：</b>只允许用两个栈（栈的基本操作），实现一个队列，支持 <code>push</code> / <code>pop</code> / <code>peek</code> / <code>empty</code>。<br>
+      <b>要求：</b>每个元素<b>均摊</b> O(1)。<br>
+      <b>示例：</b>依次 push 1、2、3 → pop 应得 1（先进先出），而单个栈只能给出 3。
+    </div>
+
+    <h3>思路：一个栈"进"，一个栈"出"，中间靠"倒"来翻转顺序</h3>
+    <p>栈是后进先出，队列是先进先出。<b>把一叠东西整体倒到另一个栈里，顺序正好翻过来</b>——本来压在最底下的（最先进来的），倒过去之后到了顶。</p>
+    <p>于是：</p>
+    <ul>
+      <li><code>in</code> 栈：所有新元素都压这儿。</li>
+      <li><code>out</code> 栈：<b>要出队时</b>，把 <code>in</code> 全部倒进 <code>out</code>，此时 <code>out</code> 的栈顶就是队头。</li>
+      <li>之后每次出队都从 <code>out</code> 弹，<b>直到 <code>out</code> 空了才再倒一次</b>。</li>
+    </ul>
+    <div class="note warn">
+      <b>⛔ 这一条是整道题的命门：</b>不能每次 <code>pop</code> 都倒！如果 <code>out</code> 里还有老元素，你一倒就把新元素翻到上面来了，
+      <b>顺序立刻乱</b>；而且每次都倒会把复杂度退化成 O(n)。
+    </div>
+
+    <h3>分步看：push 1、2、3 → pop → push 4 → pop</h3>
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:20%">操作</th><th style="width:22%">in 栈（底→顶）</th><th style="width:22%">out 栈（底→顶）</th><th>发生了什么</th></tr>
+      <tr><td>push 1</td><td>[1]</td><td>[]</td><td>只压 in</td></tr>
+      <tr><td>push 2</td><td>[1 2]</td><td>[]</td><td>只压 in</td></tr>
+      <tr><td>push 3</td><td>[1 2 3]</td><td>[]</td><td>只压 in</td></tr>
+      <tr><td><b>pop</b></td><td>[]</td><td>[3 2 1]</td><td>out 空 → <b>倒一次</b>，弹掉 1 ✓（队头）</td></tr>
+      <tr><td>pop</td><td>[]</td><td>[3 2]</td><td>out 非空 → 直接弹 2 ✓</td></tr>
+      <tr><td>push 4</td><td>[4]</td><td>[3 2]</td><td>新元素进 in，<b>不影响</b> out</td></tr>
+      <tr><td><b>pop</b></td><td>[4]</td><td>[3]</td><td>out 非空 → <b>先弹老元素 3</b> ✓（若这时倒一次就错了）</td></tr>
+      <tr><td>pop</td><td>[]</td><td>[]</td><td>out 空 → 再倒一次，弹 4 ✓</td></tr>
+    </table></div>
+
+    <h3>均摊 O(1) 是怎么算出来的</h3>
+    <p>单个 <code>pop</code> 最坏要倒 n 个，看着像 O(n)。但换个角度数：<b>每个元素一生最多被倒一次</b>（从 in 到 out），
+    所以 n 次 push + n 次 pop 总共的倒栈工作量 ≤ n。摊到每个操作上就是 O(1)——这叫<b>均摊分析</b>，也叫"核算法"。</p>
+    <div class="divider">
+      单看一次操作：最坏 <b>O(n)</b><br>
+      连做 m 次：总代价 ≤ <b>4m</b> → 均摊 <b>O(1)</b><br>
+      <span style="font-size:13px;color:#7a80a8">答题时如果只写 O(1) 而不提"均摊"，属于表述不严谨，容易被扣分。</span>
+    </div>
+
+    <h3>核心代码</h3>
+<pre class="snippet"><span class="kw">typedef</span> <span class="kw">struct</span> {
+    <span class="ty">int</span> in[CAP],  ti;    <span class="cm">/* ti: in 栈的栈顶，-1 = 空 */</span>
+    <span class="ty">int</span> out[CAP], to;    <span class="cm">/* to: out 栈的栈顶 */</span>
+} MyQueue;
+
+<span class="ty">void</span> <span class="fn">init</span>(MyQueue *Q) { Q-&gt;ti = Q-&gt;to = -<span class="num-l">1</span>; }
+
+<span class="ty">int</span> <span class="fn">push</span>(MyQueue *Q, <span class="ty">int</span> x) {
+    <span class="kw">if</span> (Q-&gt;ti == CAP - <span class="num-l">1</span>) <span class="kw">return</span> <span class="num-l">0</span>;      <span class="cm">/* in 满了（简化：不分摊扩容） */</span>
+    Q-&gt;in[++Q-&gt;ti] = x;
+    <span class="kw">return</span> <span class="num-l">1</span>;
+}
+
+<span class="cm">/* ⛔ 只有 out 空的时候才倒，否则顺序会乱 */</span>
+<span class="ty">static</span> <span class="ty">void</span> <span class="fn">shift</span>(MyQueue *Q) {
+    <span class="kw">if</span> (Q-&gt;to != -<span class="num-l">1</span>) <span class="kw">return</span>;
+    <span class="kw">while</span> (Q-&gt;ti &gt;= <span class="num-l">0</span>) {
+        Q-&gt;out[++Q-&gt;to] = Q-&gt;in[Q-&gt;ti--];
+    }
+}
+
+<span class="ty">int</span> <span class="fn">pop</span>(MyQueue *Q, <span class="ty">int</span> *x) {
+    <span class="fn">shift</span>(Q);
+    <span class="kw">if</span> (Q-&gt;to == -<span class="num-l">1</span>) <span class="kw">return</span> <span class="num-l">0</span>;
+    *x = Q-&gt;out[Q-&gt;to--];
+    <span class="kw">return</span> <span class="num-l">1</span>;
+}
+
+<span class="ty">int</span> <span class="fn">peek</span>(MyQueue *Q, <span class="ty">int</span> *x) {
+    <span class="fn">shift</span>(Q);
+    <span class="kw">if</span> (Q-&gt;to == -<span class="num-l">1</span>) <span class="kw">return</span> <span class="num-l">0</span>;
+    *x = Q-&gt;out[Q-&gt;to];
+    <span class="kw">return</span> <span class="num-l">1</span>;
+}
+
+<span class="ty">int</span> <span class="fn">empty</span>(MyQueue *Q) { <span class="kw">return</span> Q-&gt;ti == -<span class="num-l">1</span> &amp;&amp; Q-&gt;to == -<span class="num-l">1</span>; }
+</pre>
+
+    <h3>完整程序（可编译运行）</h3>
+<pre class="prog"><span class="cm">/* 例 3：用两个栈实现队列
+ * in 栈只管进，out 栈只管出。out 空时把 in 全部倒过去。
+ * 编译：gcc ex3.c -o ex3     （TCC：tcc -run ex3.c）
+ */</span>
+<span class="kw">#include</span> &lt;stdio.h&gt;
+
+<span class="kw">#define</span> CAP <span class="num-l">32</span>
+
+<span class="kw">typedef</span> <span class="kw">struct</span> {
+    <span class="ty">int</span> in[CAP],  ti;    <span class="cm">/* ti: in 栈的栈顶，-1 = 空 */</span>
+    <span class="ty">int</span> out[CAP], to;    <span class="cm">/* to: out 栈的栈顶 */</span>
+} MyQueue;
+
+<span class="ty">void</span> <span class="fn">init</span>(MyQueue *Q) { Q-&gt;ti = Q-&gt;to = -<span class="num-l">1</span>; }
+
+<span class="ty">int</span> <span class="fn">push</span>(MyQueue *Q, <span class="ty">int</span> x) {
+    <span class="kw">if</span> (Q-&gt;ti == CAP - <span class="num-l">1</span>) <span class="kw">return</span> <span class="num-l">0</span>;      <span class="cm">/* in 满了（简化：不分摊扩容） */</span>
+    Q-&gt;in[++Q-&gt;ti] = x;
+    <span class="kw">return</span> <span class="num-l">1</span>;
+}
+
+<span class="cm">/* ⛔ 只有 out 空的时候才倒，否则顺序会乱 */</span>
+<span class="ty">static</span> <span class="ty">void</span> <span class="fn">shift</span>(MyQueue *Q) {
+    <span class="kw">if</span> (Q-&gt;to != -<span class="num-l">1</span>) <span class="kw">return</span>;
+    <span class="kw">while</span> (Q-&gt;ti &gt;= <span class="num-l">0</span>) {
+        Q-&gt;out[++Q-&gt;to] = Q-&gt;in[Q-&gt;ti--];
+    }
+}
+
+<span class="ty">int</span> <span class="fn">pop</span>(MyQueue *Q, <span class="ty">int</span> *x) {
+    <span class="fn">shift</span>(Q);
+    <span class="kw">if</span> (Q-&gt;to == -<span class="num-l">1</span>) <span class="kw">return</span> <span class="num-l">0</span>;
+    *x = Q-&gt;out[Q-&gt;to--];
+    <span class="kw">return</span> <span class="num-l">1</span>;
+}
+
+<span class="ty">int</span> <span class="fn">peek</span>(MyQueue *Q, <span class="ty">int</span> *x) {
+    <span class="fn">shift</span>(Q);
+    <span class="kw">if</span> (Q-&gt;to == -<span class="num-l">1</span>) <span class="kw">return</span> <span class="num-l">0</span>;
+    *x = Q-&gt;out[Q-&gt;to];
+    <span class="kw">return</span> <span class="num-l">1</span>;
+}
+
+<span class="ty">int</span> <span class="fn">empty</span>(MyQueue *Q) { <span class="kw">return</span> Q-&gt;ti == -<span class="num-l">1</span> &amp;&amp; Q-&gt;to == -<span class="num-l">1</span>; }
+
+<span class="ty">void</span> <span class="fn">dump</span>(MyQueue *Q, <span class="ty">const</span> <span class="ty">char</span> *act) {
+    <span class="fn">printf</span>(<span class="st">"%-16s → in ["</span>, act);
+    <span class="kw">for</span> (<span class="ty">int</span> i = <span class="num-l">0</span>; i &lt;= Q-&gt;ti; i++) <span class="fn">printf</span>(<span class="st">"%d%s"</span>, Q-&gt;in[i], i &lt; Q-&gt;ti ? <span class="st">" "</span> : <span class="st">""</span>);
+    <span class="fn">printf</span>(<span class="st">"]  out ["</span>);
+    <span class="kw">for</span> (<span class="ty">int</span> i = Q-&gt;to; i &gt;= <span class="num-l">0</span>; i--) <span class="fn">printf</span>(<span class="st">"%d%s"</span>, Q-&gt;out[i], i &gt; <span class="num-l">0</span> ? <span class="st">" "</span> : <span class="st">""</span>);
+    <span class="fn">printf</span>(<span class="st">"]\n"</span>);
+}
+
+<span class="ty">int</span> <span class="fn">main</span>(<span class="ty">void</span>) {
+    MyQueue Q;
+    <span class="fn">init</span>(&amp;Q);
+    <span class="ty">int</span> x;
+
+    <span class="fn">push</span>(&amp;Q, <span class="num-l">1</span>); <span class="fn">dump</span>(&amp;Q, <span class="st">"push 1"</span>);
+    <span class="fn">push</span>(&amp;Q, <span class="num-l">2</span>); <span class="fn">dump</span>(&amp;Q, <span class="st">"push 2"</span>);
+    <span class="fn">push</span>(&amp;Q, <span class="num-l">3</span>); <span class="fn">dump</span>(&amp;Q, <span class="st">"push 3"</span>);
+
+    <span class="cm">/* 第一次 pop：out 是空的 → 倒一次，3 个元素全搬过去 */</span>
+    <span class="fn">pop</span>(&amp;Q, &amp;x); <span class="fn">printf</span>(<span class="st">"pop = %d\n"</span>, x); <span class="fn">dump</span>(&amp;Q, <span class="st">"  （倒过一次后）"</span>);
+
+    <span class="fn">pop</span>(&amp;Q, &amp;x); <span class="fn">printf</span>(<span class="st">"pop = %d\n"</span>, x); <span class="fn">dump</span>(&amp;Q, <span class="st">"  第二次 pop"</span>);
+    <span class="fn">peek</span>(&amp;Q, &amp;x); <span class="fn">printf</span>(<span class="st">"peek = %d\n"</span>, x);
+
+    <span class="cm">/* 关键：此时再 push 4，它会进 in 栈，不影响 out 里剩下的 */</span>
+    <span class="fn">push</span>(&amp;Q, <span class="num-l">4</span>);  <span class="fn">dump</span>(&amp;Q, <span class="st">"push 4"</span>);
+    <span class="fn">pop</span>(&amp;Q, &amp;x); <span class="fn">printf</span>(<span class="st">"pop = %d\n"</span>, x); <span class="fn">dump</span>(&amp;Q, <span class="st">"  先出老元素 3"</span>);
+    <span class="fn">pop</span>(&amp;Q, &amp;x); <span class="fn">printf</span>(<span class="st">"pop = %d\n"</span>, x); <span class="fn">dump</span>(&amp;Q, <span class="st">"  再出 4"</span>);
+
+    <span class="fn">printf</span>(<span class="st">"\n空队列？%d（pop 返回 %d）\n"</span>, <span class="fn">empty</span>(&amp;Q), <span class="fn">pop</span>(&amp;Q, &amp;x));
+
+    <span class="cm">/* 均摊：每个元素一生最多被倒一次 → 总共 2n 次操作 → 均摊 O(1) */</span>
+    <span class="fn">printf</span>(<span class="st">"倒栈次数：每个元素最多进/出 in 和 out 各一次 = 4n 次操作 → 均摊 O(1)\n"</span>);
+    <span class="kw">return</span> <span class="num-l">0</span>;
+}
+</pre>
+
+    <h3>运行结果</h3>
+<pre>push 1           → in [1]  out []
+push 2           → in [1 2]  out []
+push 3           → in [1 2 3]  out []
+pop = 1
+  （倒过一次后） → in []  out [2 3]
+pop = 2
+  第二次 pop  → in []  out [3]
+peek = 3
+push 4           → in [4]  out [3]
+pop = 3
+  先出老元素 3 → in [4]  out []
+pop = 4
+  再出 4       → in []  out []
+
+空队列？1（pop 返回 0）
+倒栈次数：每个元素最多进/出 in 和 out 各一次 = 4n 次操作 → 均摊 O(1)</pre>
+
+    <div class="note soft">
+      <b>反过来想一下：</b>为什么"两个栈做队列"很常见，而"两个队列做栈"很少有人用？
+      因为栈能"整体倒置"（一次倒换就把顺序翻过来），而队列倒来倒去<b>顺序不变</b>——你只能靠"搬 n-1 个"来隔离出栈顶。
+      这就是例 4 的主题，也是它能被当考题的原因：<b>它不高效，但它能证明你理解了两者的本质差别。</b>
+    </div>
+  </section>
+
+<!-- 7 -->
+  <section class="glass" id="ex4">
+    <h2><span class="num">例4</span>用两个队列实现栈</h2>
+
+    <div class="note soft">
+      <b>题目：</b>只用两个队列实现一个栈，支持 <code>push</code> / <code>pop</code> / <code>top</code> / <code>empty</code>。<br>
+      <b>示例：</b>push 1、2、3 → pop 应得 <b>3</b>（后进先出）。
+    </div>
+
+    <h3>思路：队列没法"倒置"，只能"搬走挡路的"</h3>
+    <p>例 3 之所以优雅，是因为栈有"整体倒置"的魔法。队列没有：你把一队人从一个队列搬到另一个队列，
+    <b>相对顺序一点没变</b>（原来 1 在 2 前面，搬过去还是）。所以只能换思路：</p>
+    <p>队列的<b>队尾</b>就是"最后进来的"，也就是我们想要的栈顶。问题在于——队列只能从<b>队头</b>取。
+    那就把<b>队头到队尾前面那 n-1 个</b>依次搬走，剩下最后一个，它既是队尾也是队头，直接取走。</p>
+
+    <h3>分步看：push 1、2、3 → pop</h3>
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:18%">操作</th><th style="width:24%">q1（队头→队尾）</th><th style="width:24%">q2</th><th>动作</th></tr>
+      <tr><td>push 1</td><td>[1]</td><td>[]</td><td>两个都空 → 放 q1</td></tr>
+      <tr><td>push 2</td><td>[1 2]</td><td>[]</td><td>q1 非空 → 放 q1</td></tr>
+      <tr><td>push 3</td><td>[1 2 3]</td><td>[]</td><td>q1 非空 → 放 q1</td></tr>
+      <tr><td><b>pop</b></td><td>[3]</td><td>[]</td><td>把 q1 前 2 个搬到 q2 → q2=[1 2]，剩 3 弹出 ✓</td></tr>
+      <tr><td>push 4</td><td>[3]</td><td>[1 2]</td><td>q1 非空 → 放 q1（此时 q1=[3 4]）</td></tr>
+      <tr><td><b>pop</b></td><td>[]</td><td>[1 2]</td><td>q1 有 2 个 → 搬 1 个到 q2（q2=[1 2 3]），弹出 4 ✓</td></tr>
+    </table></div>
+
+    <div class="note warn">
+      <b>⛔ 两个必踩的坑：</b><br>
+      ① <b>搬完要确认 src 只剩 1 个</b>——循环条件写 <code>i &lt; n - 1</code>，不是 <code>i &lt; n</code>（写错就把答案也搬走了）；<br>
+      ② <b>每轮都要重新判断"哪个队列非空"</b>——因为搬完之后空的是 src，下一次 pop 要反过来用，别写死 q1、q2。
+    </div>
+
+    <h3>还能更省：只用一个队列</h3>
+    <p>把队头元素取出来，<b>立刻再压回队尾</b>，重复 n-1 次。这样转完一圈，原来的队尾就跑到了队头，直接取走。
+    效果一样，还省一个队列。这个写法在面试里是加分项，因为它说明你理解了"搬移"的本质不是"需要第二个容器"，而是"需要改变队头是谁"。</p>
+
+    <h3>核心代码</h3>
+<pre class="snippet"><span class="ty">void</span> <span class="fn">init</span>(MyStack *S) { <span class="fn">qinit</span>(&amp;S-&gt;q1); <span class="fn">qinit</span>(&amp;S-&gt;q2); }
+<span class="ty">int</span>  <span class="fn">empty</span>(MyStack *S) { <span class="kw">return</span> <span class="fn">qempty</span>(&amp;S-&gt;q1) &amp;&amp; <span class="fn">qempty</span>(&amp;S-&gt;q2); }
+
+<span class="cm">/* 入栈：放进"非空的那个"队列队尾；都空就放 q1 */</span>
+<span class="ty">void</span> <span class="fn">push</span>(MyStack *S, <span class="ty">int</span> x) {
+    <span class="kw">if</span> (!<span class="fn">qempty</span>(&amp;S-&gt;q1))      <span class="fn">qpush</span>(&amp;S-&gt;q1, x);
+    <span class="kw">else</span> <span class="kw">if</span> (!<span class="fn">qempty</span>(&amp;S-&gt;q2)) <span class="fn">qpush</span>(&amp;S-&gt;q2, x);
+    <span class="kw">else</span>                      <span class="fn">qpush</span>(&amp;S-&gt;q1, x);
+}
+
+<span class="cm">/* 出栈：把非空队列的前 n-1 个搬到另一个，剩下的那个就是栈顶 */</span>
+<span class="ty">int</span> <span class="fn">pop</span>(MyStack *S, <span class="ty">int</span> *x) {
+    Queue *src = <span class="fn">qempty</span>(&amp;S-&gt;q1) ? &amp;S-&gt;q2 : &amp;S-&gt;q1;
+    Queue *dst = (src == &amp;S-&gt;q1) ? &amp;S-&gt;q2 : &amp;S-&gt;q1;
+    <span class="kw">if</span> (<span class="fn">qempty</span>(src)) <span class="kw">return</span> <span class="num-l">0</span>;
+
+    <span class="ty">int</span> n = <span class="fn">qlen</span>(src), v;
+    <span class="kw">for</span> (<span class="ty">int</span> i = <span class="num-l">0</span>; i &lt; n - <span class="num-l">1</span>; i++) {     <span class="cm">/* 搬走前 n-1 个 */</span>
+        <span class="fn">qpop</span>(src, &amp;v);
+        <span class="fn">qpush</span>(dst, v);
+    }
+    <span class="kw">return</span> <span class="fn">qpop</span>(src, x);                  <span class="cm">/* 最后这个就是答案 */</span>
+}
+
+<span class="ty">int</span> <span class="fn">top</span>(MyStack *S, <span class="ty">int</span> *x) {
+    <span class="kw">if</span> (!<span class="fn">pop</span>(S, x)) <span class="kw">return</span> <span class="num-l">0</span>;
+    <span class="fn">push</span>(S, *x);                          <span class="cm">/* 取完放回去 */</span>
+    <span class="kw">return</span> <span class="num-l">1</span>;
+}
+</pre>
+
+    <h3>完整程序（可编译运行）</h3>
+<pre class="prog"><span class="cm">/* 例 4：用两个队列实现栈
+ * 队列只能"尾进头出"，要做出"后进先出"，就得每次把前 n-1 个搬走。
+ * 编译：gcc ex4.c -o ex4     （TCC：tcc -run ex4.c）
+ */</span>
+<span class="kw">#include</span> &lt;stdio.h&gt;
+
+<span class="kw">#define</span> CAP <span class="num-l">32</span>
+
+<span class="kw">typedef</span> <span class="kw">struct</span> { <span class="ty">int</span> a[CAP]; <span class="ty">int</span> h, t; } Queue;   <span class="cm">/* [h, t) 区间，t 是下一个空位 */</span>
+
+<span class="ty">static</span> <span class="ty">void</span> <span class="fn">qinit</span>(Queue *q)   { q-&gt;h = q-&gt;t = <span class="num-l">0</span>; }
+<span class="ty">static</span> <span class="ty">int</span>  <span class="fn">qempty</span>(Queue *q)  { <span class="kw">return</span> q-&gt;h == q-&gt;t; }
+<span class="ty">static</span> <span class="ty">int</span>  <span class="fn">qlen</span>(Queue *q)    { <span class="kw">return</span> q-&gt;t - q-&gt;h; }
+<span class="ty">static</span> <span class="ty">void</span> <span class="fn">qpush</span>(Queue *q, <span class="ty">int</span> x) { q-&gt;a[q-&gt;t++] = x; }
+<span class="ty">static</span> <span class="ty">int</span>  <span class="fn">qpop</span>(Queue *q, <span class="ty">int</span> *x) { <span class="kw">if</span> (<span class="fn">qempty</span>(q)) <span class="kw">return</span> <span class="num-l">0</span>; *x = q-&gt;a[q-&gt;h++]; <span class="kw">return</span> <span class="num-l">1</span>; }
+
+<span class="kw">typedef</span> <span class="kw">struct</span> { Queue q1, q2; } MyStack;
+
+<span class="ty">void</span> <span class="fn">init</span>(MyStack *S) { <span class="fn">qinit</span>(&amp;S-&gt;q1); <span class="fn">qinit</span>(&amp;S-&gt;q2); }
+<span class="ty">int</span>  <span class="fn">empty</span>(MyStack *S) { <span class="kw">return</span> <span class="fn">qempty</span>(&amp;S-&gt;q1) &amp;&amp; <span class="fn">qempty</span>(&amp;S-&gt;q2); }
+
+<span class="cm">/* 入栈：放进"非空的那个"队列队尾；都空就放 q1 */</span>
+<span class="ty">void</span> <span class="fn">push</span>(MyStack *S, <span class="ty">int</span> x) {
+    <span class="kw">if</span> (!<span class="fn">qempty</span>(&amp;S-&gt;q1))      <span class="fn">qpush</span>(&amp;S-&gt;q1, x);
+    <span class="kw">else</span> <span class="kw">if</span> (!<span class="fn">qempty</span>(&amp;S-&gt;q2)) <span class="fn">qpush</span>(&amp;S-&gt;q2, x);
+    <span class="kw">else</span>                      <span class="fn">qpush</span>(&amp;S-&gt;q1, x);
+}
+
+<span class="cm">/* 出栈：把非空队列的前 n-1 个搬到另一个，剩下的那个就是栈顶 */</span>
+<span class="ty">int</span> <span class="fn">pop</span>(MyStack *S, <span class="ty">int</span> *x) {
+    Queue *src = <span class="fn">qempty</span>(&amp;S-&gt;q1) ? &amp;S-&gt;q2 : &amp;S-&gt;q1;
+    Queue *dst = (src == &amp;S-&gt;q1) ? &amp;S-&gt;q2 : &amp;S-&gt;q1;
+    <span class="kw">if</span> (<span class="fn">qempty</span>(src)) <span class="kw">return</span> <span class="num-l">0</span>;
+
+    <span class="ty">int</span> n = <span class="fn">qlen</span>(src), v;
+    <span class="kw">for</span> (<span class="ty">int</span> i = <span class="num-l">0</span>; i &lt; n - <span class="num-l">1</span>; i++) {     <span class="cm">/* 搬走前 n-1 个 */</span>
+        <span class="fn">qpop</span>(src, &amp;v);
+        <span class="fn">qpush</span>(dst, v);
+    }
+    <span class="kw">return</span> <span class="fn">qpop</span>(src, x);                  <span class="cm">/* 最后这个就是答案 */</span>
+}
+
+<span class="ty">int</span> <span class="fn">top</span>(MyStack *S, <span class="ty">int</span> *x) {
+    <span class="kw">if</span> (!<span class="fn">pop</span>(S, x)) <span class="kw">return</span> <span class="num-l">0</span>;
+    <span class="fn">push</span>(S, *x);                          <span class="cm">/* 取完放回去 */</span>
+    <span class="kw">return</span> <span class="num-l">1</span>;
+}
+
+<span class="ty">void</span> <span class="fn">dump</span>(MyStack *S, <span class="ty">const</span> <span class="ty">char</span> *act) {
+    Queue *src = <span class="fn">qempty</span>(&amp;S-&gt;q1) ? &amp;S-&gt;q2 : &amp;S-&gt;q1;
+    <span class="fn">printf</span>(<span class="st">"%-14s → 队列 ["</span>, act);
+    <span class="kw">for</span> (<span class="ty">int</span> i = src-&gt;h; i &lt; src-&gt;t; i++) <span class="fn">printf</span>(<span class="st">"%d%s"</span>, src-&gt;a[i], i &lt; src-&gt;t - <span class="num-l">1</span> ? <span class="st">" "</span> : <span class="st">""</span>);
+    <span class="fn">printf</span>(<span class="st">"]\n"</span>);
+}
+
+<span class="ty">int</span> <span class="fn">main</span>(<span class="ty">void</span>) {
+    MyStack S;
+    <span class="fn">init</span>(&amp;S);
+    <span class="ty">int</span> x;
+
+    <span class="fn">push</span>(&amp;S, <span class="num-l">1</span>); <span class="fn">dump</span>(&amp;S, <span class="st">"push 1"</span>);
+    <span class="fn">push</span>(&amp;S, <span class="num-l">2</span>); <span class="fn">dump</span>(&amp;S, <span class="st">"push 2"</span>);
+    <span class="fn">push</span>(&amp;S, <span class="num-l">3</span>); <span class="fn">dump</span>(&amp;S, <span class="st">"push 3"</span>);
+
+    <span class="cm">/* pop 3：q1 里是 [1 2 3]，把 1 2 搬到 q2，剩 3 弹出 */</span>
+    <span class="fn">pop</span>(&amp;S, &amp;x); <span class="fn">printf</span>(<span class="st">"pop = %d  ← 搬了 2 个\n"</span>, x); <span class="fn">dump</span>(&amp;S, <span class="st">"  pop 之后"</span>);
+    <span class="fn">pop</span>(&amp;S, &amp;x); <span class="fn">printf</span>(<span class="st">"pop = %d  ← 又搬了 1 个\n"</span>, x); <span class="fn">dump</span>(&amp;S, <span class="st">"  pop 之后"</span>);
+    <span class="fn">push</span>(&amp;S, <span class="num-l">4</span>); <span class="fn">dump</span>(&amp;S, <span class="st">"push 4"</span>);
+
+    <span class="fn">top</span>(&amp;S, &amp;x); <span class="fn">printf</span>(<span class="st">"top = %d（取完放回）\n"</span>, x);
+    <span class="fn">pop</span>(&amp;S, &amp;x); <span class="fn">printf</span>(<span class="st">"pop = %d\n"</span>, x);
+    <span class="fn">pop</span>(&amp;S, &amp;x); <span class="fn">printf</span>(<span class="st">"pop = %d\n"</span>, x);
+
+    <span class="fn">printf</span>(<span class="st">"\n空栈？%d（再 pop 返回 %d）\n"</span>, <span class="fn">empty</span>(&amp;S), <span class="fn">pop</span>(&amp;S, &amp;x));
+    <span class="fn">printf</span>(<span class="st">"代价：pop 要搬 n-1 个 → 单次 O(n)。所以工程上没人这么干，\n"</span>);
+    <span class="fn">printf</span>(<span class="st">"      它只是用来考「你对两种结构理解得透不透」。\n"</span>);
+    <span class="kw">return</span> <span class="num-l">0</span>;
+}
+</pre>
+
+    <h3>运行结果</h3>
+<pre>push 1         → 队列 [1]
+push 2         → 队列 [1 2]
+push 3         → 队列 [1 2 3]
+pop = 3  ← 搬了 2 个
+  pop 之后   → 队列 [1 2]
+pop = 2  ← 又搬了 1 个
+  pop 之后   → 队列 [1]
+push 4         → 队列 [1 4]
+top = 4（取完放回）
+pop = 4
+pop = 1
+
+空栈？1（再 pop 返回 0）
+代价：pop 要搬 n-1 个 → 单次 O(n)。所以工程上没人这么干，
+      它只是用来考「你对两种结构理解得透不透」。</pre>
+
+    <div class="note">
+      <b>复杂度老实交代：</b><code>pop</code> 要搬 n-1 个 → <b>单次 O(n)</b>，总代价 O(n²)。
+      所以工程上没人这么干。它存在的意义是考题：<b>能不能在"结构不匹配"的情况下硬凑出想要的行为</b>。
+      答题时把"为什么慢"写出来，比只写代码更能得分。
+    </div>
+  </section>
+
+  <!-- 8 -->
+  <section class="glass" id="ex5">
+    <h2><span class="num">例5</span>每日温度：单调栈的模板</h2>
+
+    <div class="note soft">
+      <b>题目：</b>给一个温度数组，对每一天求"<b>还要等几天才会出现更高的温度</b>"；等不到就记 0。<br>
+      <b>示例：</b><code>73 74 75 71 69 72 76 73</code> → <code>1 1 4 2 1 1 0 0</code>
+    </div>
+
+    <h3>思路：暴力 O(n²) 为什么慢，慢在哪</h3>
+    <p>暴力的写法是"对每天往右找第一个更大的"。问题在于<b>大量重复扫描</b>：
+    75 那天要找 4 步，71 那天也要往后扫过 69、72 才找到 76——<b>同一段路被走了好几遍</b>。</p>
+    <p>换个角度：与其"每天去找答案"，不如<b>让答案来找人</b>。所有"还没等到更暖的天"都排队等着，
+    新的一天到来时，看它能解决掉队里的哪些人。</p>
+    <p>而这个"等待队列"有个性质：<b>如果后面的天比前面的天还暖，那前面那天就永远等不到了</b>（它更早，却更冷）——
+    可以直接踢掉。于是等待队列从栈底到栈顶<b>单调递减</b>，新元素一来就把比它小的全弹掉。这就是<b>单调栈</b>。</p>
+
+    <h3>分步看：栈里存的是"还没等到答案的下标"</h3>
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:8%">i</th><th style="width:12%">温度</th><th style="width:26%">栈（底→顶，存下标）</th><th style="width:26%">弹出的下标 → 答案</th><th>说明</th></tr>
+      <tr><td>0</td><td>73</td><td>[0]</td><td>—</td><td>第一个，进栈等</td></tr>
+      <tr><td>1</td><td>74</td><td>[1]</td><td>0 → 1-0 = <b>1</b></td><td>74 &gt; 73，第 0 天解决，出栈</td></tr>
+      <tr><td>2</td><td>75</td><td>[2]</td><td>1 → 2-1 = <b>1</b></td><td>同理</td></tr>
+      <tr><td>3</td><td>71</td><td>[2 3]</td><td>—</td><td>71 更冷，进栈（栈仍递减）</td></tr>
+      <tr><td>4</td><td>69</td><td>[2 3 4]</td><td>—</td><td>更冷，进栈</td></tr>
+      <tr><td>5</td><td>72</td><td>[2 5]</td><td>4 → 5-4 = <b>1</b>；3 → 5-3 = <b>2</b></td><td>72 一次弹掉 69 和 71</td></tr>
+      <tr><td>6</td><td>76</td><td>[6]</td><td>5 → 6-5 = <b>1</b>；2 → 6-2 = <b>4</b></td><td>76 一次弹掉 72 和 75</td></tr>
+      <tr><td>7</td><td>73</td><td>[6 7]</td><td>—</td><td>73 更冷，进栈</td></tr>
+      <tr><td>结束</td><td>—</td><td>[6 7] 剩两个人</td><td>都记 <b>0</b></td><td>76、73 后面没有更暖的</td></tr>
+    </table></div>
+
+    <div class="note good">
+      <b>看懂这张表，你就懂了所有单调栈题：</b>栈里的人是"在等"的，新元素是"来解"的。
+      <b>它一次能解掉一串人</b>（第 6 步一口气解决 5 和 2），所以虽然里面有 while，
+      每个下标总共只入栈一次、出栈一次 → 总代价 O(n)。
+    </div>
+
+    <h3>三个变体，同一个模板</h3>
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:32%">题目</th><th style="width:26%">栈里存什么</th><th>弹出时算什么</th></tr>
+      <tr><td>每日温度（本题）</td><td>下标</td><td>天数差 <code>i - st[top]</code></td></tr>
+      <tr><td>下一个更大元素</td><td>下标或值</td><td>记录 <code>ng[st[top]] = a[i]</code></td></tr>
+      <tr><td>柱状图最大矩形</td><td>下标 + 哨兵 0/0</td><td>面积 <code>h * (i - st[top] - 1)</code></td></tr>
+    </table></div>
+
+    <h3>核心代码</h3>
+<pre class="snippet"><span class="ty">void</span> <span class="fn">dailyTemps</span>(<span class="ty">const</span> <span class="ty">int</span> *t, <span class="ty">int</span> n, <span class="ty">int</span> *ans) {
+    <span class="ty">int</span> st[MAXN], top = -<span class="num-l">1</span>;
+
+    <span class="kw">for</span> (<span class="ty">int</span> i = <span class="num-l">0</span>; i &lt; n; i++) {
+        <span class="cm">/* 新元素比栈顶高 → 栈顶那个人等到答案了 */</span>
+        <span class="kw">while</span> (top &gt;= <span class="num-l">0</span> &amp;&amp; t[st[top]] &lt; t[i]) {
+            ans[st[top]] = i - st[top];       <span class="cm">/* 距离 = 当前下标 - 它的下标 */</span>
+            top--;                            <span class="cm">/* 它已经解决，出栈 */</span>
+        }
+        st[++top] = i;                        <span class="cm">/* 自己进栈，等后面的人来解 */</span>
+    }
+    <span class="cm">/* 栈里剩下的都没等到更暖的天 → 记 0 */</span>
+    <span class="kw">while</span> (top &gt;= <span class="num-l">0</span>) ans[st[top--]] = <span class="num-l">0</span>;
+}
+</pre>
+
+    <h3>完整程序（可编译运行）</h3>
+<pre class="prog"><span class="cm">/* 例 5：每日温度（单调栈的模板题）
+ * 给每天的温度，对每一天求"还要等几天才会更暖"，等不到记 0。
+ * 编译：gcc ex5.c -o ex5     （TCC：tcc -run ex5.c）
+ */</span>
+<span class="kw">#include</span> &lt;stdio.h&gt;
+
+<span class="kw">#define</span> MAXN <span class="num-l">64</span>
+
+<span class="cm">/* 单调栈：栈里存**下标**，对应温度从栈底到栈顶单调递减 */</span>
+<span class="ty">void</span> <span class="fn">dailyTemps</span>(<span class="ty">const</span> <span class="ty">int</span> *t, <span class="ty">int</span> n, <span class="ty">int</span> *ans) {
+    <span class="ty">int</span> st[MAXN], top = -<span class="num-l">1</span>;
+
+    <span class="kw">for</span> (<span class="ty">int</span> i = <span class="num-l">0</span>; i &lt; n; i++) {
+        <span class="cm">/* 新元素比栈顶高 → 栈顶那个人等到答案了 */</span>
+        <span class="kw">while</span> (top &gt;= <span class="num-l">0</span> &amp;&amp; t[st[top]] &lt; t[i]) {
+            ans[st[top]] = i - st[top];       <span class="cm">/* 距离 = 当前下标 - 它的下标 */</span>
+            top--;                            <span class="cm">/* 它已经解决，出栈 */</span>
+        }
+        st[++top] = i;                        <span class="cm">/* 自己进栈，等后面的人来解 */</span>
+    }
+    <span class="cm">/* 栈里剩下的都没等到更暖的天 → 记 0 */</span>
+    <span class="kw">while</span> (top &gt;= <span class="num-l">0</span>) ans[st[top--]] = <span class="num-l">0</span>;
+}
+
+<span class="ty">int</span> <span class="fn">main</span>(<span class="ty">void</span>) {
+    <span class="ty">int</span> t[] = {<span class="num-l">73</span>, <span class="num-l">74</span>, <span class="num-l">75</span>, <span class="num-l">71</span>, <span class="num-l">69</span>, <span class="num-l">72</span>, <span class="num-l">76</span>, <span class="num-l">73</span>};
+    <span class="ty">int</span> n = <span class="num-l">8</span>;
+    <span class="ty">int</span> ans[MAXN];
+    <span class="fn">dailyTemps</span>(t, n, ans);
+
+    <span class="fn">printf</span>(<span class="st">"温度   "</span>);
+    <span class="kw">for</span> (<span class="ty">int</span> i = <span class="num-l">0</span>; i &lt; n; i++) <span class="fn">printf</span>(<span class="st">"%4d"</span>, t[i]);
+    <span class="fn">printf</span>(<span class="st">"\n答案   "</span>);
+    <span class="kw">for</span> (<span class="ty">int</span> i = <span class="num-l">0</span>; i &lt; n; i++) <span class="fn">printf</span>(<span class="st">"%4d"</span>, ans[i]);
+    <span class="fn">printf</span>(<span class="st">"\n\n说明：74 的答案是 1（第二天 75 就更高）；75 答案是 4（等到 76 那天）；\n"</span>);
+    <span class="fn">printf</span>(<span class="st">"      最后两天 76、73 后面没有更高的 → 0。\n"</span>);
+
+    <span class="cm">/* 手推关键几步：i=6 那天 76 一来，栈里 75/72/71/69 全被一次弹掉 */</span>
+    <span class="fn">printf</span>(<span class="st">"\n换个问法：下一个更大元素（不限制距离）\n"</span>);
+    <span class="ty">int</span> a[] = {<span class="num-l">2</span>, <span class="num-l">1</span>, <span class="num-l">5</span>, <span class="num-l">3</span>, <span class="num-l">6</span>, <span class="num-l">4</span>};
+    <span class="ty">int</span> m = <span class="num-l">6</span>, ng[MAXN];
+    <span class="ty">int</span> st[MAXN], top = -<span class="num-l">1</span>;
+    <span class="kw">for</span> (<span class="ty">int</span> i = <span class="num-l">0</span>; i &lt; m; i++) ng[i] = -<span class="num-l">1</span>;
+    <span class="kw">for</span> (<span class="ty">int</span> i = <span class="num-l">0</span>; i &lt; m; i++) {
+        <span class="kw">while</span> (top &gt;= <span class="num-l">0</span> &amp;&amp; a[st[top]] &lt; a[i]) { ng[st[top]] = a[i]; top--; }
+        st[++top] = i;
+    }
+    <span class="kw">for</span> (<span class="ty">int</span> i = <span class="num-l">0</span>; i &lt; m; i++)
+        <span class="fn">printf</span>(<span class="st">"  %d 的下一个更大元素 = %d\n"</span>, a[i], ng[i] == -<span class="num-l">1</span> ? -<span class="num-l">1</span> : ng[i]);
+    <span class="fn">printf</span>(<span class="st">"（没有更大的输出 -1）\n"</span>);
+    <span class="kw">return</span> <span class="num-l">0</span>;
+}
+</pre>
+
+    <h3>运行结果</h3>
+<pre>温度     73  74  75  71  69  72  76  73
+答案      1   1   4   2   1   1   0   0
+
+说明：74 的答案是 1（第二天 75 就更高）；75 答案是 4（等到 76 那天）；
+      最后两天 76、73 后面没有更高的 → 0。
+
+换个问法：下一个更大元素（不限制距离）
+  2 的下一个更大元素 = 5
+  1 的下一个更大元素 = 5
+  5 的下一个更大元素 = 6
+  3 的下一个更大元素 = 6
+  6 的下一个更大元素 = -1
+  4 的下一个更大元素 = -1
+（没有更大的输出 -1）</pre>
+
+    <div class="note warn">
+      <b>两个易错点：</b><br>
+      ① <b>存下标，不存值</b>——要算"距离"必须有下标；只存值的话，值相同的两个元素分不清谁是谁；<br>
+      ② <b><code>&lt;</code> 还是 <code>&lt;=</code></b>——问"更高的温度"用 <code>&lt;</code>（相等不算），
+      问"大于等于"才用 <code>&lt;=</code>。这一处写错，含重复值的用例全错。
+    </div>
+  </section>
+
+  <!-- 9 -->
+  <section class="glass" id="ex6">
+    <h2><span class="num">例6</span>最长有效括号：从 O(n³) 到 O(1) 空间</h2>
+
+    <div class="note soft">
+      <b>题目：</b>给一个只含 <code>(</code> 和 <code>)</code> 的字符串，求<b>最长的、括号正确配对的连续子串</b>长度。<br>
+      <b>示例：</b><code>(()</code> → 2 ｜ <code>)()())</code> → 4 ｜ <code>)(</code> → 0 ｜ <code>()(())</code> → 6
+    </div>
+
+    <h3>思路：三级优化，每级都问"我们刚才多算了什么"</h3>
+    <p><b>① 暴力 O(n³)：</b>枚举所有子串，每个子串再用栈判一次是否合法——两重循环套一次扫描。</p>
+    <p><b>② 聪明一点的暴力 O(n²)：</b>固定左端点，往右扫一遍，边走边用计数器判（多一个 <code>)</code> 就立刻停下）。省掉了内层那次完整扫描。</p>
+    <p><b>③ 栈 O(n)：</b>不枚举左端点了，<b>让栈来记住"上一个配不上的位置"</b>——栈底永远放着"最后一个断点"。
+    每配上一对 <code>(...)</code>，就用"当前位置 − 断点位置"直接算出以当前字符结尾的最长长度。</p>
+
+    <h3>分步看：<code>)()())</code>（答案是 4）</h3>
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:8%">i</th><th style="width:10%">字符</th><th style="width:28%">栈（底→顶，存下标）</th><th style="width:16%">当前长度</th><th>说明</th></tr>
+      <tr><td>—</td><td>—</td><td>[-1]</td><td>—</td><td>先放哨兵 -1：相当于"第 -1 位是断点"</td></tr>
+      <tr><td>0</td><td>)</td><td>[0]</td><td>0</td><td>弹出 -1 后栈空了 → 这个 <code>)</code> 是多余的，它成为新断点</td></tr>
+      <tr><td>1</td><td>(</td><td>[0 1]</td><td>0</td><td>左括号只记位置</td></tr>
+      <tr><td>2</td><td>)</td><td>[0]</td><td>2 - 0 = <b>2</b></td><td>配上了：长度 = 2 − 断点 0</td></tr>
+      <tr><td>3</td><td>(</td><td>[0 3]</td><td>—</td><td>记位置</td></tr>
+      <tr><td>4</td><td>)</td><td>[0]</td><td>4 - 0 = <b>4</b></td><td>配上了，长度刷新为 4</td></tr>
+      <tr><td>5</td><td>)</td><td>[5]</td><td>0</td><td>弹出 0 后栈空 → 多余，成为新断点</td></tr>
+      <tr><td>结束</td><td></td><td></td><td><b>best = 4</b></td><td></td></tr>
+    </table></div>
+
+    <h3>还能更狠：只用一个计数器，O(1) 空间</h3>
+    <p>观察：一段有效括号里，<b>左括号数必然等于右括号数</b>。所以从左往右扫，两个计数器 <code>l</code>、<code>r</code>：</p>
+    <ul>
+      <li><code>l == r</code> → 这一段整段有效，长度 <code>2r</code>；</li>
+      <li><code>r &gt; l</code> → 右括号多了，<b>后面再怎么补都救不回来</b>，两个计数器清零重来。</li>
+    </ul>
+    <p>但只扫一遍有漏：<code>((()</code> 从左扫时 <code>l</code> 一直大于 <code>r</code>，永远等不到相等，也不会结算。
+    所以<b>再从右往左扫一遍</b>，这次判断条件反过来（<code>l &gt; r</code> 时清零）。两遍取最大，答案就完整了。</p>
+
+    <div class="note good">
+      <b>这题的考点不是"会不会写栈"，而是"能不能看出栈其实没用上全部能力"。</b>
+      <code>longestByStack</code> 里那个栈只做了两件事：记位置、当断点。既然只需要"最后一个断点"，
+      那就退化成<b>两个计数器</b>——这就是从 O(n) 空间优化到 O(1) 的思维路径。<b>凡是"栈其实只用了栈顶"的题，都值得这样想一遍。</b>
+    </div>
+
+    <h3>核心代码（两种解法）</h3>
+<pre class="snippet"><span class="ty">int</span> <span class="fn">longestByStack</span>(<span class="ty">const</span> <span class="ty">char</span> *s) {
+    <span class="ty">int</span> st[MAXN], top = -<span class="num-l">1</span>;
+    <span class="ty">int</span> best = <span class="num-l">0</span>;
+
+    st[++top] = -<span class="num-l">1</span>;                     <span class="cm">/* 哨兵：相当于"第 -1 位是断点" */</span>
+    <span class="kw">for</span> (<span class="ty">int</span> i = <span class="num-l">0</span>; s[i]; i++) {
+        <span class="kw">if</span> (s[i] == <span class="st">'('</span>) {
+            st[++top] = i;              <span class="cm">/* 左括号：只记位置 */</span>
+        } <span class="kw">else</span> {
+            top--;                      <span class="cm">/* 右括号：和栈顶那个 '(' 配对 */</span>
+            <span class="kw">if</span> (top &lt; <span class="num-l">0</span>) {
+                st[++top] = i;          <span class="cm">/* 多出来的 ')' → 它成了新的断点 */</span>
+            } <span class="kw">else</span> {
+                <span class="ty">int</span> len = i - st[top];  <span class="cm">/* 当前长度 = 自己的位置 - 断点位置 */</span>
+                <span class="kw">if</span> (len &gt; best) best = len;
+            }
+        }
+    }
+    <span class="kw">return</span> best;
+}
+
+<span class="cm">/* ---------- 解法②：左右各扫一遍，只用两个计数器 ---------- */</span>
+<span class="ty">int</span> <span class="fn">longestByCount</span>(<span class="ty">const</span> <span class="ty">char</span> *s) {
+    <span class="ty">int</span> best = <span class="num-l">0</span>, l = <span class="num-l">0</span>, r = <span class="num-l">0</span>, n = (<span class="ty">int</span>)<span class="fn">strlen</span>(s);
+
+    <span class="cm">/* 正向：以 r 为界，l == r 时整段有效 */</span>
+    <span class="kw">for</span> (<span class="ty">int</span> i = <span class="num-l">0</span>; i &lt; n; i++) {
+        <span class="kw">if</span> (s[i] == <span class="st">'('</span>) l++; <span class="kw">else</span> r++;
+        <span class="kw">if</span> (l == r) { <span class="kw">if</span> (<span class="num-l">2</span> * r &gt; best) best = <span class="num-l">2</span> * r; }
+        <span class="kw">else</span> <span class="kw">if</span> (r &gt; l) { l = r = <span class="num-l">0</span>; }       <span class="cm">/* 右括号多了，后面全废，重来 */</span>
+    }
+    <span class="cm">/* 反向：处理 "((()" 这种正向扫不出来的（左括号多时正向不会结算） */</span>
+    l = r = <span class="num-l">0</span>;
+    <span class="kw">for</span> (<span class="ty">int</span> i = n - <span class="num-l">1</span>; i &gt;= <span class="num-l">0</span>; i--) {
+        <span class="kw">if</span> (s[i] == <span class="st">'('</span>) l++; <span class="kw">else</span> r++;
+        <span class="kw">if</span> (l == r) { <span class="kw">if</span> (<span class="num-l">2</span> * l &gt; best) best = <span class="num-l">2</span> * l; }
+        <span class="kw">else</span> <span class="kw">if</span> (l &gt; r) { l = r = <span class="num-l">0</span>; }
+    }
+    <span class="kw">return</span> best;
+}
+</pre>
+
+    <h3>完整程序（可编译运行）</h3>
+<pre class="prog"><span class="cm">/* 例 6：最长有效括号
+ * 给一个只含 ( 和 ) 的串，求最长的"括号配对正确"的连续子串长度。
+ * 两种解法：① 栈 + 哨兵  ② 双向计数（O(1) 空间）
+ * 编译：gcc ex6.c -o ex6     （TCC：tcc -run ex6.c）
+ */</span>
+<span class="kw">#include</span> &lt;stdio.h&gt;
+<span class="kw">#include</span> &lt;string.h&gt;
+
+<span class="kw">#define</span> MAXN <span class="num-l">256</span>
+
+<span class="cm">/* ---------- 解法①：栈里存下标，栈底永远是"最后一个没配上的位置" ---------- */</span>
+<span class="ty">int</span> <span class="fn">longestByStack</span>(<span class="ty">const</span> <span class="ty">char</span> *s) {
+    <span class="ty">int</span> st[MAXN], top = -<span class="num-l">1</span>;
+    <span class="ty">int</span> best = <span class="num-l">0</span>;
+
+    st[++top] = -<span class="num-l">1</span>;                     <span class="cm">/* 哨兵：相当于"第 -1 位是断点" */</span>
+    <span class="kw">for</span> (<span class="ty">int</span> i = <span class="num-l">0</span>; s[i]; i++) {
+        <span class="kw">if</span> (s[i] == <span class="st">'('</span>) {
+            st[++top] = i;              <span class="cm">/* 左括号：只记位置 */</span>
+        } <span class="kw">else</span> {
+            top--;                      <span class="cm">/* 右括号：和栈顶那个 '(' 配对 */</span>
+            <span class="kw">if</span> (top &lt; <span class="num-l">0</span>) {
+                st[++top] = i;          <span class="cm">/* 多出来的 ')' → 它成了新的断点 */</span>
+            } <span class="kw">else</span> {
+                <span class="ty">int</span> len = i - st[top];  <span class="cm">/* 当前长度 = 自己的位置 - 断点位置 */</span>
+                <span class="kw">if</span> (len &gt; best) best = len;
+            }
+        }
+    }
+    <span class="kw">return</span> best;
+}
+
+<span class="cm">/* ---------- 解法②：左右各扫一遍，只用两个计数器 ---------- */</span>
+<span class="ty">int</span> <span class="fn">longestByCount</span>(<span class="ty">const</span> <span class="ty">char</span> *s) {
+    <span class="ty">int</span> best = <span class="num-l">0</span>, l = <span class="num-l">0</span>, r = <span class="num-l">0</span>, n = (<span class="ty">int</span>)<span class="fn">strlen</span>(s);
+
+    <span class="cm">/* 正向：以 r 为界，l == r 时整段有效 */</span>
+    <span class="kw">for</span> (<span class="ty">int</span> i = <span class="num-l">0</span>; i &lt; n; i++) {
+        <span class="kw">if</span> (s[i] == <span class="st">'('</span>) l++; <span class="kw">else</span> r++;
+        <span class="kw">if</span> (l == r) { <span class="kw">if</span> (<span class="num-l">2</span> * r &gt; best) best = <span class="num-l">2</span> * r; }
+        <span class="kw">else</span> <span class="kw">if</span> (r &gt; l) { l = r = <span class="num-l">0</span>; }       <span class="cm">/* 右括号多了，后面全废，重来 */</span>
+    }
+    <span class="cm">/* 反向：处理 "((()" 这种正向扫不出来的（左括号多时正向不会结算） */</span>
+    l = r = <span class="num-l">0</span>;
+    <span class="kw">for</span> (<span class="ty">int</span> i = n - <span class="num-l">1</span>; i &gt;= <span class="num-l">0</span>; i--) {
+        <span class="kw">if</span> (s[i] == <span class="st">'('</span>) l++; <span class="kw">else</span> r++;
+        <span class="kw">if</span> (l == r) { <span class="kw">if</span> (<span class="num-l">2</span> * l &gt; best) best = <span class="num-l">2</span> * l; }
+        <span class="kw">else</span> <span class="kw">if</span> (l &gt; r) { l = r = <span class="num-l">0</span>; }
+    }
+    <span class="kw">return</span> best;
+}
+
+<span class="ty">int</span> <span class="fn">main</span>(<span class="ty">void</span>) {
+    <span class="ty">const</span> <span class="ty">char</span> *cases[] = {
+        <span class="st">"(()"</span>,          <span class="cm">/* 2：取 "( )" */</span>
+        <span class="st">")()())"</span>,       <span class="cm">/* 4："()()" */</span>
+        <span class="st">""</span>,             <span class="cm">/* 0 */</span>
+        <span class="st">"()(()"</span>,        <span class="cm">/* 2：第三个 '(' 断开了 */</span>
+        <span class="st">"()(())"</span>,       <span class="cm">/* 6：整串有效 */</span>
+        <span class="st">"((()))"</span>,       <span class="cm">/* 6 */</span>
+        <span class="st">"())()"</span>,        <span class="cm">/* 2：第一个 ')' 多余 */</span>
+    };
+    <span class="ty">int</span> n = <span class="num-l">7</span>;
+
+    <span class="fn">printf</span>(<span class="st">"%-14s %-10s %-10s\n"</span>, <span class="st">"输入串"</span>, <span class="st">"栈解法"</span>, <span class="st">"计数法"</span>);
+    <span class="fn">printf</span>(<span class="st">"------------------------------------\n"</span>);
+    <span class="kw">for</span> (<span class="ty">int</span> i = <span class="num-l">0</span>; i &lt; n; i++) {
+        <span class="fn">printf</span>(<span class="st">"%-14s %-10d %-10d\n"</span>,
+               cases[i][<span class="num-l">0</span>] ? cases[i] : <span class="st">"(空串)"</span>,
+               <span class="fn">longestByStack</span>(cases[i]), <span class="fn">longestByCount</span>(cases[i]));
+    }
+
+    <span class="fn">printf</span>(<span class="st">"\n两个解法结果必须一致（不一致说明有一边写错了）。\n"</span>);
+    <span class="fn">printf</span>(<span class="st">"复杂度：栈解法 O(n) 时间 / O(n) 空间；计数法 O(n) 时间 / O(1) 空间。\n"</span>);
+    <span class="kw">return</span> <span class="num-l">0</span>;
+}
+</pre>
+
+    <h3>运行结果</h3>
+<pre>输入串      栈解法  计数法 
+------------------------------------
+(()            2          2         
+)()())         4          4         
+(空串)       0          0         
+()(()          2          2         
+()(())         6          6         
+((()))         6          6         
+())()          2          2         
+
+两个解法结果必须一致（不一致说明有一边写错了）。
+复杂度：栈解法 O(n) 时间 / O(n) 空间；计数法 O(n) 时间 / O(1) 空间。</pre>
+
+    <div class="note warn">
+      <b>两个易错点：</b><br>
+      ① <b>忘了哨兵</b>：不放 <code>-1</code>，第一个字符就是 <code>)</code> 时栈会弹空，后面所有计算都错；<br>
+      ② <b>计数法只扫一遍</b>：<code>((()</code>、<code>(()</code> 这类"左括号多"的串只有一个方向的扫描能算出来，
+      必须<b>左右各扫一遍</b>。
+    </div>
+  </section>
+
+  <!-- 10 -->
+  <section class="glass" id="pit">
+    <h2><span class="num">⚠</span>易错总表：12 条</h2>
+    <p class="lead">这 12 条是栈和队列混着考时最容易丢分的地方。前 6 条是两讲里的老坑，后 6 条是这一讲新出现的。</p>
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:5%">#</th><th style="width:45%">错误写法 / 错误理解</th><th style="width:50%">正确做法</th></tr>
+      <tr><td>1</td><td><code>top = 0</code> 表示空，又用 <code>top + 1</code> 算个数</td><td>个数永远多 1。要么 <code>top=-1</code> 配 <code>top+1</code>，要么 <code>top=0</code> 配 <code>top</code>，一套到底</td></tr>
+      <tr><td>2</td><td>入栈写 <code>data[top++] = x</code></td><td>会把值写进<b>旧的栈顶</b>覆盖它。入栈用 <code>data[++top]</code>，出栈用 <code>top--</code></td></tr>
+      <tr><td>3</td><td>链栈 <code>push(Node *top, ...)</code> 传一级指针</td><td>函数内改不动外面的头指针 → 新结点丢失。要 <code>Node **top</code> 或返回新栈顶</td></tr>
+      <tr><td>4</td><td>循环队列长度写 <code>rear - front</code></td><td>绕圈后是负数。<code>(rear - front + MAX) % MAX</code></td></tr>
+      <tr><td>5</td><td>循环队列不牺牲单元，还硬用 <code>front == rear</code> 判满</td><td>空和满无法区分。牺牲一格，或用计数器 <code>size</code>、标志位 <code>tag</code></td></tr>
+      <tr><td>6</td><td>链队列删掉最后一个结点时忘了 <code>rear = NULL</code></td><td>rear 变野指针，下次入队写已释放内存（"偶发崩溃"的经典来源）</td></tr>
+      <tr><td>7</td><td>两个栈做队列时，<b>每次 pop 都倒</b></td><td>顺序会乱（新元素翻到上面），复杂度还退化 O(n)。<b>只有 out 空时才倒</b></td></tr>
+      <tr><td>8</td><td>两个队列做栈时，搬完不检查 src 剩几个 / 写死用 q1</td><td>循环到 <code>n-1</code>（留一个当答案）；每轮重新判断哪个队列非空</td></tr>
+      <tr><td>9</td><td>单调栈/单调队列<b>存值不存下标</b></td><td>算不出距离，也分不清重复值。一律存下标</td></tr>
+      <tr><td>10</td><td>单调队列忘了先踢"过期队头"</td><td>输出的是<b>已滑出窗口</b>的最大值。每步先检查 <code>dq[head] &lt;= i-k</code></td></tr>
+      <tr><td>11</td><td>最小栈的辅助栈不同步，pop 时不管它</td><td>同步版跟着 <code>top--</code> 就行；不同步版必须判断"弹的是不是当前最小"</td></tr>
+      <tr><td>12</td><td>"栈溢出"当成"数组越界"</td><td>上溢 = 顺序栈满了还 push；栈溢出 = 递归太深撑爆线程栈。两件事</td></tr>
+    </table></div>
+    <div class="note good">
+      <b>背法：</b>1–3 记成"<b>栈的三个差一</b>"，4–6 记成"<b>队列的三个边界</b>"，7–8 记成"<b>互相实现的两个命门</b>"，
+      9–10 记成"<b>单调结构的两条铁律</b>"，11–12 记成"<b>两个容易混淆的说法</b>"。五组各二三条，考前默一遍。
+    </div>
+  </section>
+
+  <!-- 11 -->
+  <section class="glass" id="faq">
+    <h2><span class="num">❓</span>你可能会问的 10 个问题</h2>
+    <p class="lead">这些问题是我猜你做完六道题后会问的，逐个答。</p>
+    <div class="qa">
+      <details>
+        <summary>1. 出栈序列的题，考场上要不要真去模拟？</summary>
+        <div class="a">
+          要，但只用脑子模拟。标准判据：<b>小数先出，则它后面不能有"倒序"出现的元素</b>。<br>
+          例如出栈 <code>3 1 2</code>：1 比 2 先出，可 2 在 1 后面才入栈 → 2 必须比 1 先出，矛盾 → 不可能。<br>
+          手推三点：① 谁已经进栈了 ② 栈顶是谁 ③ 下一个能进的是几。
+        </div>
+      </details>
+      <details>
+        <summary>2. 合法出栈序列的个数为什么是卡特兰数？</summary>
+        <div class="a">
+          因为"每个元素入栈/出栈"可以看成一串操作，其中<b>入栈次数永远不少于出栈次数</b>（否则就是弹空栈），
+          这正好是"n 对括号正确配对"的计数问题，答案是 <code>C(n) = (2n)! / (n!(n+1)!)</code>。<br>
+          n=1→1，n=2→2，n=3→5，n=4→14（例 1 的代码数出来了），n=5→42。
+        </div>
+      </details>
+      <details>
+        <summary>3. 最小栈的辅助栈，到底该同步还是不同步？</summary>
+        <div class="a">
+          <b>考试写同步版</b>（每次 push 都压一个当前最小值），因为它不需要在 pop 里做任何判断，最不容易写错，代价是双倍空间。<br>
+          不同步版（只在刷新最小值时压）省空间，但 pop 时要判"弹的是不是当前最小"。工程里数据量大时用这个。
+        </div>
+      </details>
+      <details>
+        <summary>4. "均摊 O(1)"和"O(1)"有什么区别？答题要不要强调？</summary>
+        <div class="a">
+          <b>要强调。</b>单次操作可能 O(n)，但连续 m 次的总代价除以 m 是常数。<br>
+          典型例子：双栈队列的 pop、动态数组的扩容。<b>只写 O(1) 而不说"均摊"，属于表述不严谨</b>，
+          遇到较真的评分标准会扣分。
+        </div>
+      </details>
+      <details>
+        <summary>5. 为什么"两个栈实现队列"常考，"两个队列实现栈"很少真用？</summary>
+        <div class="a">
+          因为<b>栈能整体倒置</b>（倒一次顺序就翻过来，均摊 O(1)），而<b>队列倒来倒去顺序不变</b>，
+          只能靠搬 n-1 个来隔离栈顶，单次 O(n)、总代价 O(n²)。<br>
+          后者存在的意义是考题：验证你是否真的理解两者在"顺序"上的本质差别。
+        </div>
+      </details>
+      <details>
+        <summary>6. 单调栈里为什么要用 while，不是 if？</summary>
+        <div class="a">
+          因为一个新元素可能<b>一次解决多个等待者</b>。每日温度里 76 那天一口气弹掉了 72 和 75。<br>
+          用 if 只能弹一个，剩下的会一直留着，答案就是错的。<b>但复杂度不变</b>：每个下标最多进出一次，
+          所有 while 加起来 ≤ 2n 次。
+        </div>
+      </details>
+      <details>
+        <summary>7. 什么时候用单调栈，什么时候用单调队列？</summary>
+        <div class="a">
+          问"<b>每个元素</b>的下一个更大/更小" → 单调栈（一次扫描，每个位置一个答案）。<br>
+          问"<b>某个滑动区间</b>里的最值" → 单调队列（区间在移动，两头的元素状态会变。<br>
+          判据：<b>题目里有没有"窗口大小 k"</b>。有 → 队列；没有 → 栈。
+        </div>
+      </details>
+      <details>
+        <summary>8. 最长有效括号的计数法，为什么必须扫两遍？</summary>
+        <div class="a">
+          从左扫时，只有在 <code>r &gt; l</code>（右括号多）时才清零，所以<b>左括号多的串永远等不到 <code>l == r</code></b>，
+          比如 <code>((()</code>。<br>
+          从右往左扫时判断条件反过来（<code>l &gt; r</code> 清零），正好补上这一类。两遍取最大才是完整的。
+        </div>
+      </details>
+      <details>
+        <summary>9. 栈能不能用来求"最大值"，像最小栈那样？</summary>
+        <div class="a">
+          能，完全对称：辅助栈存"到当前位置的最大值"即可。<br>
+          但如果要求"同时支持 getMin 和 getMax，还要求 O(1)"，那就要<b>两个辅助栈</b>，或者用"每个元素带一个
+          <code>{min, max}</code> 的结构体"——本质是一样的，都是把答案提前算好存下来。
+        </div>
+      </details>
+      <details>
+        <summary>10. 这六道题里，哪几道最值得反复默写？</summary>
+        <div class="a">
+          <b>例 3 和例 5 必须能默写。</b><br>
+          例 3 考"均摊"和"两个容器的配合"，是设计题的母题；例 5 是单调栈的模板，换三个字就是另外三道题。<br>
+          例 1 不用默代码，默<b>判据</b>；例 4 默<b>那个 n-1 的循环</b>；例 6 至少记住<b>哨兵 -1</b> 这个技巧。
+        </div>
+      </details>
+    </div>
+    <div class="note soft">
+      <b>下一步：</b>下一讲进入<b>树与二叉树</b>——从"一条线"升级到"一层一层"。
+      到时候你会发现：<b>树的层序遍历就是队列，前中后序遍历的递归就是栈</b>。
+      这一讲学的两样东西，会在树那一讲全部复用。
+    </div>
+  </section>
+
+  <div class="footer">
+    第 9 讲 · 栈与队列综合（六份代码均可在本机 TCC 编译运行，页面贴的都是真实输出）<br>
+    <span style="font-size:12.5px">上一讲 <a href="Day09-队列.html">第 8 讲 队列</a> ｜ 再往前 <a href="Day08-栈.html">第 7 讲 栈</a> ｜ 树与队列的关系，看下一讲</span>
+  </div>
+
+</div>
+
+<style>
+/* 本讲专属：折叠问答（其余样式全部来自 shared/ds-common.css） */
+.qa{margin:10px 0 18px}
+.qa details{background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.85);border-radius:12px;margin:8px 0;padding:0 14px;transition:background .2s}
+.qa details[open]{background:rgba(255,255,255,.85)}
+.qa summary{cursor:pointer;padding:11px 0;font-size:14.5px;color:#2d3142;font-weight:600;list-style:none;position:relative;padding-left:18px}
+.qa summary::-webkit-details-marker{display:none}
+.qa summary::before{content:"▸";position:absolute;left:0;top:11px;color:#12B7F5;transition:transform .2s}
+.qa details[open] summary::before{transform:rotate(90deg)}
+.qa .a{padding:0 0 12px 18px;font-size:14px;color:#4a5088;line-height:1.85}
+pre.snippet,pre.prog{margin:14px 0}
+pre.prog{max-height:none}
+</style>
+</body>
+</html>

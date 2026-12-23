@@ -1,0 +1,1557 @@
+/* ===== 主页 - 研学晨光 ===== */
+.home-view {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 1080px;
+  margin: 0 auto;
+}
+
+/* =========================================================================
+   Hero 欢迎区 —— 方案 B「三栏式」
+   -------------------------------------------------------------------------
+   改版原因（三个结构根因，不是缺装饰）：
+   1) 原布局是 justify-content:space-between 的**两栏**：左边文字、右边圆环，
+      1080px 里右侧只占约 110px，**中间约 400px 纯空**。
+   2) 数据条（原 .hm-strip）是 hero **外面**的独立通栏 —— 信息分家，hero 更空。
+      现已收进 hero 底部，成为 `.hm-b-strip`。
+   3) 右侧只有一个圆环 + 一行"X 天距目标"，撑不住一栏。
+      现在中栏放了「时钟 + 倒计时」，右栏留给圆环，三栏都有实质内容。
+
+   ⚠️ 本区内**不写死任何颜色**，一律读 --hero-* 变量（theme.js 注入）+ --fz-* 玻璃令牌。
+   加新配色只改 theme.js 一处，这里不用动。
+   ========================================================================= */
+.hm-hero {
+  position: relative;
+  border-radius: 20px;
+  overflow: hidden;
+  background: linear-gradient(var(--hero-angle, 135deg), var(--hero-from) 0%, var(--hero-via) 35%, var(--hero-to) 100%);
+  box-shadow: 0 22px 56px rgba(15, 23, 42, 0.14), var(--fz-inset);
+  border: 1px solid var(--fz-border);
+}
+
+/* 顶部受光高光条：照小程序 .hero-shine 的做法 —— 白 → 青，两端渐隐，
+   「给这张浅色卡一个明确的开始」（原文）。两端渐隐被卡片圆角裁掉。 */
+.hm-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: linear-gradient(90deg,
+    transparent,
+    rgba(255, 255, 255, .95) 45%,
+    color-mix(in srgb, var(--hero-glow-3, rgba(6, 182, 212, .35)) 55%, transparent) 70%,
+    transparent);
+  z-index: 1;
+}
+
+.hm-hero-glow {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  /* 三团内光，**颜色由配色注入**（--hero-glow-1/2/3），
+     不再固定写一套 —— 每套配色换天气时内光也一起换。
+     小程序原文：「靠亮度差而不是色相撑层次」，所以第一团是接近白的高光。 */
+  background:
+    radial-gradient(340px 170px at 86% 4%, var(--hero-glow-1, rgba(255, 255, 255, .68)), transparent 62%),
+    radial-gradient(300px 160px at 10% 96%, var(--hero-glow-2, rgba(59, 130, 246, .20)), transparent 58%),
+    radial-gradient(260px 140px at 62% 108%, var(--hero-glow-3, rgba(6, 182, 212, .18)), transparent 66%);
+  pointer-events: none;
+}
+
+/* 漂浮光斑 + 角落水印 */
+.hm-hero-decor {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.hm-hero-orb {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, .20), rgba(255, 255, 255, 0) 70%);
+  animation: heroFloat 6s ease-in-out infinite alternate;
+}
+.orb-1 { width: 92px; height: 92px; left: 22%; top: -20px; }
+.orb-2 { width: 64px; height: 64px; right: 6%; bottom: 16%; background: radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--hero-accent) 38%, transparent), transparent 70%); animation-duration: 7s; animation-delay: .8s; }
+.orb-3 { width: 46px; height: 46px; right: 34%; top: 8%; background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, .3), transparent 70%); animation-duration: 5.5s; animation-delay: 1.4s; }
+.hm-hero-glyph {
+  position: absolute;
+  right: 10px;
+  top: -14px;
+  font-size: 128px;
+  color: color-mix(in srgb, var(--hero-text) 6%, transparent);
+  transform: rotate(-8deg);
+}
+@keyframes heroFloat { from { transform: translateY(0); } to { transform: translateY(-14px); } }
+@media (prefers-reduced-motion: reduce) { .hm-hero-orb { animation: none; } }
+
+/* ---------- 三栏栅格 ---------- */
+.hm-hero-content {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  /* 左栏自适应（问候+引言+CTA），中栏时钟倒计时，右栏圆环。
+     原来 space-between 两栏会留 400px 空洞，现在三栏都有实质内容。 */
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 26px;
+  align-items: center;
+  padding: 24px 28px 20px;
+}
+
+.hm-hero-left { min-width: 0; }
+
+/* ---------- 标签 ---------- */
+.hm-hero-tags {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+/* ⚠️ 这三枚标签的文字色必须够深 —— hero 是**浅色**晨光底（10 套配色都是浅的），
+   原来用的是「亮色令牌」（#fbbf24 / --accent-light / --hero-sub 92%），
+   实测对比度只有 1.1:1 ~ 2.5:1，等于没有字（小江同学报的「显示不清楚」就是这个）。
+   改后逐套主题算过：最低 4.52:1，全部过 12px 小字的 4.5:1 门槛。
+   审计脚本：`node .workbuddy/audit-hero-tags.mjs` —— 改这里的颜色前先跑它。 */
+.hm-tag-streak {
+  font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 999px;
+  background: linear-gradient(135deg, rgba(245, 158, 11, .28), rgba(239, 68, 68, .22));
+  color: #7c2d12; display: inline-flex; align-items: center; gap: 5px;
+  border: 1px solid rgba(245, 158, 11, .3);
+}
+.hm-tag-streak .ui-svg { animation: flameDance 1.2s ease-in-out infinite alternate; }
+@keyframes flameDance { 0% { transform: scale(1) rotate(-3deg); } 100% { transform: scale(1.1) rotate(3deg); } }
+.hm-tag-level {
+  font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+  background: rgba(var(--accent-rgb), .2);
+  /* accent 的深色版（混 20% 黑）：--accent-light 是混白，越混越浅、压浅底反而看不见 */
+  color: color-mix(in srgb, var(--accent) 80%, #000);
+  border: 1px solid rgba(var(--accent-rgb), .25);
+}
+.hm-tag-site {
+  font-size: 12px; padding: 4px 10px; border-radius: 999px;
+  background: color-mix(in srgb, var(--hero-text) 8%, transparent);
+  color: var(--hero-text);
+}
+
+/* ---------- 问候语 ---------- */
+.hm-greeting {
+  margin: 0 0 6px; font-size: 26px; font-weight: 800; letter-spacing: .5px;
+  color: var(--hero-text);
+}
+/* 昵称固定为金色 + 流动渐变，不跟主题 accent：
+   用明亮纯金（#f2c230→#ffe066→#ffd023→#fff0a0），不是发棕的古铜金。
+
+   ⛔ 用户明确不要边框：不写 -webkit-text-stroke。
+   但 background-clip:text 会把 text-shadow 一起裁掉，浅底上会糊，
+   所以改用 filter:drop-shadow 的多层柔投影（不受 clip 影响）勾出轮廓：
+   一层贴边暗影 + 一层柔和远影 + 一层金色光晕 —— 看起来是发光而不是描边。
+   已实测柠檬黄/粉/蓝青/粒子暗四种背景都清晰。 */
+.hm-greet-name {
+  background: linear-gradient(100deg,
+    #f2c230 0%, #ffe066 22%, #ffd023 45%,
+    #fff0a0 62%, #ffc524 82%, #f2c230 100%);
+  background-size: 220% auto;
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: #ffd023;
+  filter:
+    drop-shadow(0 1px 0 rgba(120, 74, 0, 0.55))
+    drop-shadow(0 2px 2px rgba(92, 58, 0, 0.42))
+    drop-shadow(0 0 5px rgba(255, 230, 130, 0.45));
+  animation: goldFlow 5s linear infinite;
+}
+@keyframes goldFlow {
+  0% { background-position: 0% center; }
+  100% { background-position: 220% center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hm-greet-name { animation: none; background-position: 0% center; }
+}
+
+.hm-quote {
+  margin: 0 0 14px; font-size: 13px; line-height: 1.7; font-style: italic;
+  color: var(--hero-sub);
+  padding-left: 10px;
+  border-left: 2px solid color-mix(in srgb, var(--hero-accent) 55%, transparent);
+}
+
+/* ---------- CTA ---------- */
+.hm-hero-cta {
+  display: inline-flex; align-items: center; gap: 14px;
+  padding: 11px 16px 11px 18px; border-radius: 14px;
+  background: color-mix(in srgb, var(--hero-text) 6%, transparent);
+  border: 1px solid color-mix(in srgb, var(--hero-text) 12%, transparent);
+  cursor: pointer; transition: all .2s; max-width: 100%;
+}
+.hm-hero-cta:hover {
+  background: color-mix(in srgb, var(--hero-text) 11%, transparent);
+  transform: translateY(-1px);
+}
+.hm-cta-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
+.hm-cta-label {
+  font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;
+  color: var(--hero-accent);
+}
+.hm-cta-desc {
+  font-size: 13px; color: var(--hero-text);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.hm-cta-arrow {
+  width: 30px; height: 30px; border-radius: 50%;
+  background: linear-gradient(135deg,
+    var(--hero-accent),
+    color-mix(in srgb, var(--hero-accent) 62%, #000));
+  display: inline-flex; align-items: center; justify-content: center;
+  color: #fff; font-size: 12px; flex-shrink: 0;
+  transition: transform .2s;
+}
+.hm-hero-cta:hover .hm-cta-arrow { transform: translateX(3px); }
+
+/* ---------- 中栏：时钟 + 倒计时（玻璃片） ----------
+ * 原来是"一个圆环 + 一行字"，撑不住一栏；现在中栏有实质内容，
+ * 两侧再加分隔线，三栏视觉上是"一主两侧"而不是三个孤立块。 */
+.hm-hero-mid {
+  display: flex; flex-direction: column; align-items: center; gap: 9px;
+  padding: 0 24px;
+  border-left: 1px solid color-mix(in srgb, var(--hero-text) 14%, transparent);
+  border-right: 1px solid color-mix(in srgb, var(--hero-text) 14%, transparent);
+}
+.hm-clock { text-align: center; }
+.hm-clock-time {
+  font-size: 25px; font-weight: 800; line-height: 1.05;
+  color: var(--hero-text);
+  font-variant-numeric: tabular-nums;      /* 秒跳动时数字不左右晃 */
+  letter-spacing: .5px;
+}
+.hm-clock-sec {
+  font-size: 12px; font-weight: 700; margin-left: 1px;
+  color: var(--hero-accent);
+}
+.hm-clock-date { font-size: 10.5px; color: var(--hero-sub); margin-top: 3px; }
+
+.hm-mid-div {
+  width: 100%; height: 1px;
+  background: color-mix(in srgb, var(--hero-text) 12%, transparent);
+}
+
+.hm-countdown { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+/* 标题行：默认是「距目标」，用户可在设置里改成「距考研」之类。
+   ⚠️ 颜色沿用算过的 82% 墨色（浅底上 ≥4.5:1），**别随手调淡** ——
+      两枚标签在浅 hero 上曾经只有 1.1:1，就是亮色令牌压浅底造成的。
+      这里只调字号/字重：11px + 700 让它明确是「标题」，不像上一版的残留痕迹。
+   终点旗这枚图标是**视觉锚点**：左上角三枚标签都带图标，倒计时标题光秃秃会显得
+   像没做完 —— 补一枚之后整块才像"设计过的组件"（2026-10-07 与 A/E 两版对比后定的）。
+   ⚠️ 变成 inline-flex 之后 ellipsis 会失效，所以文字要包一层 .hm-cd-label-txt，
+      截断交给它（min-width:0 必须有，否则 flex 子项不会收缩）。 */
+.hm-cd-label {
+  display: inline-flex; align-items: center; gap: 5px;
+  max-width: 130px;
+  font-size: 11px; font-weight: 700; letter-spacing: .2px;
+  color: color-mix(in srgb, var(--hero-text) 82%, transparent);
+}
+.hm-cd-label .ui-svg { font-size: 9px; opacity: .85; flex-shrink: 0; }
+.hm-cd-label-txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.hm-cd-num {
+  font-size: 27px; font-weight: 800; line-height: 1;
+  color: var(--hero-accent);
+  font-variant-numeric: tabular-nums;
+}
+/* 大数字后面跟着的「天」：字号小一号、别抢数字，但**必须有** ——
+   只有数字没有单位时，读起来像"还有 204 什么？"（这一版之前就是缺了它）。 */
+.hm-cd-unit {
+  font-style: normal; font-size: 13px; font-weight: 700;
+  margin-left: 2px; opacity: .7;
+}
+/* 原来用 --hero-sub（在浅 hero 上只有 3.2:1），小字更该够深 */
+.hm-cd-text { font-size: 9.5px; color: color-mix(in srgb, var(--hero-text) 82%, transparent); }
+/* 过期态：数字改显示「已过」并压成墨色，不用 accent 亮色 ——
+   一件已经结束的事不该还用"倒计时"的紧迫色。 */
+.hm-countdown.expired .hm-cd-num {
+  color: color-mix(in srgb, var(--hero-text) 55%, transparent);
+  font-size: 20px;
+}
+
+/* ---------- 右栏：今日学习圆环 ---------- */
+.hm-hero-right {
+  display: flex; flex-direction: column; align-items: center; flex-shrink: 0;
+}
+.hm-ring-big { position: relative; width: 104px; height: 104px; }
+.hm-ring-svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.hm-ring-track { fill: none; stroke: color-mix(in srgb, var(--hero-text) 12%, transparent); stroke-width: 8; }
+.hm-ring-prog {
+  fill: none; stroke: var(--hero-accent); stroke-width: 8;
+  stroke-linecap: round; stroke-dasharray: 326.7;
+  transition: stroke-dashoffset .8s ease;
+}
+.hm-ring-center {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+.hm-ring-num {
+  font-size: 26px; font-weight: 800; line-height: 1;
+  color: var(--hero-text); font-variant-numeric: tabular-nums;
+}
+.hm-ring-unit { font-size: 10px; color: var(--hero-sub); }
+.hm-ring-goal { font-size: 9px; color: var(--hero-sub); opacity: .8; margin-top: 2px; }
+.hm-ring-label { font-size: 11px; color: var(--hero-sub); margin-top: 5px; }
+
+/* ---------- 欢迎区动作区：继续学习 + 刮刮乐同一行 ----------
+ * ⛔ 这里只放两块。一分钟单词的入口是名字旁那枚图标（.hm-wf-badge）——
+ *    2026-12-02 曾把它做成通栏卡片独占一行，欢迎区被撑高 78px，已撤回。 */
+.hm-action-row { display: flex; align-items: stretch; gap: 10px; }
+/* CTA 按内容宽显示，不伸展填满（否则「继续学习」会拉成一条长带） */
+.hm-action-row > .hm-hero-cta { flex: 0 1 auto; min-width: 0; max-width: 340px; }
+.hm-scratch-entry {
+  display: flex; align-items: center; gap: 9px;
+  flex: 0 0 auto; width: 196px; padding: 8px 13px 8px 9px;
+  border: 1px solid rgba(255, 255, 255, .62);
+  border-radius: 14px;
+  background: linear-gradient(115deg, rgba(255, 255, 255, .96), rgba(255, 255, 255, .8));
+  box-shadow: 0 8px 20px rgba(15, 23, 42, .09), inset 0 1px 0 rgba(255, 255, 255, .9);
+  color: #6c2b4c; font-family: inherit; text-align: left;
+  cursor: pointer; white-space: nowrap;
+  transition: transform .2s ease, box-shadow .2s ease, background .2s ease;
+}
+.hm-scratch-entry:hover {
+  transform: translateY(-2px);
+  background: rgba(255, 255, 255, .98);
+  box-shadow: 0 12px 26px rgba(15, 23, 42, .15);
+}
+.hm-scratch-ico {
+  width: 36px; height: 36px; flex: 0 0 36px; border-radius: 12px;
+  display: grid; place-items: center; color: #fff; font-size: 17px;
+  background: linear-gradient(135deg, #f59e0b, #ec4899 58%, #8b5cf6);
+  box-shadow: 0 5px 12px rgba(190, 60, 130, .28);
+}
+.hm-scratch-copy { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.25; }
+.hm-scratch-title { font-size: 13px; font-weight: 800; letter-spacing: .01em; color: #5d2342; }
+.hm-scratch-sub {
+  /* 10px 在桌面上读起来发虚，抬到 11；手机整块被 display:none 掉，不受影响 */
+  font-size: 11px; font-weight: 600; color: #9a6a82;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* ---------- 一分钟单词：一枚不占位的图标（2026-12-02） ----------
+ * 用户要求：只要图标、不要文字、不撑高欢迎区，而且「想放哪就放哪」。
+ *
+ * 它从不参与布局：
+ *   · <1200px：留在流内贴名字，56px，用负 margin 把高度从行盒扣掉（行盒 33 / 手机 25）；
+ *   · ≥1200px：position:absolute 停到左栏最右端，96px —— 那个尺寸图内的「一分钟单词」
+ *     四个字才真正可读（56px 以下就是一块色斑）。
+ *     ⛔ 不在 1024/900 用绝对定位：那两个宽度左栏只有 392/520，图标会夹在左栏与时钟栏之间。
+ * 位置/大小都收在变量里：--wf-size 边长、--wf-dx / --wf-dy 微调偏移（可为负）。
+ * ⛔ 不要给它副标题、标签、通栏宽度 —— 一旦作为"块"参与布局，行高立刻被顶开。 */
+.hm-hero-left { position: relative; }
+.hm-wf-badge {
+  --wf-size: 56px;
+  --wf-dx: 0px;
+  --wf-dy: 0px;
+  position: static;
+  flex: none; padding: 0; display: block;
+  width: var(--wf-size); height: var(--wf-size);
+  /* 总额 = 图标高 - 行盒 33px；负值让父级仍按 33px 算高度 */
+  margin: calc((var(--wf-size) - 33px) / -2) 0;
+  border: 1px solid rgba(255, 255, 255, .86);
+  border-radius: 14px; overflow: hidden;
+  background: #fff; cursor: pointer;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, .2), 0 0 0 1px rgba(15, 23, 42, .05);
+  transform: translate(var(--wf-dx), var(--wf-dy));
+  transition: transform .2s ease, box-shadow .2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.hm-wf-badge img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.hm-wf-badge:hover {
+  transform: translate(var(--wf-dx), calc(var(--wf-dy) - 3px)) scale(1.03);
+  box-shadow: 0 12px 26px rgba(15, 23, 42, .28), 0 0 0 1px rgba(15, 23, 42, .07);
+}
+.hm-wf-badge:active { transform: translate(var(--wf-dx), var(--wf-dy)) scale(.97); }
+
+/* 宽屏：脱离名字行，停到左栏右端，96px */
+@media (min-width: 1200px) {
+  .hm-wf-badge {
+    --wf-size: 96px;
+    position: absolute; right: 0; top: 50%;
+    margin: 0; border-radius: 22px;
+    transform: translate(var(--wf-dx), calc(-50% + var(--wf-dy)));
+    box-shadow: 0 10px 26px rgba(15, 23, 42, .22), 0 0 0 1px rgba(15, 23, 42, .05);
+  }
+  .hm-wf-badge:hover {
+    transform: translate(var(--wf-dx), calc(-50% + var(--wf-dy) - 3px)) scale(1.03);
+    box-shadow: 0 16px 34px rgba(15, 23, 42, .3), 0 0 0 1px rgba(15, 23, 42, .07);
+  }
+  .hm-wf-badge:active {
+    transform: translate(var(--wf-dx), calc(-50% + var(--wf-dy))) scale(.98);
+  }
+}
+/* 名字行：图标默认在流内，间距 12 才不显得黏 */
+.hm-greet-line { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+.hm-greet-line .hm-greeting {
+  margin: 0; min-width: 0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+/* 粒子/暗色：白底图标本来有轮廓，只把描边压柔、阴影加重，别在深底上发光 */
+html.particle-dark .hm-hero .hm-wf-badge {
+  border-color: rgba(255, 255, 255, .26);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, .48);
+}
+@media (max-width: 700px) {
+  .hm-action-row { gap: 8px; }
+  /* ⛔ CTA 的 flex-basis 必须是 0：auto 会按内容宽（章节名很长）当基础宽度，
+     一旦换行它先把自己撑满整行，把刮刮乐顶到下一行、白多 56px。 */
+  .hm-action-row > .hm-hero-cta { flex: 1 1 0; min-width: 0; max-width: none; }
+  .hm-scratch-entry { width: auto; min-width: 0; padding: 8px 10px; gap: 7px; }
+  .hm-scratch-ico { width: 30px; height: 30px; flex-basis: 30px; border-radius: 10px; font-size: 15px; }
+  .hm-scratch-title { font-size: 12px; }
+  .hm-scratch-sub { display: none; }
+  /* 手机：图标在流内紧贴名字（右侧是 Lv/连击，放右边会压住它们）。
+     space-between 下用 margin-right:auto 把余量交给右边，图标才真贴名字；
+     56 - 31 = 25 = 手机行盒，所以放大到 56px 也不改变欢迎区高度。
+     ⛔ margin 必须四值：写成 margin:calc() 0 会覆盖 margin-right:auto。 */
+  .hm-wf-badge {
+    --wf-size: 48px;   /* 56 会顶到卡片上边缘只剩 6px，48 留出 10px 更透气 */
+    position: static; right: auto; top: auto;
+    transform: none;
+    width: var(--wf-size); height: var(--wf-size);
+    margin: calc((var(--wf-size) - 25px) / -2) auto calc((var(--wf-size) - 25px) / -2) 0;
+    border-radius: 12px; align-self: center;
+  }
+  .hm-wf-badge:hover, .hm-wf-badge:active { transform: none; }
+}
+
+/* ---------- 底部数据条（从 hero 外收进来） ----------
+ * 原先是 hero 之后的独立 .hm-strip 通栏。信息"分家"是 hero 显空的原因之一，
+ * 现在它是 hero 的一部分：一条细线把三栏和数字区分开。 */
+.hm-b-strip {
+  position: relative; z-index: 1;
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: 0 22px;
+  padding: 13px 0 15px;
+  border-top: 1px solid color-mix(in srgb, var(--hero-text) 12%, transparent);
+}
+.hm-b-item { text-align: center; min-width: 0; }
+.hm-b-num {
+  display: block; font-size: 18px; font-weight: 800; line-height: 1.1;
+  color: var(--hero-text); font-variant-numeric: tabular-nums;
+}
+.hm-b-num em {
+  font-size: 11px; font-weight: 600; font-style: normal;
+  color: var(--hero-sub);
+}
+.hm-b-num.met { color: #10b981; }
+.hm-b-lbl { font-size: 10.5px; color: var(--hero-sub); }
+.hm-b-bar {
+  /* ⚠️ 必须显式 block：span 默认 inline，height 不生效 ——
+     里面的 span 是 block + height:100%，于是整条被撑成几十像素高，
+     再从 Hero 卡底部顶出去一截（手机 4 列之后特别明显）。 */
+  display: block;
+  width: 100%; max-width: 70px; height: 3px; margin: 5px auto 0;
+  border-radius: 999px; overflow: hidden;
+  background: color-mix(in srgb, var(--hero-text) 12%, transparent);
+}
+.hm-b-bar span {
+  display: block; height: 100%; border-radius: 999px;
+  background: var(--hero-accent); transition: width .5s;
+}
+.hm-b-bar span.met { background: #10b981; }
+
+/* ---------- 手机欢迎区（照小程序 pages/home 的 Hero） ----------
+   小程序原文：「高度是这一块的核心约束，改这里优先砍高度」。
+   所以问候行右边只放连击/等级两枚小字，不再单占一行标签；时钟、圆环、
+   装饰光斑都不渲染（模板 v-if + 下面的媒体查询双保险）。 */
+.hm-greet-row {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+  margin-bottom: 8px;
+}
+.hm-greet-row .hm-greeting {
+  margin: 0; min-width: 0; font-size: 20px; font-weight: 700;
+  letter-spacing: -.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.hm-hero-meta {
+  flex: none; display: inline-flex; align-items: baseline; gap: 8px; white-space: nowrap;
+}
+.hm-meta-streak {
+  font-size: 11px; font-weight: 700; color: #b45309;
+  font-variant-numeric: tabular-nums;
+}
+.hm-meta-lv {
+  font-size: 11px; color: color-mix(in srgb, var(--hero-text) 80%, transparent);
+  font-variant-numeric: tabular-nums;
+}
+.hm-quote.is-tappable {
+  cursor: pointer;
+  color: color-mix(in srgb, var(--hero-text) 82%, transparent);
+}
+
+/* ---------- 手机统计区：从欢迎区拆出来的独立卡片 ----------
+   一行 4 格 + 竖线分隔，与小程序 .strip 同构；每格都用一根不可见的
+   .is-ph 占位条把标签压到同一水平线（有进度条的第一格才不会比别家高）。 */
+.hm-stats-card {
+  display: flex; align-items: stretch;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 14px 4px;
+}
+.hm-stats-item {
+  flex: 1; min-width: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 3px;
+}
+.hm-stats-num {
+  font-size: 18px; font-weight: 800; line-height: 1.1; color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.hm-stats-num em {
+  font-size: 11px; font-weight: 600; font-style: normal; color: var(--muted);
+}
+.hm-stats-lbl {
+  font-size: 11px; color: var(--muted); white-space: nowrap;
+}
+.hm-stats-bar {
+  display: block; width: 70%; max-width: 70px; height: 3px;
+  border-radius: 999px; overflow: hidden;
+  background: var(--border);
+}
+.hm-stats-bar span {
+  display: block; height: 100%; border-radius: 999px;
+  background: var(--accent); transition: width .5s;
+}
+.hm-stats-bar.is-ph { visibility: hidden; }
+.hm-stats-div { width: 1px; margin: 8px 0; background: var(--border); flex: none; }
+
+/* ---------- 手机快捷入口：3 列 × 2 行，SVG 图标 + 文字（2026-12-10 换掉成品贴图） ----------
+   图标底托放大到 42px、标签 11px 居中，与桌面同一套 .hm-quick-icon/.hm-quick-label。 */
+.hm-quick-list.is-mobile {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.hm-quick-list.is-mobile .hm-quick-chip {
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 4px;
+  text-align: center;
+}
+.hm-quick-list.is-mobile .hm-quick-chip:hover { transform: none; box-shadow: none; }
+.hm-quick-list.is-mobile .hm-quick-icon { width: 42px; height: 42px; border-radius: 12px; font-size: 19px; }
+.hm-quick-list.is-mobile .hm-quick-label { font-size: 11px; text-align: center; }
+
+/* ---------- 窄屏手机：三栏会挤塌，降级成单栏 ----------
+   ⛔ 断点只到 700px：竖屏平板 768/810/820 保留桌面 hero（时钟+圆环+数据条），
+   否则用户看到的是「平板 hero 像手机」。 */
+@media (max-width: 700px) {
+  /* 照小程序 pages/home 的原则：Hero 只讲三件事 —— 问候、一句谚语、接着学什么。
+     时钟 / 圆环 / 装饰光斑在手机上全部不渲染，把高度让给下面的卡片
+     （小程序那边也是同一句注释：「高度是这一块的核心约束，改这里优先砍高度」）。 */
+  .hm-hero-content { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 16px 16px 14px; }
+  .hm-hero-mid,
+  .hm-hero-right,
+  .hm-hero-decor { display: none; }
+
+  /* 继续学习：跟小程序一样是浅色卡里唯一「有体积」的块 */
+  .hm-hero-cta {
+    background: rgba(255, 255, 255, .66);
+    border-color: rgba(255, 255, 255, .92);
+  }
+  /* 桌面数据条仍保留在 hero 内（手机已改成独立的 .hm-stats-card） */
+  .hm-b-strip { grid-template-columns: repeat(4, 1fr); gap: 0; }
+  .hm-b-item { padding: 0 4px; }
+  .hm-b-num { font-size: 17px; }
+  .hm-b-lbl { font-size: 11px; }
+}
+@media (max-width: 560px) {
+  .hm-hero-content { grid-template-columns: 1fr; }
+  /* ⚠️ 这里不要再写 .hm-b-strip 的列数：900 断点已经定成 4 列，
+     在更窄的断点重复声明会被**后出现者**接管，单行会被打回 2×2。 */
+  .hm-b-strip { margin: 0 14px; }
+}
+
+/* ===== 主内容区：左（日历） + 右（快捷 + 轨迹） ===== */
+.hm-main {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.hm-main-left {
+  display: flex;
+  flex-direction: column;
+}
+.hm-main-left .hm-card {
+  flex: 1;
+}
+.hm-main-right {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* ===== 卡片通用 ===== */
+.hm-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 16px 18px;
+}
+.hm-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  flex-shrink: 0;
+}
+.hm-card-head h3 {
+  margin: 0; font-size: 14px; font-weight: 700; color: var(--text);
+  display: inline-flex; align-items: center; gap: 7px;
+}
+.hm-card-head h3 .ui-svg { color: var(--accent); font-size: 13px; }
+.hm-card-sub { font-size: 11px; color: var(--muted); }
+/* 头部右侧：小注 + 跳转链接（趋势/任务两卡共用，间距统一） */
+.hm-card-head-right {
+  display: inline-flex; align-items: center; gap: 10px;
+  min-width: 0;
+}
+/* 空状态图标统一：淡色圆底托，不再各卡各色裸图标 */
+.hm-empty-ico {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; border-radius: 50%;
+  background: color-mix(in srgb, var(--accent, #4338ca) 10%, transparent);
+  color: var(--accent, #4338ca);
+}
+.hm-empty-ico .ui-svg { font-size: 20px; opacity: 0.75; }
+.hm-go-link {
+  font-size: 12px; color: var(--muted); text-decoration: none;
+  display: inline-flex; align-items: center; gap: 3px; cursor: pointer;
+}
+.hm-go-link:hover { color: var(--accent); }
+
+/* ===== 学习轨迹（时间线）紧凑版 ===== */
+.hm-trail-card {
+  display: flex;
+  flex-direction: column;
+}
+.hm-trail {
+  position: relative;
+  padding-left: 16px;
+}
+.hm-trail::before {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 6px;
+  bottom: 6px;
+  width: 2px;
+  background: linear-gradient(180deg, var(--accent, #4338ca), var(--border));
+  border-radius: 999px;
+  opacity: 0.45;
+}
+.hm-trail-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 4px 7px 0;
+  position: relative;
+  border-radius: 8px;
+  transition: background 0.15s;
+}
+.hm-trail-item:hover { background: var(--hover, rgba(0, 0, 0, 0.03)); }
+.hm-trail-dot {
+  position: absolute;
+  left: -16px;
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: var(--border);
+  border: 2px solid var(--surface);
+  z-index: 1;
+}
+.hm-trail-dot.first {
+  width: 12px; height: 12px;
+  background: var(--accent, #4338ca);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #4338ca) 22%, transparent);
+}
+.hm-trail-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1;
+}
+.hm-trail-chapter {
+  font-size: 10px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hm-trail-section {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hm-trail-date {
+  flex-shrink: 0;
+  font-size: 10px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.hm-trail-empty {
+  text-align: center;
+  padding: 10px 0 6px;
+}
+.hm-trail-empty p { margin: 8px 0 4px; font-size: 12px; color: var(--muted); }
+
+/* ===== 签到日历 ===== */
+.hm-signin-card {
+  position: relative;          /* 签到特效层的定位基准（粒子从卡片中心炸开） */
+  display: flex;
+  flex-direction: column;
+}
+.hm-cal-nav { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.hm-cal-nav button:not(.hm-cal-today-btn) {
+  width: 22px; height: 22px; border-radius: 6px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--border); background: transparent; color: var(--muted);
+  cursor: pointer; font-size: 10px;
+}
+.hm-cal-nav button:not(.hm-cal-today-btn):hover { background: var(--hover); color: var(--accent); }
+.hm-cal-nav span { font-size: 12px; font-weight: 600; color: var(--text); min-width: 56px; text-align: center; }
+.hm-cal-today-btn {
+  width: auto; height: 22px; padding: 0 8px; border-radius: 6px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--accent); background: transparent; color: var(--accent);
+  font-size: 11px; font-weight: 600; cursor: pointer; font-family: inherit;
+  white-space: nowrap; flex-shrink: 0; line-height: 20px;
+}
+.hm-cal-today-btn:hover { background: var(--hover); }
+.hm-card-head-main { min-width: 0; }
+.hm-cal-sub {
+  margin: 2px 0 0; font-size: 11px; color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ===== 日历日期格（2026-12-11 二版：真日历留白，去 AI 味）=====
+   状态：普通 / 周末暖灰 / 今天淡锚点→打卡后实心 / 已打卡淡绿底勾角 /
+         三支事件色（节日暖红 / 考试蓝 / 节气青灰）/ 考试顶点 / 目标金环
+   ⛔ 不要改 `.checked-in` / `.today` 类名 —— 签到动效 `.fx-on` 靠它们点亮。
+   ⛔ 格子不画边框：一格一圈描边是仪表盘感；真日历靠留白分层。
+   ⛔ 事件色只三支，别再按 tone 开七色彩虹（cyan 同时是冬至和软考，语义会串）。 */
+.hm-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+}
+.hm-cal-wd {
+  text-align: center; font-size: 10px; font-weight: 600; color: var(--muted);
+  padding: 2px 0 6px;
+}
+.hm-cal-wd:nth-child(6),
+.hm-cal-wd:nth-child(7) { opacity: 0.7; }
+.hm-cal-day {
+  position: relative;
+  min-height: 52px;
+  border-radius: 10px;
+  background: transparent;
+  border: 0;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 1px;
+  font-family: inherit; cursor: default; padding: 5px 2px 4px;
+  transition: background 0.15s, color 0.15s;
+}
+.hm-cal-dnum {
+  font-size: 13px; font-weight: 600; color: var(--text);
+  line-height: 1.15; font-variant-numeric: tabular-nums;
+}
+.hm-cal-ev {
+  font-size: 10px; line-height: 1.15; max-width: 100%;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  opacity: 0.92;
+}
+.hm-cal-ev-dot {
+  width: 5px; height: 5px; border-radius: 50%;
+  background: currentColor; opacity: 0.85; margin-top: 1px;
+}
+.hm-cal-check {
+  position: absolute; top: 3px; right: 3px;
+  width: 11px; height: 11px; border-radius: 50%;
+  background: var(--success, #10b981); color: #fff;
+  font-size: 7px; font-weight: 700; line-height: 11px; text-align: center;
+}
+
+/* 周末：暖灰，不再亮橙/正红 —— 亮色会和节日红、考试蓝打架 */
+.hm-cal-day.weekend .hm-cal-dnum {
+  color: color-mix(in srgb, var(--text) 52%, #c2703a);
+}
+.hm-cal-day.weekend.is-sun .hm-cal-dnum {
+  color: color-mix(in srgb, var(--text) 48%, #c24a4a);
+}
+.hm-cal-day.other {
+  background: transparent;
+  opacity: 0.28;
+}
+.hm-cal-day.other .hm-cal-ev { display: none; }
+.hm-cal-day.other .hm-cal-check,
+.hm-cal-day.other .hm-cal-ev-dot { display: none; }
+.hm-cal-day.other.checked-in { background: transparent; }
+/* 未来格只做视觉弱化，不再拦截点击 —— 未来考试/节日要能点开气泡看说明 */
+.hm-cal-day.future { opacity: 0.48; }
+.hm-cal-day.future .hm-cal-check { display: none; }
+
+/* 已打卡：极淡绿底 + 右上勾（勾和底同一支绿，不再琥珀撞绿） */
+.hm-cal-day.checked-in {
+  background: color-mix(in srgb, var(--success, #10b981) 11%, transparent);
+}
+
+/* 今天：淡 accent 锚点；打卡后点亮成实心（状态递进，比恒实心有叙事） */
+.hm-cal-day.today {
+  background: color-mix(in srgb, var(--accent, #4338ca) 13%, transparent);
+}
+.hm-cal-day.today .hm-cal-dnum {
+  color: var(--accent, #4338ca); font-weight: 700;
+}
+.hm-cal-day.today .hm-cal-ev { color: var(--accent, #4338ca); }
+.hm-cal-day.today.weekend .hm-cal-dnum { color: var(--accent, #4338ca); }
+.hm-cal-day.today.checked-in {
+  background: var(--accent, #4338ca);
+}
+.hm-cal-day.today.checked-in .hm-cal-dnum,
+.hm-cal-day.today.checked-in .hm-cal-ev,
+.hm-cal-day.today.checked-in.weekend .hm-cal-dnum { color: #fff; }
+.hm-cal-day.today.checked-in .hm-cal-check {
+  background: #fff; color: var(--accent, #4338ca);
+}
+
+/* 事件色三支（节日 / 考试 / 节气）+ 目标金 */
+.hm-cal-day.ev-fest .hm-cal-ev { color: #c25540; }
+.hm-cal-day.ev-exam .hm-cal-ev { color: #3b6fc4; }
+.hm-cal-day.ev-term .hm-cal-ev { color: #5d8a74; }
+.hm-cal-day.ev-gold .hm-cal-ev { color: #b8892e; }
+.hm-cal-day.ev-fest .hm-cal-ev-dot { background: #c25540; }
+.hm-cal-day.ev-exam .hm-cal-ev-dot { background: #3b6fc4; }
+.hm-cal-day.ev-term .hm-cal-ev-dot { background: #5d8a74; }
+.hm-cal-day.ev-gold .hm-cal-ev-dot { background: #b8892e; }
+.hm-cal-day.today .hm-cal-ev-dot { background: rgba(255, 255, 255, 0.85); }
+
+/* 考试日：顶部一小段圆点条（整条 border-top 在无格框时会悬空） */
+.hm-cal-day.is-exam::before {
+  content: ''; position: absolute;
+  top: 3px; left: 50%; margin-left: -8px;
+  width: 16px; height: 2.5px; border-radius: 2px;
+  background: #3b6fc4; opacity: 0.9;
+}
+.hm-cal-day.today.is-exam::before,
+.hm-cal-day.today.checked-in.is-exam::before { background: rgba(255, 255, 255, 0.85); }
+
+/* 目标日：内嵌金环（不用 border，避免撑格） */
+.hm-cal-day.is-target {
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--warning, #ca8a04) 58%, transparent);
+}
+
+/* 可签到：鼠标可点 + hover 提亮；⛔ 不要无限呼吸动画 —— AI 味重灾区 */
+.hm-cal-day.checkable { cursor: pointer; }
+.hm-cal-day.checkable:hover {
+  background: var(--accent, #4338ca);
+}
+.hm-cal-day.checkable:hover .hm-cal-dnum,
+.hm-cal-day.checkable:hover .hm-cal-ev { color: #fff; }
+.hm-cal-day.has-ev:not(.today):not(.checkable):hover,
+.hm-cal-day.is-target:not(.today):not(.checkable):hover {
+  cursor: pointer;
+  background: var(--hover, rgba(0, 0, 0, 0.04));
+}
+
+/* 深色粒子底：事件色/周末提亮一档，否则压在暗玻璃上发灰 */
+html.particle-dark .hm-cal-day.weekend .hm-cal-dnum {
+  color: color-mix(in srgb, var(--muted) 35%, #e8a06a);
+}
+html.particle-dark .hm-cal-day.weekend.is-sun .hm-cal-dnum {
+  color: color-mix(in srgb, var(--muted) 30%, #f09090);
+}
+html.particle-dark .hm-cal-day.checked-in {
+  background: color-mix(in srgb, var(--success, #10b981) 18%, transparent);
+}
+html.particle-dark .hm-cal-day.other.checked-in { background: transparent; }
+/* 今天淡锚点：accent 可能是深色主题色，暗底上要往白提亮才读得出 */
+html.particle-dark .hm-cal-day.today {
+  background: color-mix(in srgb, var(--accent, #4338ca) 32%, transparent);
+}
+html.particle-dark .hm-cal-day.today .hm-cal-dnum,
+html.particle-dark .hm-cal-day.today .hm-cal-ev {
+  color: color-mix(in srgb, var(--accent, #4338ca) 45%, #fff);
+}
+html.particle-dark .hm-cal-day.today.weekend .hm-cal-dnum {
+  color: color-mix(in srgb, var(--accent, #4338ca) 45%, #fff);
+}
+html.particle-dark .hm-cal-day.ev-fest .hm-cal-ev { color: #f0a292; }
+html.particle-dark .hm-cal-day.ev-exam .hm-cal-ev { color: #8eb6f0; }
+html.particle-dark .hm-cal-day.ev-term .hm-cal-ev { color: #94c4a8; }
+html.particle-dark .hm-cal-day.ev-gold .hm-cal-ev { color: #e0c070; }
+html.particle-dark .hm-cal-day.ev-fest .hm-cal-ev-dot { background: #f0a292; }
+html.particle-dark .hm-cal-day.ev-exam .hm-cal-ev-dot { background: #8eb6f0; }
+html.particle-dark .hm-cal-day.ev-term .hm-cal-ev-dot { background: #94c4a8; }
+html.particle-dark .hm-cal-day.ev-gold .hm-cal-ev-dot { background: #e0c070; }
+html.particle-dark .hm-cal-day.is-exam::before { background: #8eb6f0; }
+html.particle-dark .hm-cal-day.is-target {
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--warning, #ca8a04) 72%, transparent);
+}
+
+/* ===== 事件气泡：高不透明磨砂（⛔ 别退回 --surface 半透明，文字会透出来） ===== */
+.hm-cal-pop {
+  position: absolute; z-index: 30;
+  width: 184px; padding: 11px 13px 12px;
+  background: var(--glass-bg-strong, rgba(255, 255, 255, 0.92));
+  backdrop-filter: blur(18px) saturate(1.45);
+  -webkit-backdrop-filter: blur(18px) saturate(1.45);
+  border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.55));
+  border-radius: 12px;
+  box-shadow:
+    0 12px 36px rgba(15, 23, 42, 0.14),
+    0 2px 8px rgba(15, 23, 42, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  transform: translateY(-100%);
+  pointer-events: auto;
+}
+/* 首行格子：向下弹，不顶出卡片头部 */
+.hm-cal-pop.down { transform: none; }
+.hm-cal-pop .pop-title {
+  margin: 0; font-size: 12px; font-weight: 700; color: var(--text);
+  line-height: 1.35;
+}
+.hm-cal-pop .pop-meta {
+  margin: 3px 0 0; font-size: 11px; color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.hm-cal-pop.ev-fest { border-top: 3px solid #c25540; }
+.hm-cal-pop.ev-exam { border-top: 3px solid #3b6fc4; }
+.hm-cal-pop.ev-term { border-top: 3px solid #5d8a74; }
+.hm-cal-pop.ev-gold { border-top: 3px solid #b8892e; }
+html.particle-dark .hm-cal-pop.ev-fest { border-top-color: #f0a292; }
+html.particle-dark .hm-cal-pop.ev-exam { border-top-color: #8eb6f0; }
+html.particle-dark .hm-cal-pop.ev-term { border-top-color: #94c4a8; }
+html.particle-dark .hm-cal-pop.ev-gold { border-top-color: #e0c070; }
+html.particle-dark .hm-cal-pop {
+  box-shadow:
+    0 12px 36px rgba(0, 0, 0, 0.45),
+    0 2px 8px rgba(0, 0, 0, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* ===== 底部信息条：进度 + 下个考试 + 图例 ===== */
+.hm-cal-foot {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
+  margin-top: 12px;
+}
+.hm-cal-prog {
+  display: flex; align-items: center; gap: 8px; flex: 1 1 120px; min-width: 0;
+}
+.hm-cal-prog-bar {
+  flex: 1; height: 4px; border-radius: 2px;
+  background: var(--hover, rgba(0, 0, 0, 0.06));
+  overflow: hidden; min-width: 40px;
+}
+.hm-cal-prog-bar i {
+  display: block; height: 100%; border-radius: 2px;
+  background: var(--accent, #4338ca);
+}
+.hm-cal-prog-txt {
+  font-size: 11px; color: var(--muted); white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.hm-cal-foot-right { flex: 0 1 auto; min-width: 0; }
+.hm-cal-next {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 8px; border-radius: 999px;
+  font-size: 11px; font-weight: 600; cursor: default;
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.1));
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  background: var(--surface, transparent);
+}
+.hm-cal-next .ui-svg { font-size: 11px; }
+.hm-cal-next.muted { color: var(--muted); background: transparent; }
+.hm-cal-next.ev-exam {
+  color: #3b6fc4;
+  border-color: color-mix(in srgb, #3b6fc4 32%, transparent);
+  background: color-mix(in srgb, #3b6fc4 9%, transparent);
+}
+.hm-cal-next.ev-fest {
+  color: #c25540;
+  border-color: color-mix(in srgb, #c25540 32%, transparent);
+  background: color-mix(in srgb, #c25540 9%, transparent);
+}
+.hm-cal-next.ev-term {
+  color: #5d8a74;
+  border-color: color-mix(in srgb, #5d8a74 32%, transparent);
+  background: color-mix(in srgb, #5d8a74 9%, transparent);
+}
+html.particle-dark .hm-cal-next.ev-exam { color: #8eb6f0; background: color-mix(in srgb, #8eb6f0 14%, transparent); border-color: color-mix(in srgb, #8eb6f0 34%, transparent); }
+html.particle-dark .hm-cal-next.ev-fest { color: #f0a292; background: color-mix(in srgb, #f0a292 14%, transparent); border-color: color-mix(in srgb, #f0a292 34%, transparent); }
+html.particle-dark .hm-cal-next.ev-term { color: #94c4a8; background: color-mix(in srgb, #94c4a8 14%, transparent); border-color: color-mix(in srgb, #94c4a8 34%, transparent); }
+.hm-cal-legend {
+  display: flex; gap: 10px; width: 100%;
+  font-size: 10px; color: var(--muted);
+}
+.hm-cal-legend .lg-dot {
+  display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+  margin-right: 3px; vertical-align: 0;
+}
+.hm-cal-legend .lg-check { background: var(--success, #10b981); }
+.hm-cal-legend .lg-fest { background: #c25540; }
+.hm-cal-legend .lg-exam { background: #3b6fc4; border-radius: 2px; }
+.hm-cal-legend .lg-term { background: #5d8a74; }
+
+.hm-signin-btn {
+  width: 100%; margin-top: 10px; padding: 9px;
+  border: none; border-radius: 10px;
+  background: linear-gradient(135deg, #f59e0b, #f97316);
+  color: #fff; font-size: 13px; font-weight: 700; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  transition: filter 0.15s; font-family: inherit;
+  flex-shrink: 0;
+}
+.hm-signin-btn:hover { filter: brightness(1.1); }
+.hm-signin-btn.signed { background: #10b981; cursor: default; }
+.hm-signin-btn:disabled { opacity: 0.8; }
+
+/* ===== 签到动效（2026-10-08，同日二版：从"小方块"升级为"礼花语汇"） =====
+   三个动画全部由 `.fx-on`（= **本次**签到成功）门控 —— 见 HomeView 里 signinFx 的注释。
+   ⛔ 别把动画挂到 `.signed` / `.checked-in` 上：那是**持久状态**，每次进首页都会重播。
+
+   粒子参数（方向/距离/自转/形状/颜色）都在 JS 里算好，CSS 只消费变量：
+   --dx/--dy 中段位移 · --dx2/--dy2 末段位移 · --s 基准尺寸 · --sp/--sp2 自转
+   --dl 延迟 · --dur 时长 · --c 颜色。加档位只改 JS。
+
+   ⚠️ 第一版被评"简陋"，根因两条，改的时候别再走回去：
+   1. **粒子是纯色小方块**（只有圆/方两种形状）→ 现在是 彩带 / 圆点 / 菱形 混搭，
+      彩带细长且飞行中翻转，才有"礼花"的样子。
+   2. **浮层三个元素视觉重量一样**（图标 + 一行粗体 + 一行小字）→ 现在是
+      「徽章 / 小标签 / **大数字** / 说明」四层，数字当主角。 */
+
+/* ① 按钮：按下 → 回弹，并扫过一道高光 */
+.hm-signin-card.fx-on .hm-signin-btn.signed {
+  position: relative; overflow: hidden;
+  animation: signinBtnPop 0.5s cubic-bezier(0.22, 1.5, 0.36, 1);
+}
+.hm-signin-card.fx-on .hm-signin-btn.signed::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(100deg, transparent 28%, rgba(255, 255, 255, 0.5) 50%, transparent 72%);
+  transform: translateX(-110%);
+  animation: signinShimmer 0.85s ease-out 0.12s both;
+}
+@keyframes signinBtnPop {
+  0% { transform: scale(1); }
+  34% { transform: scale(0.94); }
+  66% { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
+@keyframes signinShimmer {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(110%); }
+}
+
+/* ② 今天那格：从"虚线可点"点亮成实心，同时向外扩一圈光环 */
+.hm-signin-card.fx-on .hm-cal-day.checked-in.today {
+  animation: calLightUp 0.55s cubic-bezier(0.22, 1.4, 0.36, 1);
+}
+@keyframes calLightUp {
+  0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.55); }
+  58% { transform: scale(1.3); box-shadow: 0 0 0 11px rgba(245, 158, 11, 0); }
+  100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
+}
+
+/* ③ 卡片柔光：签到瞬间整张卡罩一层淡色径向光。
+      没有它的话效果全挤在中间一小块、卡片四周照旧白着 —— 就是"平"的来源之一。 */
+.hm-signin-glow {
+  position: absolute; inset: 0; border-radius: inherit;
+  pointer-events: none; z-index: 1;
+  background: radial-gradient(circle at 50% 46%, rgba(245, 158, 11, 0.24), rgba(245, 158, 11, 0) 62%);
+  animation: signinGlow 1.5s ease-out both;
+}
+.hm-signin-glow.tone-violet { background: radial-gradient(circle at 50% 46%, rgba(139, 92, 246, 0.22), rgba(139, 92, 246, 0) 62%); }
+.hm-signin-glow.tone-gold { background: radial-gradient(circle at 50% 46%, rgba(251, 191, 36, 0.28), rgba(251, 191, 36, 0) 64%); }
+@keyframes signinGlow {
+  0% { opacity: 0; }
+  22% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* ④ 粒子 + 扩散光环：0×0 锚点挂在卡片中心，靠 transform 把子元素推出去 */
+.hm-signin-fx {
+  position: absolute; left: 50%; top: 50%;
+  width: 0; height: 0; pointer-events: none; z-index: 4;
+}
+.hm-fx-p {
+  position: absolute; left: 0; top: 0;
+  width: var(--s); height: var(--s);
+  margin-top: calc(var(--s) / -2); margin-left: calc(var(--s) / -2);
+  background: var(--c); opacity: 0;
+  animation: fxFly var(--dur) cubic-bezier(0.16, 0.7, 0.32, 1) var(--dl) both;
+}
+/* 三种形状：彩带（细长、飞行中翻转，最像礼花）/ 圆点 / 菱形 */
+.hm-fx-p.ribbon {
+  width: calc(var(--s) * 0.46); height: calc(var(--s) * 1.5);
+  margin-top: calc(var(--s) * -0.75); margin-left: calc(var(--s) * -0.23);
+  border-radius: 1px;
+}
+.hm-fx-p.dot { border-radius: 50%; }
+.hm-fx-p.diamond { clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%); }
+/* 大档给粒子加辉光 —— 从"彩色贴纸"变成"发光的东西"，这是精致度的关键一步。
+   ⚠️ 用 drop-shadow 而不是 box-shadow：菱形是 clip-path 剪出来的，box-shadow 会照矩形发光。 */
+.hm-signin-fx.fx-big .hm-fx-p { filter: drop-shadow(0 0 4px var(--c)); }
+@keyframes fxFly {
+  0% { transform: translate(0, 0) rotate(0deg) scale(0.3); opacity: 0; }
+  12% { opacity: 1; }
+  58% { transform: translate(var(--dx), var(--dy)) rotate(var(--sp)) scale(1); opacity: 1; }
+  100% { transform: translate(var(--dx2), var(--dy2)) rotate(var(--sp2)) scale(0.74); opacity: 0; }
+}
+.hm-fx-ring {
+  position: absolute; left: 0; top: 0;
+  width: 14px; height: 14px; margin: -7px 0 0 -7px;
+  border-radius: 50%; border: 2px solid rgba(245, 158, 11, 0.5);
+  animation: fxRing 0.9s ease-out both;
+}
+.hm-fx-ring.big { border-color: rgba(139, 92, 246, 0.45); border-width: 2.5px; }
+@keyframes fxRing {
+  0% { transform: scale(1); opacity: 0.75; }
+  100% { transform: scale(12); opacity: 0; }
+}
+
+/* ⑤ 里程碑浮层：徽章 + 小标签 + 大数字 + 说明
+   ⚠️ 0.35s 延迟是**故意的**：先让"格子点亮 + 粒子炸开"演完（0.55s）浮层再跟上。
+      不加延迟的话浮层 230ms 就完全盖在日历上 —— 正好压住今天那格，
+      "今天被点亮了"这个最该被看到的细节反而看不见。 */
+.hm-signin-toast {
+  position: absolute; left: 50%; top: 46%; z-index: 6;
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 20px 10px 11px; border-radius: 16px;
+  background: var(--surface, #fff);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.17), 0 0 0 1px rgba(15, 23, 42, 0.05);
+  white-space: nowrap; pointer-events: none; overflow: hidden;
+  animation: fxToast 1.85s cubic-bezier(0.22, 1.3, 0.36, 1) 0.35s both;
+}
+/* 浮层上扫过一道高光（0.75s 时开始，正好在它停稳之后）——
+   没有这道光，卡片就是"一块颜色"；有了它才有玻璃/金属的质感。 */
+.hm-signin-toast::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(105deg, transparent 34%, rgba(255, 255, 255, 0.62) 50%, transparent 66%);
+  transform: translateX(-130%);
+  animation: toastShine 1.05s ease-out 0.75s both;
+}
+@keyframes toastShine {
+  0% { transform: translateX(-130%); }
+  100% { transform: translateX(130%); }
+}
+.hm-signin-toast.fx-big {
+  background: linear-gradient(135deg, #fffdf5, #fff4dd);
+  box-shadow: 0 14px 38px rgba(180, 83, 9, 0.24), 0 0 0 1px rgba(245, 158, 11, 0.3);
+}
+@keyframes fxToast {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.72); }
+  11% { opacity: 1; transform: translate(-50%, -50%) scale(1.05); }
+  17% { transform: translate(-50%, -50%) scale(1); }
+  76% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -74%) scale(0.96); }
+}
+
+/* 徽章：渐变圆 + 一圈外环，大档再弹转一下 */
+.hm-fx-badge {
+  position: relative; width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, #fbbf24, #f97316);
+  color: #fff; font-size: 16px;
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.35);
+}
+.hm-fx-badge::after {
+  content: ''; position: absolute; inset: -5px; border-radius: 50%;
+  border: 1.5px solid rgba(245, 158, 11, 0.35);
+}
+.hm-signin-toast.tone-violet .hm-fx-badge {
+  background: linear-gradient(135deg, #a78bfa, #7c3aed);
+  box-shadow: 0 4px 12px rgba(124, 58, 237, 0.32);
+}
+.hm-signin-toast.tone-violet .hm-fx-badge::after { border-color: rgba(139, 92, 246, 0.35); }
+/* 图标弹转要等浮层出现之后（0.35s 迟延 + 0.1s），否则会在浮层还透明时白白播完 */
+.hm-signin-toast.fx-big .hm-fx-badge {
+  animation: fxIconPop 1s cubic-bezier(0.22, 1.5, 0.36, 1) 0.45s both;
+}
+@keyframes fxIconPop {
+  0% { transform: rotate(-28deg) scale(0.4); }
+  68% { transform: rotate(9deg) scale(1.16); }
+  100% { transform: rotate(0deg) scale(1); }
+}
+
+/* 右侧三段：小标签 / 大数字 / 说明。
+   数字色对比度：琥珀 #b45309 压米白底 ≈ 4.9:1、紫 #6d28d9 ≈ 7.2:1（都 ≥4.5），
+   改色前先算 —— 这是 25px 粗体，判据虽然是 3:1，但小字说明仍是 4.5:1 那一档。 */
+.hm-fx-body { display: flex; flex-direction: column; gap: 1px; align-items: flex-start; }
+.hm-fx-kicker {
+  font-style: normal; font-size: 10.5px; font-weight: 700; letter-spacing: 0.4px;
+  color: var(--muted); line-height: 1.2;
+}
+.hm-fx-num {
+  font-size: 25px; font-weight: 800; line-height: 1.05; letter-spacing: -0.5px;
+  color: #b45309; font-variant-numeric: tabular-nums;
+}
+.hm-signin-toast.tone-violet .hm-fx-num { color: #6d28d9; }
+.hm-fx-num small { font-size: 12px; font-weight: 700; margin-left: 2px; opacity: 0.75; letter-spacing: 0; }
+.hm-fx-desc { font-style: normal; font-size: 11px; color: var(--muted); line-height: 1.3; }
+
+/* 尊重系统「减少动态效果」：粒子与柔光整层不出现，浮层只做淡入淡出 */
+@keyframes fxToastFlat {
+  0% { opacity: 0; transform: translate(-50%, -50%); }
+  15%, 75% { opacity: 1; transform: translate(-50%, -50%); }
+  100% { opacity: 0; transform: translate(-50%, -50%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hm-signin-card.fx-on .hm-signin-btn.signed,
+  .hm-signin-card.fx-on .hm-signin-btn.signed::after,
+  .hm-signin-card.fx-on .hm-cal-day.checked-in.today { animation: none; }
+  .hm-signin-fx, .hm-signin-glow { display: none; }
+  .hm-signin-toast { animation: fxToastFlat 1.6s ease both; }
+  .hm-signin-toast.fx-big .hm-fx-badge { animation: none; }
+}
+
+/* ===== 快捷入口 ===== */
+.hm-quick-card {
+  flex-shrink: 0;
+}
+.hm-quick-list {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+.hm-quick-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: var(--hover, rgba(0, 0, 0, 0.03));
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.hm-quick-chip:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+}
+.hm-quick-icon {
+  width: 32px; height: 32px; border-radius: 9px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 13px; color: #fff; background: var(--qc, var(--accent)); flex-shrink: 0;
+}
+.hm-quick-label { font-size: 12.5px; font-weight: 600; color: var(--text); }
+
+/* ===== 底部：趋势 + 任务并排 ===== */
+.hm-bottom {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.hm-bottom .hm-card {
+  display: flex;
+  flex-direction: column;
+}
+
+/* 本周趋势（近 7 天滚动窗） */
+/* ⚠️ 柱高用百分比，必须有「明确高度」的祖先链：
+   桌面 .hm-bottom 网格拉伸 → 卡片 flex:1 → 图区 flex:1 有确定高度；
+   手机 .hm-bottom 是 display:contents，卡片高度按内容算 → 百分比柱高会塌成 0
+   （2026-12-11 修：手机给图区写死 height，别只写 min-height）。 */
+.hm-trend-chart {
+  flex: 1;
+  min-height: 132px;
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  padding: 18px 4px 0;
+}
+.hm-trend-col {
+  flex: 1; display: flex; flex-direction: column;
+  align-items: center; justify-content: flex-end;
+  min-width: 0; gap: 4px;
+}
+.hm-trend-bar-wrap {
+  position: relative;
+  flex: 1; width: 100%; min-height: 0;
+  display: flex; align-items: flex-end; justify-content: center;
+}
+.hm-trend-bar {
+  position: relative;
+  width: 80%; max-width: 22px; border-radius: 5px 5px 0 0;
+  background: color-mix(in srgb, var(--accent, #4338ca) 26%, transparent);
+  transition: height 0.4s ease;
+}
+.hm-trend-col.today .hm-trend-bar {
+  background: var(--accent, #4338ca);
+}
+.hm-trend-col.today .hm-trend-label {
+  color: var(--accent, #4338ca); font-weight: 700;
+}
+.hm-trend-bar.zero { background: var(--border); min-height: 3px; }
+.hm-trend-label { font-size: 9px; color: var(--muted); white-space: nowrap; }
+/* 柱顶数值：贴在柱子上沿，跟着柱高走 */
+.hm-trend-val {
+  position: absolute; bottom: 100%; left: 50%;
+  transform: translateX(-50%); margin-bottom: 2px;
+  font-size: 9px; color: var(--muted); white-space: nowrap;
+  pointer-events: none; font-variant-numeric: tabular-nums;
+}
+.hm-trend-empty-hint {
+  position: absolute; left: 0; right: 0; top: 50%;
+  transform: translateY(-70%);
+  margin: 0; text-align: center;
+  font-size: 11px; color: var(--muted);
+  pointer-events: none;
+}
+
+/* 今日任务 */
+.hm-tasks {
+  list-style: none; margin: 0; padding: 0;
+  display: flex; flex-direction: column; gap: 2px; flex: 1;
+}
+.hm-task {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 4px; border-bottom: 1px solid var(--border-light, var(--border));
+  font-size: 13px;
+}
+.hm-task:last-child { border-bottom: none; }
+.hm-task-prio { width: 3px; height: 20px; border-radius: 999px; background: var(--border); flex-shrink: 0; }
+.hm-task.imp .hm-task-prio { background: var(--warning, #f59e0b); }
+.hm-task.overdue .hm-task-prio { background: var(--danger, #ef4444); }
+.hm-task-toggle {
+  width: 22px; height: 22px; border-radius: 7px; flex-shrink: 0;
+  border: 1.5px solid var(--border); background: transparent; color: transparent;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 11px; cursor: pointer; padding: 0; transition: all 0.15s;
+}
+.hm-task-toggle:hover {
+  border-color: var(--success, #10b981); color: var(--success, #10b981);
+  background: color-mix(in srgb, var(--success, #10b981) 10%, transparent);
+}
+.hm-task-text {
+  color: var(--text); flex: 1; min-width: 0; line-height: 1.45;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.hm-task-due {
+  flex-shrink: 0;
+  font-size: 10px; color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  padding: 2px 6px; border-radius: 999px;
+  background: var(--hover, rgba(0, 0, 0, 0.04));
+  white-space: nowrap;
+}
+.hm-task-due.today {
+  color: var(--accent, #4338ca);
+  background: color-mix(in srgb, var(--accent, #4338ca) 12%, transparent);
+  font-weight: 600;
+}
+.hm-task-due.overdue {
+  color: var(--danger, #ef4444);
+  background: color-mix(in srgb, var(--danger, #ef4444) 10%, transparent);
+  font-weight: 600;
+}
+.hm-tasks-empty {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; padding: 16px 0; gap: 6px;
+}
+.hm-tasks-empty p { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+
+/* ===== 骨架屏 ===== */
+.hm-loading { padding: 0; }
+.hm-skeleton { display: flex; flex-direction: column; gap: 14px; }
+.sk-shimmer {
+  border-radius: 16px;
+  background: linear-gradient(100deg, var(--hover, rgba(0, 0, 0, 0.04)) 40%, color-mix(in srgb, var(--hover, rgba(0, 0, 0, 0.04)) 45%, #fff) 50%, var(--hover, rgba(0, 0, 0, 0.04)) 60%);
+  background-size: 200% 100%;
+  animation: skFlow 1.2s linear infinite;
+}
+@keyframes skFlow { to { background-position: -200% 0; } }
+.hm-sk-hero { height: 170px; }
+.hm-sk-strip { height: 68px; }
+.hm-sk-main { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.hm-sk-main > div { height: 320px; }
+.hm-sk-bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.hm-sk-bottom > div { height: 150px; }
+
+/* ===== 响应式 =====
+ * ⚠️ 窄屏断点里**不要**再写 .hm-hero-content { flex-direction: ... } ——
+ * 三栏改版后它是 grid，flex-direction 对 grid 无效，写了不报错但也不起作用，
+ * 属于误导性死代码。grid 的降级已在上面「窄屏」小节处理。
+ * 这里只留主内容区的两栏塌陷；断点 700px（手机专用，平板保留桌面网格）。 */
+@media (max-width: 700px) {
+  .hm-main { grid-template-columns: 1fr; }
+  .hm-hero-right { align-self: center; }
+
+  /* 顺序对齐小程序：日历 → 快捷入口 → **今日任务** → 趋势 → 学习轨迹。
+   * 任务卡和轨迹卡原来分别住在 `.hm-bottom` / `.hm-main-right` 两个容器里，
+   * 跨容器没法用 order 调整，所以手机端让这三层容器 `display: contents`
+   * （容器消失，卡片直接成为 `.home-view` 的 flex 项），再各自 order。
+   * ⛔ 只在 ≤700px 生效 —— 平板/桌面的两栏网格必须保持原样。 */
+  .hm-main,
+  .hm-main-right,
+  .hm-bottom { display: contents; }
+
+  .hm-main-left { order: 1; }
+  .hm-quick-card { order: 2; }
+  .hm-tasks-card { order: 3; }
+  .hm-trend-card { order: 4; }
+  .hm-trail-card { order: 5; }
+
+  /* 手机：头部右侧挤时小注先收，趋势图/任务行保持可读 */
+  .hm-card-head-right { gap: 8px; }
+  /* ⛔ 必须写死 height：display:contents 后卡片高度按内容算，
+     百分比柱高没有明确父高会整排消失（min-height 不够）。 */
+  .hm-trend-chart { height: 132px; flex: none; padding-top: 16px; }
+  .hm-trend-val { font-size: 8px; }
+  .hm-task { gap: 8px; padding: 8px 2px; }
+  .hm-task-due { max-width: 88px; overflow: hidden; text-overflow: ellipsis; }
+}
+@media (max-width: 680px) {
+  .hm-bottom { grid-template-columns: 1fr; }
+  .hm-hero-content { padding: 20px; }
+  .hm-greeting { font-size: 22px; }
+  .hm-hero-cta { max-width: 100%; }
+}
+@media (max-width: 480px) {
+  /* 桌面快捷入口保持两列（11 项）；手机那 8 项走 4 列贴图，不在这里改。
+     ⚠️ 必须加 :not(.is-mobile)，否则这一条在更窄的断点会把手机的 4 列打回 2 列。 */
+  .hm-quick-list:not(.is-mobile) { grid-template-columns: repeat(2, 1fr); }
+  .hm-quick-label { font-size: 12.5px; }
+  /* 窄屏：截止胶囊和数值标签再收一档，避免把任务标题挤没 */
+  .hm-card-sub { display: none; }
+  .hm-trend-val { display: none; }
+  .hm-task-due { font-size: 9px; padding: 2px 5px; max-width: 72px; }
+}
+/* 「本周 / 整月」切换（只出现在手机上，桌面 v-if 不渲染） */
+.hm-cal-more {
+  flex: none;
+  min-height: 36px; padding: 0 12px;
+  border: 1px solid var(--border); border-radius: 99px;
+  background: transparent; color: var(--muted);
+  font-size: 12px; font-family: inherit; cursor: pointer;
+}
+.hm-cal-more:active { background: var(--hover); }
+
+/* 周视图：只有一周，格子放大些、手指更好点；事件压成色点 */
+.hm-cal-grid.is-week .hm-cal-day {
+  min-height: 46px; border-radius: 10px; padding: 4px 2px;
+}
+.hm-cal-grid.is-week .hm-cal-dnum { font-size: 14px; }
+.hm-cal-grid.is-week .hm-cal-check { top: 2px; right: 3px; width: 11px; height: 11px; font-size: 7px; line-height: 11px; }
+/* 手机整月视图：事件名 2 字内能放得下，字号压一档 */
+@media (max-width: 700px) {
+  .hm-cal-grid:not(.is-week) .hm-cal-day { min-height: 46px; }
+  .hm-cal-grid:not(.is-week) .hm-cal-ev { font-size: 9px; }
+  .hm-cal-legend { display: none; }
+  .hm-cal-pop { width: min(184px, calc(100vw - 80px)); }
+}
+
+/* ================================================================
+   粒子背景专属欢迎卡（2026-11-25）
+   —— 渐变模式下欢迎卡读 HERO_THEMES（10 套浅色晨光）。粒子背景铺底后，
+   浅色渐变卡压在粒子上一是"两块背景打架"，二是深色粒子时全站白字会落进浅卡。
+   这里给粒子模式两套专属皮肤，由 bgWallpaper 挂在 <html> 上的
+   .particle-dark / .particle-light 自动切换，跟用户选的 heroTheme 无关：
+
+     粒子深色效果（星空/飘雪/萤火虫/矩阵雨） → 暗色卡（深玻璃 + 冷光）
+     粒子浅色效果（气泡/波纹网格）           → 亮色卡（清透玻璃 + 淡蓝）
+
+   ⛔ 变量必须定义在 .hm-hero 上，不能写在 html 上：theme.js 把 --hero-*
+      内联写在 <html> 的 style 里，只有"更近的祖先"才盖得住内联值。
+      hero 内部所有文字/描边/进度环都只读这几个变量，所以这里改一处全套生效。
+   ⛔ 卡面故意保持 0.84~0.94 的不透明度，不跟「界面透明度 30%」——
+      这是唯一的信息主卡，30% 会让正文直接压粒子读不了。
+   ================================================================ */
+
+/* ---------- ① 暗色卡 ---------- */
+html.particle-dark .hm-hero {
+  --hero-text: #eef4ff;
+  --hero-sub: rgba(214, 226, 244, .62);
+  --hero-accent: #7cc4ff;
+  --hero-glow-1: rgba(255, 255, 255, .14);
+  --hero-glow-2: rgba(76, 132, 255, .22);
+  --hero-glow-3: rgba(56, 189, 248, .18);
+  background: linear-gradient(135deg,
+    rgba(28, 39, 63, 0.92) 0%,
+    rgba(15, 23, 41, 0.88) 48%,
+    rgba(9, 14, 26, 0.92) 100%);
+  border-color: rgba(148, 163, 184, 0.24);
+  box-shadow:
+    0 26px 68px rgba(0, 0, 0, 0.46),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+/* 顶部受光条换冷白 → 亮蓝，深底上要有"一条明确的开始" */
+html.particle-dark .hm-hero::before {
+  background: linear-gradient(90deg,
+    transparent,
+    rgba(255, 255, 255, 0.55) 42%,
+    rgba(124, 196, 255, 0.5) 72%,
+    transparent);
+}
+/* 标签：琥珀 / 主题色 在深底上都太暗，逐枚换亮字（沿用审计过的对比度口径） */
+html.particle-dark .hm-hero .hm-tag-streak {
+  background: linear-gradient(135deg, rgba(245, 158, 11, .24), rgba(239, 68, 68, .18));
+  color: #fbbf24;
+  border-color: rgba(245, 158, 11, .38);
+}
+html.particle-dark .hm-hero .hm-tag-level {
+  background: rgba(124, 196, 255, .16);
+  color: #a6d4ff;
+  border-color: rgba(124, 196, 255, .32);
+}
+html.particle-dark .hm-hero .hm-tag-site {
+  background: rgba(255, 255, 255, .10);
+  color: #dbe6f5;
+}
+/* 手机端那两枚小字同样是"深墨压浅底"的写法 */
+html.particle-dark .hm-hero .hm-meta-streak { color: #fbbf24; }
+html.particle-dark .hm-hero .hm-meta-lv { color: #a6d4ff; }
+/* 光斑：深底上收半点亮度，别喧宾夺主 */
+html.particle-dark .hm-hero .hm-hero-orb {
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, .16), transparent 70%);
+}
+/* CTA 箭头底色是亮蓝，白箭头会糊掉 → 换深墨 */
+html.particle-dark .hm-hero .hm-cta-arrow { color: #0a1120; }
+/* ⛔ 手机端的 .hm-hero-cta 在媒体查询里写死了白底（rgba(255,255,255,.66)）——
+   那是给浅色卡"唯一有体积的块"用的，套到暗卡上会变成一块灰白，必须压回来。 */
+html.particle-dark .hm-hero .hm-hero-cta {
+  background: rgba(255, 255, 255, .10);
+  border-color: rgba(255, 255, 255, .18);
+}
+html.particle-dark .hm-hero .hm-hero-cta:hover {
+  background: rgba(255, 255, 255, .16);
+}
+/* 达标绿在深底上抬高一级亮度 */
+html.particle-dark .hm-hero .hm-b-num.met { color: #34d399; }
+html.particle-dark .hm-hero .hm-b-bar span.met { background: #34d399; }
+
+/* ---------- ② 亮色卡 ---------- */
+html.particle-light .hm-hero {
+  --hero-text: #16202f;
+  --hero-sub: rgba(22, 32, 47, .58);
+  --hero-accent: #3b6fd4;
+  --hero-glow-1: rgba(255, 255, 255, .92);
+  --hero-glow-2: rgba(96, 165, 250, .18);
+  --hero-glow-3: rgba(45, 212, 191, .14);
+  /* 让气泡隐约透出来一档，是"玻璃"而不是"白板" */
+  background: linear-gradient(135deg,
+    rgba(255, 255, 255, 0.94) 0%,
+    rgba(244, 248, 255, 0.88) 52%,
+    rgba(232, 240, 252, 0.84) 100%);
+  border-color: rgba(255, 255, 255, 0.95);
+  box-shadow:
+    0 22px 56px rgba(15, 23, 42, 0.10),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+html.particle-light .hm-hero::before {
+  background: linear-gradient(90deg,
+    transparent,
+    rgba(255, 255, 255, 1) 42%,
+    rgba(96, 165, 250, 0.45) 72%,
+    transparent);
+}

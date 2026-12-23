@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第 4 讲 · 同步与互斥 · 为什么 count++ 会丢数据</title>
+<link rel="stylesheet" href="../shared/ds-common.css">
+<link rel="stylesheet" href="../shared/course.css">
+<style>
+  /* ===== 本页专属：交错执行模拟器 / 信号量模拟器 ===== */
+  .p4-mono{font-family:Consolas,"Courier New",monospace;font-size:.94em;background:rgba(18,183,245,.09);
+    padding:1px 5px;border-radius:4px;color:#0b6a8f}
+  .p4-fig{margin:18px 0}
+  .p4-fig svg{display:block;width:100%;height:auto}
+  .p4-pre{font-family:Consolas,"Courier New",monospace;font-size:12.5px;line-height:1.75}
+
+  /* ---- 交错执行模拟器 ---- */
+  .p4-sim{background:rgba(255,255,255,.75);border:1px solid rgba(255,255,255,.92);border-radius:16px;padding:16px;margin:18px 0}
+  .p4-stage{display:grid;grid-template-columns:1fr 132px 1fr;gap:10px;align-items:start}
+  .p4-th{border-radius:12px;border:1.5px solid #e3e8f2;background:#fff;padding:9px 10px;transition:all .18s}
+  .p4-th .hd{font-size:11px;font-weight:800;letter-spacing:.06em;color:#a0a6b8;margin-bottom:6px}
+  .p4-th.a.on{border-color:#12B7F5;box-shadow:0 0 0 3px rgba(18,183,245,.13)}
+  .p4-th.b.on{border-color:#8B7CF6;box-shadow:0 0 0 3px rgba(139,124,246,.13)}
+  .p4-ins{font-family:Consolas,"Courier New",monospace;font-size:11.5px;line-height:1.95;
+    color:#8a90a8;padding:2px 5px;border-radius:5px;white-space:pre}
+  .p4-ins.done{color:#b3b9c4;text-decoration:line-through}
+  .p4-ins.cur{background:#f0f7ff;color:#0b6a8f;font-weight:700;text-decoration:none}
+  .p4-th.b .p4-ins.cur{background:#f6f3ff;color:#5b46c9}
+  .p4-reg{margin-top:6px;font-family:Consolas,monospace;font-size:11.5px;color:#5a6088;
+    background:#f7f9fc;border-radius:6px;padding:4px 7px}
+  .p4-reg b{color:#0b6a8f}
+  .p4-mem{border-radius:12px;background:linear-gradient(135deg,rgba(255,244,214,.9),rgba(255,236,214,.9));
+    border:1.5px solid #f5dfae;padding:10px;text-align:center}
+  .p4-mem .lb{font-size:10.5px;font-weight:800;color:#b07c14;letter-spacing:.06em}
+  .p4-mem .val{font-family:Consolas,monospace;font-size:30px;font-weight:800;color:#8a5a00;line-height:1.25}
+  .p4-mem .nm{font-family:Consolas,monospace;font-size:10.5px;color:#b07c14}
+  .p4-ctrl{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px;align-items:center}
+  .p4-ctrl button{padding:6px 12px;border-radius:8px;border:none;cursor:pointer;font-size:12px;
+    font-weight:600;font-family:inherit;color:#fff;background:linear-gradient(135deg,#12B7F5,#8B7CF6)}
+  .p4-ctrl button.b{background:linear-gradient(135deg,#8B7CF6,#B39DFF)}
+  .p4-ctrl button.ghost{background:rgba(255,255,255,.92);color:#5a6088;border:1px solid rgba(180,190,230,.6)}
+  .p4-ctrl button:disabled{opacity:.4;cursor:not-allowed}
+  .p4-verdict{margin-top:11px;background:#f7f9fc;border-radius:11px;padding:11px 13px;
+    font-size:13.5px;line-height:1.8;color:#3a3f60;min-height:54px}
+  .p4-verdict .bad{color:#b02a5b;font-weight:800}
+  .p4-verdict .good{color:#0b8f6a;font-weight:800}
+  .p4-trace{margin-top:8px;font-family:Consolas,monospace;font-size:11px;color:#a0a6b8;
+    line-height:1.9;max-height:86px;overflow:auto}
+
+  /* ---- 信号量模拟器 ---- */
+  .p4-sem{background:rgba(255,255,255,.75);border:1px solid rgba(255,255,255,.92);border-radius:16px;padding:16px;margin:18px 0}
+  .p4-sem .top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+  .p4-sem label{font-size:12px;color:#5a6088;font-weight:700}
+  .p4-sem select{padding:5px 8px;border-radius:7px;border:1.5px solid rgba(180,190,230,.7);
+    font-family:inherit;font-size:12.5px;color:#1f2447;background:#fff}
+  .p4-sem button{padding:6px 12px;border-radius:8px;border:1px solid rgba(180,190,230,.65);
+    background:#fff;color:#3a3f60;font-size:12px;font-weight:700;font-family:inherit;cursor:pointer;transition:all .15s}
+  .p4-sem button:hover:not(:disabled){border-color:#12B7F5;color:#0b6a8f}
+  .p4-sem button.p{border-color:#bfe3f7;color:#0b6a8f;background:#f5fbff}
+  .p4-sem button.v{border-color:#ded4ff;color:#5b46c9;background:#f9f6ff}
+  .p4-sem button.ghost{color:#8a90a8}
+  .p4-semview{display:grid;grid-template-columns:130px 1fr;gap:10px;margin-bottom:10px}
+  .p4-sbox{border-radius:11px;background:#f5fbff;border:1.5px solid #bfe3f7;padding:8px;text-align:center}
+  .p4-sbox .k{font-size:10.5px;font-weight:800;color:#0b6a8f;letter-spacing:.05em}
+  .p4-sbox .v{font-family:Consolas,monospace;font-size:26px;font-weight:800;color:#0b6a8f;line-height:1.3}
+  .p4-qbox{border-radius:11px;background:#fffaf0;border:1.5px solid #f5dfae;padding:8px 10px}
+  .p4-qbox .k{font-size:10.5px;font-weight:800;color:#b07c14;letter-spacing:.05em;margin-bottom:3px}
+  .p4-qbox .q{font-family:Consolas,monospace;font-size:12.5px;color:#8a7340;line-height:1.7}
+  .p4-semlog{font-family:Consolas,monospace;font-size:11.5px;color:#7a8194;line-height:1.95;
+    background:#f7f9fc;border-radius:9px;padding:8px 10px;max-height:132px;overflow:auto}
+
+  @media (max-width:760px){
+    .p4-stage{grid-template-columns:1fr}
+    .p4-semview{grid-template-columns:1fr}
+  }
+</style>
+<script src="../shared/ds-core.js" defer></script>
+</head>
+<body data-ds-home="/os" data-ds-lecture="4" data-ds-total="4" data-ds-prev="03-CPU调度.html" data-ds-prev-name="CPU 调度">
+
+<div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+
+<div class="wrap">
+
+  <div class="hero glass">
+    <span class="tag">第 4 讲 · 操作系统 · 共享数据的地雷阵</span>
+    <h1>同步与互斥 <span class="hl">—— 一句 count++ 的三个动作</span></h1>
+    <p>上一讲假设「每个进程各干各的」。但真实程序要<b>共享</b>——共享一个计数器、一个缓冲区、一张表。而共享意味着<b>两个进程可能同时伸手</b>。这一讲从一个最普通的写法讲起：<span class="p4-mono">count++</span> 在单线程里永远不会错，在多线程里却会<b>悄悄丢掉一半的更新</b>。为什么？以及人类花了二十年才想清楚的四种解法。</p>
+    <div class="meta">
+      <span>💥 count++ 丢更新的现场（可交互）</span>
+      <span>🔐 临界区三个必要条件</span>
+      <span>🧠 单标志 → 双标志 → Peterson</span>
+      <span>⚙️ TestAndSet / Swap 与自旋锁</span>
+      <span>🚦 信号量 P/V（可交互）+ 生产者消费者</span>
+      <span>🏛 管程与条件变量</span>
+    </div>
+  </div>
+
+  <nav class="glass">
+    <a href="#disaster">灾难现场</a>
+    <a href="#cs">临界区与三条件</a>
+    <a href="#race">交错执行模拟器</a>
+    <a href="#one">单标志法</a>
+    <a href="#two">双标志法</a>
+    <a href="#peterson">Peterson 算法</a>
+    <a href="#hw">硬件指令与自旋锁</a>
+    <a href="#sem">信号量</a>
+    <a href="#semutex">信号量做互斥</a>
+    <a href="#sync">信号量做同步</a>
+    <a href="#monitor">管程</a>
+    <a href="#classic">两个经典问题</a>
+    <a href="#real">真实世界的坑</a>
+    <a href="#hands">动手</a>
+    <a href="#map">十二讲地图</a>
+    <a href="#recap">小结</a>
+    <a href="#faq">你可能想问</a>
+  </nav>
+
+  <!-- ============================================================ 1 -->
+  <section class="glass" id="disaster">
+    <h2><span class="num">1</span>先看现场：<span class="p4-mono">count++</span> 到底做了什么</h2>
+
+    <p class="lead">你在两个线程里各跑一亿次 <span class="p4-mono">count++</span>，理论上应该得到两亿。实际跑出来经常是<b>一亿两千多万</b>——少的那七千多万次更新，<b>凭空消失了</b>，而且不报错、不崩溃、没有异常。</p>
+
+    <p>原因就一句话：<b><span class="p4-mono">count++</span> 不是一个动作，是三个</b>。</p>
+
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:8%">步</th><th style="width:30%">汇编（大概是）</th><th style="width:30%">在做什么</th><th style="width:32%">如果这时候被切走</th></tr>
+      <tr><td>①</td><td class="p4-pre">lw  t0, (count)</td><td>把内存里的值<b>读进寄存器</b></td><td>寄存器里是旧值，内存还没变</td></tr>
+      <tr><td>②</td><td class="p4-pre">addi t0, t0, 1</td><td>寄存器<b>加一</b></td><td>内存里还是旧值，只有寄存器变了</td></tr>
+      <tr><td>③</td><td class="p4-pre">sw  t0, (count)</td><td>把寄存器<b>写回内存</b></td><td>写回去的可能是「别人已经更新的值」的旧版本</td></tr>
+    </table></div>
+
+    <p>关键在于：<b>「读—改—写」这三步中间，CPU 随时可能被切走</b>（时间片到、或发起了 I/O）。而另一个线程看到的只有「内存里的 count」，它完全不知道你的寄存器里已经握着什么。</p>
+
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:10%">时刻</th><th style="width:30%">线程 A</th><th style="width:30%">线程 B</th><th style="width:14%">内存 count</th><th style="width:16%">A 的寄存器</th></tr>
+      <tr><td>t1</td><td>① 读 count → 0</td><td>—</td><td>0</td><td>0</td></tr>
+      <tr><td>t2</td><td>— （被切走）</td><td>① 读 count → 0</td><td>0</td><td>0</td></tr>
+      <tr><td>t3</td><td>—</td><td>② 加一 → 1</td><td>0</td><td>0</td></tr>
+      <tr><td>t4</td><td>—</td><td>③ 写回 1</td><td><b>1</b></td><td>0</td></tr>
+      <tr><td>t5</td><td>② 加一 → 1</td><td>完成</td><td>1</td><td>1</td></tr>
+      <tr><td>t6</td><td>③ 写回 1</td><td>—</td><td><b>1</b></td><td>1</td></tr>
+    </table></div>
+
+    <p>两次 <span class="p4-mono">count++</span> 跑完，<b>count 还是 1</b>。一次更新被吃掉了——这叫<b>丢失更新（lost update）</b>，是一种<b>竞态条件（race condition）</b>。</p>
+
+    <div class="note">
+      <b>三个必须记住的推论：</b><br>
+      ① <b>「一条 C 语句」≠「一个原子操作」</b>。C 语言层面看着是一句，机器层面可能是三条，中间任何一条后面都可能被切走。<br>
+      ② <b>单核也会出错</b>。很多人以为竞态是「多核并行」才有的问题——不是。单核上时间片一切，同样会出现上面那个交错。<br>
+      ③ <b>错误是概率性的，所以最难查</b>。跑一次可能对，跑一万次可能错一次；加个 printf 调试，时序一变错误就消失了（这叫 Heisenbug）。
+    </div>
+
+    <div class="cn-q">
+      <div class="q">问：那 <span class="p4-mono">count++</span> 编译成单条 <span class="p4-mono">inc</span> 指令（x86 可以）是不是就没问题了？</div>
+      <div class="a"><b>x86 的 <span class="p4-mono">inc [mem]</span> 也是「读—改—写」三步</b>，只是封装在一条指令里。所以<br>
+      · <b>单核</b>上：一条指令执行期间不会被中断（中断只在指令边界响应）→ <b>安全</b>；<br>
+      · <b>多核</b>上：两个核可以真正同时执行这条指令 → <b>照样丢更新</b>。<br>
+      要安全必须加 <span class="p4-mono">lock</span> 前缀（<span class="p4-mono">lock inc [mem]</span>），它会锁住缓存行，让另一核的同类操作排队。<b>这也是「原子操作」在硬件层的真实含义</b>——不是「一条指令」，而是「一条不会被别的核插进来的指令」。</div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 2 -->
+  <section class="glass" id="cs">
+    <h2><span class="num">2</span>临界区：把「伸手的那一段」圈起来</h2>
+
+    <p class="lead">既然问题出在「同时伸手」，那解决办法就很自然：<b>把访问共享资源的那段代码圈起来，规定同一时刻只准一个人进去</b>。这段代码就叫<b>临界区（critical section）</b>。</p>
+
+    <div class="p4-fig">
+      <svg viewBox="0 0 680 210" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="临界区的四个部分">
+        <rect x="30" y="40" width="150" height="120" rx="10" fill="#f4f6fb" stroke="#dde3f0"/>
+        <text x="105" y="62" font-size="11" text-anchor="middle" fill="#5a6088" font-weight="700">剩余区</text>
+        <text x="105" y="82" font-size="9.5" text-anchor="middle" fill="#a0a6b8">entry section 之前的</text>
+        <text x="105" y="98" font-size="9.5" text-anchor="middle" fill="#a0a6b8">普通代码</text>
+        <text x="105" y="126" font-size="9.5" text-anchor="middle" fill="#a0a6b8">改别的变量、算东西</text>
+        <text x="105" y="144" font-size="9.5" text-anchor="middle" fill="#a0a6b8">随便并发，不用管</text>
+
+        <rect x="196" y="40" width="130" height="120" rx="10" fill="#fffaf0" stroke="#f5dfae"/>
+        <text x="261" y="62" font-size="11" text-anchor="middle" fill="#b07c14" font-weight="700">进入区</text>
+        <text x="261" y="82" font-size="9.5" text-anchor="middle" fill="#8a7340">检查能不能进</text>
+        <text x="261" y="100" font-size="9.5" text-anchor="middle" fill="#8a7340">不能进就等</text>
+        <text x="261" y="124" font-size="9.5" text-anchor="middle" fill="#8a7340">能进则「上锁」</text>
+        <text x="261" y="146" font-size="9.5" text-anchor="middle" fill="#b07c14">必须保证原子性</text>
+
+        <rect x="342" y="40" width="150" height="120" rx="10" fill="#fdeef4" stroke="#f7c9dc"/>
+        <text x="417" y="62" font-size="11" text-anchor="middle" fill="#b02a5b" font-weight="700">临界区</text>
+        <text x="417" y="82" font-size="9.5" text-anchor="middle" fill="#a8637f">访问共享资源</text>
+        <text x="417" y="100" font-size="9.5" text-anchor="middle" fill="#a8637f">同一时刻只能一个</text>
+        <text x="417" y="124" font-size="9.5" text-anchor="middle" fill="#a8637f">越短越好</text>
+        <text x="417" y="146" font-size="9.5" text-anchor="middle" fill="#b02a5b">count++; buffer[idx++]=x;</text>
+
+        <rect x="508" y="40" width="142" height="120" rx="10" fill="#f0fbf6" stroke="#bfe8d6"/>
+        <text x="579" y="62" font-size="11" text-anchor="middle" fill="#0b8f6a" font-weight="700">退出区</text>
+        <text x="579" y="82" font-size="9.5" text-anchor="middle" fill="#5a8a76">解除锁</text>
+        <text x="579" y="100" font-size="9.5" text-anchor="middle" fill="#5a8a76">唤醒等待的人</text>
+        <text x="579" y="124" font-size="9.5" text-anchor="middle" fill="#5a8a76">（然后回到剩余区）</text>
+        <text x="579" y="146" font-size="9.5" text-anchor="middle" fill="#0b8f6a">别在这里做耗时的事</text>
+
+        <line x1="180" y1="100" x2="192" y2="100" stroke="#b3b9c4" stroke-width="1.4"/>
+        <line x1="326" y1="100" x2="338" y2="100" stroke="#b3b9c4" stroke-width="1.4"/>
+        <line x1="492" y1="100" x2="504" y2="100" stroke="#b3b9c4" stroke-width="1.4"/>
+
+        <text x="30" y="28" font-size="11" font-weight="700" fill="#3a3f60">一段访问共享资源的代码，按「进门—干活—出门」分成四段</text>
+        <text x="30" y="184" font-size="10" fill="#a0a6b8">真正需要保护的只有中间那一段；把整段代码都锁起来，等于自己把自己串行化了。</text>
+      </svg>
+    </div>
+
+    <h3 style="font-size:15px;margin:20px 0 8px;color:#2b3038">三个必须同时满足的条件（考点）</h3>
+
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:16%">条件</th><th style="width:44%">准确表述</th><th style="width:40%">违反了会怎样</th></tr>
+      <tr><td><b>① 互斥</b><br><span style="font-size:11px;color:#a0a6b8">Mutual Exclusion</span></td><td>同一时刻<b>最多一个</b>进程在临界区内</td><td>这就是竞态本身——数据被改坏</td></tr>
+      <tr><td><b>② 空闲让进</b><br><span style="font-size:11px;color:#a0a6b8">Progress</span></td><td>临界区<b>空闲</b>时，如果有进程想进，<b>必须能让其中一个进去</b>，不能被无关的进程挡住</td><td>CPU 白等，效率崩掉（单标志法就栽在这）</td></tr>
+      <tr><td><b>③ 有限等待</b><br><span style="font-size:11px;color:#a0a6b8">Bounded Waiting</span></td><td>一个进程提出请求后，<b>在有限时间内必须能进</b>（不能无限期饿着）</td><td>某个进程可能永远进不去 → 饥饿</td></tr>
+    </table></div>
+
+    <div class="note">
+      <b>还有一个「可选条件」：让权等待。</b><br>
+      指「进不去的时候应该<b>主动让出 CPU</b>（阻塞），而不是在那儿死循环空转」。这叫忙等待（busy waiting）/ 自旋（spin）。<br>
+      · 它<b>不是</b>正确性要求（死循环也能保证互斥），只是效率问题；<br>
+      · 但在<b>单核</b>上忙等待是<b>灾难</b>：你占着 CPU 自旋，持锁的人根本得不到 CPU 来释放锁 → 等一辈子；<br>
+      · 在<b>多核</b>上自旋反而合理：等 100 ns 比切换进程（2~10 μs）便宜得多。<b>这就是自旋锁在 Linux 内核里随处可见的原因。</b>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">问：「有限的等待」到底多长算有限？有具体数字吗？</div>
+      <div class="a">理论上只要「存在一个上界」就算有限，哪怕上界是一万年。但工程上不这么看：<br>
+      · <b>操作系统里的锁</b>通常要求毫秒级，否则用户能感觉到卡；<br>
+      · <b>实时系统</b>要求最坏情况可计算（比如「最多等 3 个临界区长度」）；<br>
+      · <b>公平性</b>还要求「先来先得」或「按顺序」，而不是「谁运气好谁进」——否则就是<b>竞争不公</b>。<br>
+      所以「有限等待」的实战含义是：<b>不能出现「有人一直进、有人一直等」的局面</b>。</div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 3 -->
+  <section class="glass" id="race">
+    <h2><span class="num">3</span>自己制造一次丢更新</h2>
+
+    <p class="lead">下面两个线程各执行一次 <span class="p4-mono">count++</span>，一共三条指令。<b>你来决定每一步谁执行</b>——亲手点出一个「最终结果是 1」的顺序，比看任何解释都清楚。</p>
+
+    <div class="p4-sim">
+      <div class="p4-stage">
+        <div class="p4-th a" id="thA">
+          <div class="hd">线程 A</div>
+          <div class="p4-ins" id="a0">① LOAD  R1, count</div>
+          <div class="p4-ins" id="a1">② ADD   R1, R1, #1</div>
+          <div class="p4-ins" id="a2">③ STORE R1, count</div>
+          <div class="p4-reg">R1 = <b id="rA">0</b></div>
+        </div>
+
+        <div class="p4-mem">
+          <div class="lb">共享内存</div>
+          <div class="val" id="memVal">0</div>
+          <div class="nm">count</div>
+        </div>
+
+        <div class="p4-th b" id="thB">
+          <div class="hd">线程 B</div>
+          <div class="p4-ins" id="b0">① LOAD  R2, count</div>
+          <div class="p4-ins" id="b1">② ADD   R2, R2, #1</div>
+          <div class="p4-ins" id="b2">③ STORE R2, count</div>
+          <div class="p4-reg">R2 = <b id="rB">0</b></div>
+        </div>
+      </div>
+
+      <div class="p4-ctrl">
+        <button id="stepA">线程 A 执行一条</button>
+        <button id="stepB" class="b">线程 B 执行一条</button>
+        <button id="runBad" class="ghost">演示「危险交错」</button>
+        <button id="runGood" class="ghost">演示「安全顺序」</button>
+        <button id="resetRace" class="ghost">重来</button>
+      </div>
+
+      <div class="p4-verdict" id="raceSay">两个线程各要执行 3 条。目标：让 <b>count 最终等于 1</b>（正确应该是 2）。</div>
+      <div class="p4-trace" id="raceTrace"></div>
+    </div>
+
+    <p>点「演示危险交错」会走这个顺序：</p>
+
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:8%">步</th><th style="width:22%">谁</th><th style="width:26%">做了什么</th><th style="width:16%">count</th><th style="width:28%">此刻的危险</th></tr>
+      <tr><td>1</td><td>A ① LOAD</td><td>R1 ← 0</td><td>0</td><td>A 手里握着「0」</td></tr>
+      <tr><td>2</td><td><b>B ① LOAD</b></td><td>R2 ← 0</td><td>0</td><td><b>B 也读到了 0，A 的更新还没写回</b></td></tr>
+      <tr><td>3</td><td>A ② ADD</td><td>R1 ← 1</td><td>0</td><td>只在寄存器里</td></tr>
+      <tr><td>4</td><td>B ② ADD</td><td>R2 ← 1</td><td>0</td><td>只在寄存器里</td></tr>
+      <tr><td>5</td><td>A ③ STORE</td><td>count ← 1</td><td>1</td><td>—</td></tr>
+      <tr><td>6</td><td>B ③ STORE</td><td>count ← 1</td><td><b>1</b></td><td><b>B 用旧值覆盖了 A 的结果</b></td></tr>
+    </table></div>
+
+    <p>而「安全顺序」就是把一个线程的三条连起来做完（A①②③ 然后 B①②③），结果自然是 2。<b>但现实中你无法控制这个顺序</b>——这就是为什么必须用锁，而不是靠「小心一点」。</p>
+
+    <div class="note">
+      <b>这里有个很重要的思维转变：</b><br>
+      我们<b>不能</b>通过「仔细检查代码」来避免竞态，因为竞态不是代码写错，而是<b>执行时序</b>的问题。<br>
+      所以工程上的做法是：<b>设计一套机制，让「坏的交错」在物理上不可能发生</b>——这就是下面四种解法要做的事。
+    </div>
+  </section>
+
+  <!-- ============================================================ 4 -->
+  <section class="glass" id="one">
+    <h2><span class="num">4</span>解法一：单标志法（严肃地轮流来）</h2>
+
+    <p class="lead">最朴素的想法：<b>设一个变量表示「现在轮到谁」</b>，进去之前先看是不是轮到自己，出来时把机会交给对方。</p>
+
+    <pre>int turn = 0;              /* 0 表示轮到 P0，1 表示轮到 P1 */
+
+/* ---- P0 ---- */
+while (turn != 0) ;        /* 进入区：不是我，就空转等 */
+critical_section();        /* 临界区 */
+turn = 1;                  /* 退出区：把机会让给 P1 */
+
+/* ---- P1 ---- */
+while (turn != 1) ;        /* 同上，判断相反 */
+critical_section();
+turn = 0;</pre>
+
+    <p>这确实能保证<b>互斥</b>：turn 只有一个值，所以同一时刻只有一个人能通过那个 while。<b>但它有一个致命的逻辑漏洞</b>。</p>
+
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:14%">场景</th><th style="width:52%">发生什么</th><th style="width:34%">结论</th></tr>
+      <tr><td>正常交替</td><td>P0 进 → 出（turn=1）→ P1 进 → 出（turn=0）→ 循环</td><td>看起来完美</td></tr>
+      <tr><td><b>P1 根本不想进</b></td><td>P0 跑完一次，把 turn 设成 1，然后 P0 想再进第二次 → 卡在 <span class="p4-mono">while (turn != 0)</span>。<b>而临界区是空的</b>，P1 正在干别的事</td><td><b>违背「空闲让进」</b>：临界区空着，却谁也进不去</td></tr>
+    </table></div>
+
+    <div class="note">
+      <b>这个漏洞的本质：单标志法把「能不能进」和「轮到谁」混为一谈了。</b><br>
+      它强制了一种<b>严格的轮流</b>，而真实的程序不会刚好交替执行——P0 可能一口气要做 100 次，P1 一次都不做。这时候「让给对方」就等于「把自己的机会扔进垃圾桶」。<br>
+      <b>考试里这条的标答是：「违背空闲让进原则」。记住这个说法。</b>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">问：那如果改成「谁需要就翻 turn」呢？</div>
+      <div class="a">那就变成「两个人都能随时改 turn」，而 turn 只有一个值 → <b>两个人可能同时看到「轮到我」</b>，互斥就没了。<br>
+      这正是下一节「双标志法」要解决的问题：<b>需要一个变量表示「谁想进」，另一个变量表示「让谁先进」</b>——而单标志法只有一个变量，所以怎么改都缺一条腿。</div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 5 -->
+  <section class="glass" id="two">
+    <h2><span class="num">5</span>解法二：双标志法（给每人一个「我想进」的牌）</h2>
+
+    <p class="lead">改进思路：<b>每人举一块牌</b>（flag），表示「我想进」。进门之前先看对方的牌。<b>但「看牌」和「举牌」这两个动作的先后顺序，会带来两种完全不同的失败。</b></p>
+
+    <h3 style="font-size:15px;margin:18px 0 8px;color:#2b3038">版本 A：先检查，后举牌</h3>
+
+    <pre>bool flag[2] = { false, false };
+
+/* ---- Pi（i=0 或 1，j 是对方） ---- */
+while (flag[j]) ;          /* ① 先看对方举牌了吗 */
+flag[i] = true;            /* ② 没举，那我举 */
+critical_section();
+flag[i] = false;           /* ③ 出来放牌 */</pre>
+
+    <p><b>问题：违背互斥。</b>两个进程可以<b>同时</b>执行 ①：都看到对方没举牌，于是都去执行 ②，都举牌，都进临界区。</p>
+
+    <pre>t1  P0: while(flag[1]) → false，通过
+t2  P1: while(flag[0]) → false，通过     ← 此刻两个都「通过了」
+t3  P0: flag[0] = true
+t4  P1: flag[1] = true
+t5  两个都进临界区  ✗ 互斥被破坏</pre>
+
+    <h3 style="font-size:15px;margin:18px 0 8px;color:#2b3038">版本 B：先举牌，后检查</h3>
+
+    <pre>/* ---- Pi ---- */
+flag[i] = true;            /* ① 先举牌（我确实想进） */
+while (flag[j]) ;          /* ② 再看对方举没举 */
+critical_section();
+flag[i] = false;</pre>
+
+    <p><b>问题：可能两个都进不去（活锁 / 死等）。</b>两个都举了牌，于是都在 ② 处等对方放牌——而对方也在等自己。<b>没人进得去，但 CPU 也没法让给别人（忙等）。</b></p>
+
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:20%">版本</th><th style="width:20%">互斥</th><th style="width:20%">空闲让进</th><th style="width:40%">失败的具体形态</th></tr>
+      <tr><td>单标志（turn）</td><td>✅ 满足</td><td><b>❌ 不满足</b></td><td>对方不需要时，自己也进不去</td></tr>
+      <tr><td>双标志 · 先检查后举牌</td><td><b>❌ 不满足</b></td><td>✅</td><td>两人同时通过检查 → 都进 → 数据被改坏</td></tr>
+      <tr><td>双标志 · 先举牌后检查</td><td>✅ 满足</td><td><b>❌ 不满足</b></td><td>两人同时举牌 → 互相等 → 谁都不进</td></tr>
+    </table></div>
+
+    <div class="note">
+      <b>这两次失败揭示了一件很重要的事：</b><br>
+      「检查」和「修改」这两个动作<b>本身就不是原子的</b>。只要中间有缝，两个进程就能同时挤进去。<br>
+      <b>所以纯软件方案必须同时解决两个问题：① 让「检查+修改」看起来像一步；② 在冲突时能明确挑出一个人让步。</b><br>
+      下一节的 Peterson 算法，就是用「多一个 turn 变量」来解决第 ② 个问题，而第 ① 个问题只能靠「假设单字读写是原子的」来赌。
+    </div>
+  </section>
+
+  <!-- ============================================================ 6 -->
+  <section class="glass" id="peterson">
+    <h2><span class="num">6</span>解法三：Peterson 算法（纯软件的天花板）</h2>
+
+    <p class="lead">把两者的优点拼起来：<b>每人一块牌（flag）表示「我想进」，再加一个变量 turn 表示「我让你先进」</b>。只有「对方想进 <b>并且</b> 我已经让过他」时才等。</p>
+
+    <pre>bool flag[2] = { false, false };
+int  turn;                        /* 谁「后」表示想让，就由谁等 */
+
+/* ---- Pi：i 是自己，j 是对方 ---- */
+flag[i] = true;                   /* ① 我要进 */
+turn   = j;                       /* ② 但我客气一下：你先 */
+while (flag[j] && turn == j) ;    /* ③ 你也要进 且 我让过你 → 我等你 */
+critical_section();
+flag[i] = false;                  /* ④ 出来放牌 */</pre>
+
+    <p>这段代码短到可以背，但它是怎么同时满足三个条件的？关键在于 ② 和 ③ 的组合：</p>
+
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:16%">情况</th><th style="width:44%">发生了什么</th><th style="width:40%">结果</th></tr>
+      <tr><td>只有 Pi 想进</td><td>flag[j] = false → ③ 的条件立刻不成立</td><td><b>直接进去</b>（满足空闲让进）</td></tr>
+      <tr><td>两人都想进</td><td>都写了 turn，但 <b>turn 只能等于最后写它的那个值</b>。假设 Pi 后写（turn = j）→ Pi 的 ③ 成立 → Pi 等；而 Pj 的 ③ 是 <span class="p4-mono">turn == i</span>，不成立 → Pj 进</td><td><b>恰好一个人进</b>（满足互斥）</td></tr>
+      <tr><td>Pi 出来后想再进</td><td>Pi 必须重新执行 ①②，于是又把 turn 让给 j；如果 j 此时在等，j 立刻能进</td><td>j <b>最多等 Pi 一次</b>（满足有限等待）</td></tr>
+    </table></div>
+
+    <div class="note">
+      <b>为什么「turn 只有一个值」这么重要？</b><br>
+      因为它是双方<b>共用</b>的一个格子，写入会互相覆盖——<b>最后写的人「承认失败」，先写的人获得优先权</b>。这是一个极其聪明的「用竞争本身来解决竞争」的技巧。<br>
+      <b>一句话记忆：<span class="p4-mono">flag</span> 说「我要」，<span class="p4-mono">turn</span> 说「你先进」。两者同时成立才等——这就排除了「都想进又都不让」和「都进了」两种坏情况。</b>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">问：那 Peterson 算法是不是可以直接用在现在的程序里？</div>
+      <div class="a"><b>不要。</b>它有两个现代硬件的硬伤：<br>
+      ① <b>它假设「写 flag/turn 立刻对另一个核可见，且顺序不乱」</b>（顺序一致性）。而真实的 CPU 会乱序执行、编译器会重排指令、写缓冲会让别的核延迟看到——这时算法就失效了。要修就得加内存屏障（memory barrier），代码立刻变复杂。<br>
+      ② <b>它只能解决两个进程</b>。三个以上要推广（如 Lamport 的 Bakery 算法），复杂度和开销都上去了。<br>
+      <b>所以它的价值在「考试」和「思想」：它证明了「纯软件也能实现互斥」。工程上一律用硬件原子指令。</b></div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 7 -->
+  <section class="glass" id="hw">
+    <h2><span class="num">7</span>解法四：硬件帮忙（关中断 / TestAndSet / Swap）</h2>
+
+    <p class="lead">软件方案要赌「读写不乱序」，那就干脆让硬件提供一个<b>真正不可分割的动作</b>。这是所有真实系统的做法。</p>
+
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:20%">手段</th><th style="width:36%">怎么做</th><th style="width:44%">适用性</th></tr>
+      <tr><td><b>关中断</b></td><td>进临界区前关中断，出来再开。CPU 不响应中断，就不会被切走</td><td><b>只能单核</b>（多核上别的核照样跑）；用户态<b>无权</b>执行；关久了会丢时钟/丢设备数据。<b>只在内核的极短代码段里用</b></td></tr>
+      <tr><td><b>TestAndSet</b><br>（TSL / TS）</td><td>硬件保证「读旧值 + 置 true」是一个原子动作，返回旧值</td><td>通用，单核多核都行；配合自旋等待</td></tr>
+      <tr><td><b>Swap / XCHG</b></td><td>硬件保证「交换两个内存/寄存器的值」是原子的</td><td>同上，x86 的 <span class="p4-mono">xchg</span> 指令自带 lock 语义</td></tr>
+    </table></div>
+
+    <h3 style="font-size:15px;margin:18px 0 8px;color:#2b3038">用 TestAndSet 实现自旋锁</h3>
+
+    <pre>/* 硬件保证这个函数是原子的（不可被打断） */
+bool TestAndSet(bool *target) {
+    bool old = *target;      /* 读旧值 */
+    *target  = true;         /* 置为「已上锁」 */
+    return old;              /* 返回旧值：false 表示「我抢到了」 */
+}
+
+/* ---- 每个进程都这么用 ---- */
+while (TestAndSet(&lock)) ;  /* 抢不到就一直自旋 */
+/* ↑ 注意：如果返回 true，说明锁本来就被别人占着 */
+
+critical_section();
+
+lock = false;                /* 释放 */</pre>
+
+    <p>为什么这样能保证互斥？因为<b>「读旧值」和「置 true」之间没有缝</b>。两个核同时执行，硬件会让它们排队——<b>只有一个能读到 false</b>，也只有它认为自己抢到了锁。</p>
+
+    <h3 style="font-size:15px;margin:18px 0 8px;color:#2b3038">用 Swap 实现</h3>
+
+    <pre>void Swap(bool *a, bool *b) { bool t = *a; *a = *b; *b = t; }   /* 原子 */
+
+bool key = true;
+do {
+    Swap(&key, &lock);       /* 把 key 和 lock 交换 */
+} while (key);               /* 换出来的旧 lock 是 true → 说明别人占着，继续 */
+
+critical_section();
+lock = false;</pre>
+
+    <div class="note">
+      <b>自旋锁（spinlock）的两个真实取舍：</b><br>
+      · <b>优点</b>：没有系统调用、没有上下文切换，抢锁只要几条指令（几十 ns）。<b>临界区极短时是最快的选择</b>——Linux 内核里到处都是。<br>
+      · <b>缺点</b>：抢不到就<b>空转烧 CPU</b>。如果临界区很长（比如里面有 I/O），自旋会浪费大量算力 → 这时应该用「阻塞式锁」（抢不到就睡，由内核唤醒）。<br>
+      <b>一句话：临界区几纳秒用自旋，几微秒以上用阻塞。</b>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">问：那自旋锁满足「有限等待」吗？</div>
+      <div class="a"><b>经典的自旋锁不满足。</b>因为大家是「谁手快谁抢到」，一个点背的进程可能连续被抢几十次（这叫<b>锁饥饿</b>）。<br>
+      改进办法是「<b>排队式锁</b>」：<br>
+      · <b>ticket lock</b>（Linux 用的）：进门先取号，叫到号才能进 → 严格 FIFO；<br>
+      · <b>MCS lock</b>：每个等待者在自己的节点上自旋，而不是抢同一个缓存行 → 避免所有核反复争抢同一条 cache line（这叫「缓存行弹跳」）。<br>
+      <b>这就把「公平」和「性能」两件事同时照顾到了</b>——也是现代锁比课本上的 TSL 复杂得多的原因。</div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 8 -->
+  <section class="glass" id="sem">
+    <h2><span class="num">8</span>信号量：把「锁」和「通知」统一成一个整数</h2>
+
+    <p class="lead">前面所有方案都在「忙等」。1965 年 Dijkstra 提出了信号量（Semaphore）——<b>一个整数 + 一个等待队列 + 两个原子操作</b>。它既能当锁用，又能当「通知」用，是操作系统里最重要的同步原语。</p>
+
+    <pre>typedef struct {
+    int value;            /* 剩余资源数（可以为负，负数绝对值 = 等待进程数） */
+    PCB *queue;           /* 等待队列（阻塞在这里，不占 CPU） */
+} semaphore;
+
+/* P 操作：荷兰语 Passeren（通过），也叫 wait / down / acquire */
+void P(semaphore *S) {
+    S->value--;
+    if (S->value < 0) block(S->queue);   /* 没资源了 → 自己阻塞，让出 CPU */
+}
+
+/* V 操作：荷兰语 Vrijgeven（释放），也叫 signal / up / release */
+void V(semaphore *S) {
+    S->value++;
+    if (S->value <= 0) wakeup(S->queue); /* 还有人在等 → 唤醒一个 */
+}</pre>
+
+    <div class="note">
+      <b>这两段代码里有两个极易看错的地方：</b><br>
+      ① <b>P 是「先减再判断」</b>，不是「先判断再减」。减完如果 &lt; 0，说明「本来就没有资源，我还欠了一个」→ 阻塞。<br>
+      ② <b>V 是「先加再判断」</b>，判断的是 <b>≤ 0</b>（加完之后）。因为如果加完还是 ≤ 0，说明队列里有人等着，这一加刚好还清一个欠账，<b>资源并没有真正增加</b>，只是移交给了等待者。<br>
+      <b>记法：value 的初值 = 可用资源数；value 为负数时，绝对值 = 正在等待的进程数。</b>
+    </div>
+
+    <p>下面这个模拟器可以亲手验证这两点。<b>把初值设成 1，连点两次 P</b>——第二次会让 S 变成 −1 并阻塞；再点一次 V，<b>注意 S 会变成 0 而不是 1</b>，因为那个资源直接移交给等待者了。</p>
+
+    <div class="p4-sem">
+      <div class="top">
+        <label>信号量初值</label>
+        <select id="semInit">
+          <option value="1">1（当锁用）</option>
+          <option value="0">0（当通知用）</option>
+          <option value="2">2（当 2 个资源用）</option>
+        </select>
+        <button id="semP" class="p">P() 申请</button>
+        <button id="semV" class="v">V() 释放</button>
+        <button id="semReset" class="ghost">重来</button>
+      </div>
+      <div class="p4-semview">
+        <div class="p4-sbox"><div class="k">S · value</div><div class="v" id="semVal">1</div></div>
+        <div class="p4-qbox"><div class="k">阻塞队列（不占 CPU）</div><div class="q" id="semQ">（空）</div></div>
+      </div>
+      <div class="p4-semlog" id="semLog">信号量已就绪，S = 1。点「P() 申请」开始。</div>
+    </div>
+
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:24%">用途</th><th style="width:18%">初值</th><th style="width:58%">语义</th></tr>
+      <tr><td><b>互斥</b>（当锁）</td><td><b>1</b></td><td>P 就是上锁、V 就是解锁。同一时刻只有一个人能拿到</td></tr>
+      <tr><td><b>同步</b>（当通知）</td><td><b>0</b></td><td>谁先到谁等。生产者做完 V 一下，消费者才能从 P 处通过——<b>强制了先后顺序</b></td></tr>
+      <tr><td><b>资源计数</b></td><td><b>n</b></td><td>n 个缓冲区 / n 台打印机。value 就是「还剩几个」</td></tr>
+    </table></div>
+  </section>
+
+  <!-- ============================================================ 9 -->
+  <section class="glass" id="semutex">
+    <h2><span class="num">9</span>用信号量做互斥：三行代码</h2>
+
+    <p class="lead">把信号量初值设为 1，它就变成一把锁。这是最常用、也最容易写错的三行。</p>
+
+    <pre>semaphore mutex = 1;            /* 初值必须是 1 */
+
+/* ---- 每个要访问共享数据的进程都这么写 ---- */
+P(mutex);                       /* 进入区：上锁（拿不到就阻塞，不忙等） */
+count++;                        /* 临界区：共享数据的操作 */
+V(mutex);                       /* 退出区：解锁 */</pre>
+
+    <p>和自旋锁比，最大的区别是：<b>P 拿不到锁时会阻塞（让出 CPU），而不是空转</b>。所以它适合临界区比较长的场景。</p>
+
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:26%">常见写错法</th><th style="width:34%">后果</th><th style="width:40%">为什么</th></tr>
+      <tr><td>初值写成 0</td><td>第一个 P 就把自己阻塞了，<b>永远没人能进</b></td><td>0 表示「没有资源」，而锁本来应该有一个</td></tr>
+      <tr><td>忘记 V（或提前 return）</td><td><b>死锁</b>：其他进程永远等在 P 上</td><td>锁没释放。用 C 时要特别注意 <span class="p4-mono">goto cleanup</span> 或 <span class="p4-mono">pthread_cleanup_push</span></td></tr>
+      <tr><td>同一个信号量 P 两次</td><td><b>死锁</b>（自己等自己）</td><td>第二次 P 时 value = −1，自己阻塞；而能释放它的只有自己</td></tr>
+      <tr><td>临界区里做 I/O 或 sleep</td><td>别人等很久，吞吐暴跌</td><td>锁的粒度太大。应该只锁「读写共享那几行」</td></tr>
+      <tr><td>把 V 写在临界区<b>里面</b></td><td>互斥失效（等于没锁）</td><td>还没改完就放人进来了</td></tr>
+    </table></div>
+
+    <div class="cn-q">
+      <div class="q">问：为什么信号量能避免忙等，而 TSL 自旋锁不能？</div>
+      <div class="a">因为<b>信号量里有「队列 + 阻塞」这套机制</b>：拿不到资源的进程被挂到 <span class="p4-mono">queue</span> 上并进入<b>阻塞态</b>（第 2 讲的五状态机），内核不再调度它，CPU 就去干别的了。等有人 V 的时候，内核把它唤醒到就绪态。<br>
+      TSL 自旋锁没有这个机制，它就是「原地转圈」。所以：<br>
+      · <b>自旋锁 = 纯用户态/内核态指令级</b>，快但浪费 CPU；<br>
+      · <b>信号量 = 需要内核参与调度</b>，慢一点（要进内核）但不浪费 CPU。<br>
+      现代库（pthread mutex）的做法很聪明：<b>先自旋一小会儿，还抢不到再睡</b>（这叫自适应锁 / futex）——两头的好处都要。</div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 10 -->
+  <section class="glass" id="sync">
+    <h2><span class="num">10</span>用信号量做同步：强制「先后顺序」</h2>
+
+    <p class="lead">信号量还有一个完全不同的用法：<b>初值设 0，用它来「等某一件事发生」</b>。这时它不保护任何数据，只负责让 B 等到 A 做完之后再执行。</p>
+
+    <p>最简单的情形是一对前趋关系：S1 必须在 S2 之前完成。</p>
+
+    <pre>semaphore a = 0;              /* 初值 0：一开始「事件还没发生」 */
+
+/* ---- 进程 P1 ---- */
+S1();                         /* 先干活 */
+V(a);                         /* 干完了，发个通知（a 变 1，或唤醒等待者） */
+
+/* ---- 进程 P2 ---- */
+P(a);                         /* 没收到通知就一直等 */
+S2();                         /* 收到通知才继续 */</pre>
+
+    <p>多个前趋关系就画成一张<b>前趋图</b>，每条箭头配一个初值为 0 的信号量：箭头起点做 V、终点做 P。<b>做题时只要照着图连，不会错。</b></p>
+
+    <h3 style="font-size:15px;margin:20px 0 8px;color:#2b3038">生产者-消费者：三个信号量各管一件事</h3>
+
+    <pre>#define N 8
+semaphore empty = N;    /* 还能放几个（资源计数） */
+semaphore full  = 0;    /* 已经放了几个（同步通知）   */
+semaphore mutex = 1;    /* 保护 in / out 指针（互斥） */
+
+/* ---- 生产者 ---- */
+while (1) {
+    x = produce();
+    P(empty);           /* ① 先确认有空位 —— 满了就在这里等 */
+    P(mutex);           /* ② 再拿锁改指针 */
+    buf[in] = x;  in = (in + 1) % N;
+    V(mutex);           /* ③ 改完放锁 */
+    V(full);            /* ④ 通知消费者：多了一个 */
+}
+
+/* ---- 消费者 ---- */
+while (1) {
+    P(full);            /* ① 先确认有数据 —— 空了就在这里等 */
+    P(mutex);           /* ② 拿锁取数据 */
+    y = buf[out];  out = (out + 1) % N;
+    V(mutex);           /* ③ 放锁 */
+    V(empty);           /* ④ 通知生产者：空出一个 */
+    consume(y);
+}</pre>
+
+    <div class="note">
+      <b>⛔ 这一节最重要的考点：P 的顺序不能反。</b><br>
+      如果写成 <span class="p4-mono">P(mutex); P(empty);</span>：生产者拿到锁之后发现缓冲区满了、于是阻塞在 <span class="p4-mono">P(empty)</span> 上；而消费者要取数据必须先拿 <span class="p4-mono">mutex</span>——<b>锁在阻塞的生产者手里，消费者永远拿不到</b> → 死锁。<br>
+      <b>口诀：先「资源」后「锁」，锁只包住最短的那几行。</b><br>
+      （V 的顺序倒是可以换：先 V(mutex) 再 V(full) 只是让等待者早点拿到锁，不影响正确性。）
+    </div>
+
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:22%">信号量</th><th style="width:14%">初值</th><th style="width:26%">谁 V / 谁 P</th><th style="width:38%">它保护什么</th></tr>
+      <tr><td><span class="p4-mono">empty</span></td><td><b>N</b></td><td>消费者 V，生产者 P</td><td>「空位」这个资源</td></tr>
+      <tr><td><span class="p4-mono">full</span></td><td><b>0</b></td><td>生产者 V，消费者 P</td><td>「已有数据」这个事件</td></tr>
+      <tr><td><span class="p4-mono">mutex</span></td><td><b>1</b></td><td>双方各自 P/V 一对</td><td><span class="p4-mono">in</span> / <span class="p4-mono">out</span> 两个指针的一致性</td></tr>
+    </table></div>
+
+    <div class="cn-q">
+      <div class="q">问：只有一个生产者、一个消费者，还需要 mutex 吗？</div>
+      <div class="a">如果缓冲区 ≥ 2 且 <span class="p4-mono">in</span> / <span class="p4-mono">out</span> 各由一方独占写，<b>逻辑上可以省掉</b>——因为 empty/full 已经把「不能同时操作同一格」保证了。<br>
+      但要注意两个前提：① 缓冲区大小 &gt; 1；② 你没在别的地方同时读写这两个指针。<br>
+      <b>工程上建议保留 mutex</b>：省下它只快几个纳秒，而一旦将来改成多生产者/多消费者，少了它就是数据竞争。这叫「宁可保守，不要聪明」。</div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 11 -->
+  <section class="glass" id="monitor">
+    <h2><span class="num">11</span>管程：把「别忘了解锁」这件事交给编译器</h2>
+
+    <p class="lead">信号量的问题不在难，而在<b>散</b>——P/V 分散在几十个函数里，任何一处忘了配对、或者顺序写反，就是死锁或竞态。管程（Monitor）的思路是：<b>把共享数据和操作它们的方法封在一起，由语言保证「同一时刻只有一个线程能进入管程」</b>。</p>
+
+    <div class="p4-fig">
+      <svg viewBox="0 0 680 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="管程的结构">
+        <rect x="30" y="24" width="380" height="188" rx="12" fill="#f9f6ff" stroke="#ded4ff" stroke-dasharray="6 4"/>
+        <text x="44" y="44" font-size="11.5" fill="#5b46c9" font-weight="700">管程（Monitor）—— 同一时刻只允许一个线程进入</text>
+
+        <rect x="46" y="56" width="348" height="40" rx="8" fill="#fff" stroke="#ded4ff"/>
+        <text x="58" y="74" font-size="10.5" fill="#3a3f60" font-weight="700">共享数据（外部无法直接访问）</text>
+        <text x="58" y="89" font-size="9.5" fill="#8a90a8">buf[] · in · out · count</text>
+
+        <rect x="46" y="104" width="348" height="52" rx="8" fill="#fff" stroke="#ded4ff"/>
+        <text x="58" y="122" font-size="10.5" fill="#3a3f60" font-weight="700">方法（编译器自动加锁/解锁）</text>
+        <text x="58" y="138" font-size="9.5" font-family="Consolas,monospace" fill="#5b46c9">put(x) { ... }　get() { ... }</text>
+        <text x="58" y="150" font-size="9" fill="#a0a6b8">注意：这里看不到任何 P/V 或 lock/unlock</text>
+
+        <rect x="46" y="164" width="348" height="38" rx="8" fill="#fffaf0" stroke="#f5dfae"/>
+        <text x="58" y="181" font-size="10.5" fill="#b07c14" font-weight="700">条件变量（不是信号量！）</text>
+        <text x="58" y="195" font-size="9.5" font-family="Consolas,monospace" fill="#8a7340">notFull.wait() / notEmpty.signal()</text>
+
+        <rect x="440" y="60" width="210" height="86" rx="10" fill="#f5fbff" stroke="#bfe3f7"/>
+        <text x="454" y="80" font-size="11" fill="#0b6a8f" font-weight="700">进入管程 = 自动上锁</text>
+        <text x="454" y="100" font-size="9.5" fill="#5a7d90">一个线程进来，其他人</text>
+        <text x="454" y="116" font-size="9.5" fill="#5a7d90">在门口排队（由编译器保证）</text>
+        <text x="454" y="136" font-size="9.5" fill="#0b8f6a">退出时自动解锁</text>
+
+        <rect x="440" y="160" width="210" height="52" rx="10" fill="#f0fbf6" stroke="#bfe8d6"/>
+        <text x="454" y="180" font-size="10.5" fill="#0b8f6a" font-weight="700">wait() 的特殊行为</text>
+        <text x="454" y="197" font-size="9.5" fill="#5a8a76">① 释放管程锁　② 自己阻塞</text>
+        <text x="454" y="208" font-size="9.5" fill="#5a8a76">两件事一起做，否则必然死锁</text>
+
+        <text x="30" y="230" font-size="10" fill="#a0a6b8">Java 的 synchronized 就是管程；Go 的 sync.Mutex 只是锁，不是管程。</text>
+      </svg>
+    </div>
+
+    <p>管程里的「条件变量」有三个特征，必须和信号量区分开：</p>
+
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:20%">特性</th><th style="width:40%">条件变量</th><th style="width:40%">信号量</th></tr>
+      <tr><td>有没有值</td><td><b>没有值</b>，只是一个等待队列的名字</td><td>有一个整数值</td></tr>
+      <tr><td>signal 时没人等</td><td><b>信号丢失</b>（什么也不发生，不会被记住）</td><td>V 会把 value 加回去（<b>会记住</b>）</td></tr>
+      <tr><td>wait 做了什么</td><td>释放管程锁 + 阻塞（两件事原子地做）</td><td>P 是 value-- 后阻塞，<b>不自动释放别的锁</b></td></tr>
+    </table></div>
+
+    <div class="note">
+      <b>⛔ 条件变量必须配 <span class="p4-mono">while</span>，不能配 <span class="p4-mono">if</span>。</b><br>
+      <span class="p4-mono">while (count == 0) notEmpty.wait();</span>　而不是　<span class="p4-mono">if (count == 0) notEmpty.wait();</span><br>
+      原因：<b>虚假唤醒（spurious wakeup）</b>——操作系统允许在没有 signal 的情况下把你唤醒；而且多个线程被唤醒后，先抢到锁的那个可能已经把数据取走了，轮到你时条件又不成立了。<b>所以醒来之后必须重新检查条件，而 <span class="p4-mono">if</span> 只会检查一次。</b>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">问：那管程和信号量哪个「更好」？</div>
+      <div class="a">管程<b>更不容易写错</b>（互斥由编译器保证，不会忘记解锁），所以现代语言几乎都用管程风格：Java 的 <span class="p4-mono">synchronized</span>、C# 的 <span class="p4-mono">lock</span>、Python 的 <span class="p4-mono">threading.Condition</span>。<br>
+      但管程不够灵活：<b>它只能保证「一个线程在管程里」，做不到「n 个读者可以同时进」</b>——所以「读者-写者」这类问题仍然要自己实现（Java 里就得用 <span class="p4-mono">ReentrantReadWriteLock</span>）。<br>
+      <b>结论：通用场景用管程风格的锁，特殊并发模式才动用信号量/读写锁。</b></div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 12 -->
+  <section class="glass" id="classic">
+    <h2><span class="num">12</span>两个经典问题：为什么它们总被拿来考</h2>
+
+    <p class="lead">这两个问题的价值不在于「有标准答案」，而在于它们各自暴露了一类<b>结构性难题</b>：一个是「公平 vs 效率」，另一个是「加锁顺序」。</p>
+
+    <h3 style="font-size:15px;margin:18px 0 8px;color:#2b3038">① 读者-写者：允许并发，但要分类</h3>
+
+    <p>约束是：<b>多个读者可以同时读；写者必须独占</b>（不能有人同时读或写）。于是有三种策略：</p>
+
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:18%">策略</th><th style="width:40%">规则</th><th style="width:42%">代价</th></tr>
+      <tr><td><b>读者优先</b></td><td>只要还有读者在，新读者直接进；写者等所有读者走光</td><td><b>写者可能饿死</b>（读者源源不断到达）。教材最常见的版本</td></tr>
+      <tr><td><b>写者优先</b></td><td>只要有写者在等，新读者一律排队</td><td><b>读者可能饿死</b>；读并发度下降</td></tr>
+      <tr><td><b>公平（FIFO）</b></td><td>按到达顺序，谁先来谁先获得资格</td><td>实现最复杂，但两边都不会饿死</td></tr>
+    </table></div>
+
+    <pre>/* 读者优先的经典写法：用 rc 数读者，第一个读者负责锁 */
+int rc = 0;
+semaphore mutex = 1;      /* 保护 rc 这个计数器 */
+semaphore wlock = 1;      /* 写锁：读者全走了才放开 */
+
+/* 读者 */
+P(mutex); rc++;
+if (rc == 1) P(wlock);    /* 第一个读者进来时，把写者挡在门外 */
+V(mutex);
+read();
+P(mutex); rc--;
+if (rc == 0) V(wlock);    /* 最后一个读者走了，放写者进来 */
+V(mutex);
+
+/* 写者 */
+P(wlock); write(); V(wlock);</pre>
+
+    <p>注意这里<b>两个信号量各管一件事</b>：<span class="p4-mono">mutex</span> 保护计数器 rc（互斥），<span class="p4-mono">wlock</span> 保证读写互斥（同步）。<b>读的时候只持有 mutex 一瞬间，不像「一把大锁」那样把 read() 也锁住</b>——这就是读并发的来源。</p>
+
+    <h3 style="font-size:15px;margin:20px 0 8px;color:#2b3038">② 哲学家进餐：五个人的死锁陷阱</h3>
+
+    <p>五个哲学家围坐，每人左右各一根筷子（共 5 根）。吃饭需要<b>同时拿起左右两根</b>。<b>朴素解法（每个人先拿左、再拿右）会死锁</b>：五个人同时拿到自己左边那根，然后都在等右边——<b>循环等待</b>，谁也别想吃。</p>
+
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:26%">解法</th><th style="width:74%">为什么能破死锁</th></tr>
+      <tr><td>最多允许 4 人同时拿筷子</td><td>抽屉原理：至少有一人能拿到两根 → <b>破坏「请求并保持」</b></td></tr>
+      <tr><td>奇数号先拿左、偶数号先拿右</td><td>打破<b>循环等待</b>：不会形成「人人都在等右手」的环</td></tr>
+      <tr><td>拿筷子前先拿一把全局 mutex（一次拿两根）</td><td><b>破坏「请求并保持」</b>：要么两根都拿到，要么一根都不占</td></tr>
+      <tr><td>用 AND 型信号量（同时申请两个资源）</td><td>同上，语义层面就保证了「全拿或全不拿」</td></tr>
+    </table></div>
+
+    <div class="note">
+      <b>这两个问题的考点其实不在代码，而在「判断」：</b><br>
+      · 给你一段读者-写者代码，问「这是读者优先还是写者优先」→ 看<b>新读者进来时会不会检查有没有写者在等</b>；<br>
+      · 给你一段哲学家代码，问「会不会死锁」→ 看<b>是否可能出现循环等待</b>。<br>
+      <b>哲学家问题正是下一讲「死锁」的引子：它把死锁的四个必要条件一次性全凑齐了。</b>
+    </div>
+  </section>
+
+  <!-- ============================================================ 13 -->
+  <section class="glass" id="real">
+    <h2><span class="num">13</span>真实世界的坑：课本之外的五件事</h2>
+
+    <p class="lead">学完上面的内容，你能应付考试，但还不能写出正确的并发程序。下面这五件事是「知道原理」和「能上生产」之间的差距。</p>
+
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:22%">坑</th><th style="width:44%">现象</th><th style="width:34%">怎么防</th></tr>
+      <tr><td><b>加锁顺序不一致</b></td><td>线程 1 先锁 A 再锁 B，线程 2 先锁 B 再锁 A → 各拿一把、互相等 → <b>死锁</b></td><td>全局约定<b>加锁顺序</b>（比如按地址大小）；或者用「一次性申请所有锁」</td></tr>
+      <tr><td><b>优先级反转</b></td><td>低优先级持锁 → 高优先级等它 → 中优先级抢走了 CPU → <b>高优先级被中优先级拖住</b></td><td><b>优先级继承</b>（持锁期间临时提升）或优先级天花板</td></tr>
+      <tr><td><b>虚假唤醒</b></td><td>没人 signal 也被唤醒；或醒来时条件已不成立</td><td>条件变量一律用 <span class="p4-mono">while</span> 重新检查</td></tr>
+      <tr><td><b>内存序 / 编译器重排</b></td><td>代码里先写数据再置 flag，实际执行顺序可能反过来 → 别人看到 flag 但数据还没写</td><td><span class="p4-mono">atomic</span> + <b>内存屏障</b>（acquire/release）；别用普通变量传信号</td></tr>
+      <tr><td><b>TOCTOU</b><br>（检查与使用之间）</td><td><span class="p4-mono">if (access(f)) open(f)</span> —— 检查和打开之间文件可能被换掉</td><td>用「一次性完成」的接口（<span class="p4-mono">open</span> 带 <span class="p4-mono">O_EXCL</span>）；别把检查和动作分开</td></tr>
+    </table></div>
+
+    <div class="note">
+      <b>关于 <span class="p4-mono">volatile</span> 的一个常见误解：</b><br>
+      很多人以为「加 <span class="p4-mono">volatile</span> 就能解决并发」。<b>不能。</b><br>
+      · <span class="p4-mono">volatile</span> 只保证「每次都从内存读、不被优化进寄存器」，<b>不保证原子性</b>（<span class="p4-mono">count++</span> 依然是三条指令）；<br>
+      · 它也不保证与其他变量的顺序（那是屏障的事）。<br>
+      <b>Java 的 <span class="p4-mono">volatile</span> 比 C 的强一点（有 happens-before 语义），但同样不能替代锁做复合操作。</b>要原子递增请用 <span class="p4-mono">atomic_fetch_add</span> / <span class="p4-mono">AtomicInteger</span>。
+    </div>
+
+    <div class="cn-q">
+      <div class="q">问：那「无锁编程」（lock-free）是不是就不需要这些了？</div>
+      <div class="a"><b>不是「无锁」，是「不用锁」但改用更底层的原子操作。</b><br>
+      典型手段是 <b>CAS</b>（Compare-And-Swap）：<span class="p4-mono">while (!CAS(&amp;x, old, old+1)) old = x;</span> —— 只有「当前值还是 old」时才写入，否则重来。<br>
+      优点：不会死锁、不会被阻塞、单核上也没问题。缺点：<br>
+      ① 高竞争下大量线程空转重试（比锁还慢）；<br>
+      ② <b>ABA 问题</b>（值从 A 变 B 又变回 A，CAS 以为没变过）；<br>
+      ③ 写起来极难，调试工具几乎帮不上忙。<br>
+      <b>所以「无锁」适合极短的计数/标志位，不适合保护复杂数据结构。</b></div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 14 -->
+  <section class="glass" id="hands">
+    <h2><span class="num">14</span>动手：亲眼看见丢更新，再用工具抓住它</h2>
+
+    <p class="lead">这一段建议真的跑一遍。<b>看到 count 少了几十万，比读十遍解释都管用。</b></p>
+
+    <p><b>① 制造丢更新</b></p>
+    <pre>#include &lt;pthread.h&gt;
+#include &lt;stdio.h&gt;
+
+long count = 0;
+
+void *work(void *arg) {
+    for (long i = 0; i &lt; 10000000; i++) count++;   /* 故意不加锁 */
+    return NULL;
+}
+
+int main(void) {
+    pthread_t a, b;
+    pthread_create(&amp;a, NULL, work, NULL);
+    pthread_create(&amp;b, NULL, work, NULL);
+    pthread_join(a, NULL); pthread_join(b, NULL);
+    printf("count = %ld（期望 20000000）\n", count);
+    return 0;
+}
+# 编译：gcc race.c -o race -lpthread &amp;&amp; ./race
+# 典型输出：count = 11382947   ← 少了八百多万</pre>
+
+    <p><b>② 加锁修好，并看性能代价</b></p>
+    <pre>pthread_mutex_t m = PTHREAD_MUTEX_INITIALIZER;
+/* 循环里改成： */
+pthread_mutex_lock(&amp;m); count++; pthread_mutex_unlock(&amp;m);
+# 结果一定是 20000000，但通常慢 2~10 倍 —— 这就是「同步的代价」</pre>
+
+    <p><b>③ 用原子操作，比锁快得多</b></p>
+    <pre>#include &lt;stdatomic.h&gt;
+atomic_long count = 0;
+/* 循环里： */ atomic_fetch_add(&amp;count, 1);
+# 结果同样是 20000000，速度接近不加锁</pre>
+
+    <p><b>④ 用工具自动抓数据竞争</b></p>
+    <pre>gcc -fsanitize=thread -g race.c -o race_tsan -lpthread
+./race_tsan
+# 输出会直接指到出问题的那一行：
+#   WARNING: ThreadSanitizer: data race
+#     Write of size 8 at 0x... by thread T2:
+#       #0 work race.c:6</pre>
+    <p>ThreadSanitizer（TSan）是抓竞态最有效的工具，<b>建议所有多线程代码在 CI 里都跑一遍</b>。类似的还有 AddressSanitizer（查越界/UAF）。</p>
+
+    <p><b>⑤ 观察锁的真实开销</b></p>
+    <pre># Linux：看 futex 系统调用（pthread mutex 抢不到时会进内核）
+strace -c -f ./race | tail -8      # 会看到 futex 的调用次数与耗时
+
+# 看锁竞争（需要 perf）
+perf lock stat ./race
+perf lock report</pre>
+
+    <div class="cn-q">
+      <div class="q">问：Windows / 其他语言上怎么写等价的东西？</div>
+      <div class="a">· <b>Windows C++</b>：<span class="p4-mono">CRITICAL_SECTION</span>（用户态轻量锁）或 <span class="p4-mono">SRWLOCK</span>（读写锁）；<br>
+      · <b>Java</b>：<span class="p4-mono">synchronized</span>（管程）、<span class="p4-mono">ReentrantLock</span>、<span class="p4-mono">AtomicLong</span>；<br>
+      · <b>Go</b>：<span class="p4-mono">sync.Mutex</span> / <span class="p4-mono">sync.RWMutex</span> / <span class="p4-mono">atomic.AddInt64</span>；<br>
+      · <b>Python</b>：<span class="p4-mono">threading.Lock</span>——但注意有 GIL，纯 Python 的 <span class="p4-mono">count += 1</span> 反而因为 GIL 不一定出错（<b>这是假安全，别依赖它</b>）。<br>
+      抓竞态工具：Java 有 jstack / JFR，Go 有 <span class="p4-mono">go run -race</span>（强烈推荐）。</div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 15 -->
+  <section class="glass" id="map">
+    <h2><span class="num">15</span>十二讲地图</h2>
+
+    <div class="cn-map">
+      <div class="m"><b>01</b>操作系统是什么<br>两个身份 · 四大特征 · 用户态内核态 · 系统调用</div>
+      <div class="m"><b>02</b>进程与线程<br>PCB · 五状态 · fork/COW · 上下文切换</div>
+      <div class="m"><b>03</b>CPU 调度<br>六个指标 · 甘特图 · FCFS/SJF/HRRN/优先级/RR/MLFQ</div>
+      <div class="m now"><span class="tag-now">本讲</span><b>04</b>同步与互斥<br>临界区 · 单/双标志 · Peterson · TSL · 信号量 · 管程</div>
+      <div class="m"><b>05</b>死锁<br>四个必要条件 · 银行家算法 · 检测与恢复</div>
+      <div class="m"><b>06</b>内存管理<br>连续分配 · 分页 · 分段 · 地址翻译</div>
+      <div class="m"><b>07</b>虚拟内存<br>缺页 · 页面置换 · 抖动 · 工作集</div>
+      <div class="m"><b>08</b>文件系统<br>inode · 目录 · 空闲空间管理 · 日志</div>
+      <div class="m"><b>09</b>I/O 与设备管理<br>中断 / DMA · 缓冲 · 假脱机 · 驱动模型</div>
+      <div class="m"><b>10</b>磁盘调度<br>FCFS / SSTF / SCAN / LOOK · 寻道计算</div>
+      <div class="m"><b>11</b>系统调用与内核结构<br>一次调用全链路 · 宏/微内核 · 模块</div>
+      <div class="m"><b>12</b>综合复盘<br>一道大题串起全部 · 典型题型与答题模板</div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 16 -->
+  <section class="glass" id="recap">
+    <h2><span class="num">16</span>小结：这一讲要记住的 8 句话</h2>
+
+    <div class="mnemo">
+      <div class="card">
+        <h4>1 · 一条语句 ≠ 一个原子操作</h4>
+        <p><span style="font-family:Consolas,monospace">count++</span> 是「读—改—写」三步，中间随时被切走 → <b>丢失更新</b>。单核也会错。</p>
+      </div>
+      <div class="card">
+        <h4>2 · 临界区三条件</h4>
+        <p><b>互斥</b>（同时最多一个）、<b>空闲让进</b>（空了就得能进）、<b>有限等待</b>（不能无限等）。「让权等待」是效率要求，不是正确性要求。</p>
+      </div>
+      <div class="card">
+        <h4>3 · 单标志法违背「空闲让进」</h4>
+        <p>强制轮流，对方不需要时自己也进不去。<b>一个变量管不了两件事</b>（谁想进 / 让谁先进）。</p>
+      </div>
+      <div class="card">
+        <h4>4 · 双标志法两个版本各错一边</h4>
+        <p>先检查后举牌 → 违背<b>互斥</b>；先举牌后检查 → 都进不去（<b>违背空闲让进</b>）。</p>
+      </div>
+      <div class="card">
+        <h4>5 · Peterson：flag 说「我要」，turn 说「你先进」</h4>
+        <p>两者同时成立才等。turn 只有一个值 → 最后写的人让步。<b>纯软件方案的终点</b>，但依赖顺序一致性，现代 CPU 不能用。</p>
+      </div>
+      <div class="card">
+        <h4>6 · 真实系统用硬件原子指令</h4>
+        <p>关中断（只单核）/ TestAndSet / Swap → <b>自旋锁</b>。临界区几十 ns 用自旋，几 μs 以上用阻塞锁。</p>
+      </div>
+      <div class="card">
+        <h4>7 · 信号量 = 整数 + 队列 + P/V</h4>
+        <p>P 先减后判断，V 先加后判断。<b>初值 1 当锁，初值 0 当通知，初值 n 当资源计数。</b></p>
+      </div>
+      <div class="card">
+        <h4>8 · 生产者消费者：P 的顺序不能反</h4>
+        <p>必须<b>先 P(empty) 后 P(mutex)</b>。反过来就是死锁：拿着锁等空位，而能腾空位的人拿不到锁。</p>
+      </div>
+    </div>
+
+    <p style="margin-top:18px">自测：8 道题，第 1、5、8 题是高频考点。</p>
+    <details class="cn-ans">
+      <summary>点开看答案（先自己答一遍）</summary>
+      <ol>
+        <li><b>为什么 <span style="font-family:Consolas,monospace">count++</span> 会丢更新？</b>——它编译成「读内存到寄存器 / 寄存器加一 / 写回内存」三条指令。两个线程可能都读到同一个旧值，各自加一后写回，后写的覆盖先写的，于是两次自增只加了一次。</li>
+        <li><b>临界区问题的三个必要条件是什么？</b>——互斥（同一时刻最多一个进程在临界区）、空闲让进（临界区空闲时必须允许一个请求者进入）、有限等待（请求者在有限时间内能进入）。</li>
+        <li><b>单标志法为什么不行？</b>——它用 turn 强制严格交替。当对方不需要进入时，自己用完后也无法再次进入，<b>违背「空闲让进」</b>。</li>
+        <li><b>双标志法两个版本各违反哪个条件？</b>——「先检查后置位」：两人可同时通过检查 → 都进 → <b>违背互斥</b>；「先置位后检查」：两人同时置位 → 互相等 → <b>违背空闲让进</b>（活锁）。</li>
+        <li><b>Peterson 算法里 turn 的作用？为什么它能保证互斥？</b>——turn 表示「我让你先进」。两人都想进时，都写 turn，但 <b>turn 只能保留最后一次写入的值</b>：后写的人等于「承认让步」，于是它在 while 里等；先写的人看到 turn 已被改，条件不成立，直接进入。<b>严格只有一个能进。</b></li>
+        <li><b>P 和 V 里判断条件为什么都是 ≤ 0 / &lt; 0，容易搞混？</b>——P：先 value--，若结果 <b>&lt; 0</b> 说明「欠了」，阻塞；V：先 value++，若结果 <b>≤ 0</b> 说明「还有人在等」，唤醒一个。<b>两个判断的边界不同，别记成一个。</b></li>
+        <li><b>生产者消费者为什么必须 P(empty) 在 P(mutex) 之前？</b>——若先拿 mutex 再 P(empty)，缓冲区满时生产者拿着锁阻塞，消费者要取数据必须先拿 mutex，拿不到 → <b>双方互等，死锁</b>。</li>
+        <li><b>条件变量为什么必须用 while 而不是 if？</b>——因为有<b>虚假唤醒</b>，而且被唤醒后条件可能已被别人改掉。while 会在醒来后重新检查，if 只检查一次，会带着错误的前提继续往下执行。</li>
+      </ol>
+    </details>
+  </section>
+
+  <!-- ============================================================ FAQ -->
+  <section class="glass" id="faq">
+    <h2><span class="num">❓</span>你可能会想问的 11 个问题</h2>
+
+    <div class="cn-q">
+      <div class="q">1. 为什么我加了一句 printf 调试，问题就消失了？</div>
+      <div class="a"><b>因为 printf 改变了时序。</b>它内部有锁、有系统调用，会把当前线程拖慢几百纳秒——恰好让「本该撞上」的两个线程错开了。<br>
+      这类 bug 有个专门的名字：<b>Heisenbug</b>（观察它就消失）。<b>所以「加了打印就好了」绝不能当作修好了</b>，它只是把概率从 1% 降到 0.001%。<br>
+      正确做法：别靠打印，用 ThreadSanitizer 这类工具静态+动态检测。</div>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">2. <span class="p4-mono">volatile</span> 能解决竞态吗？</div>
+      <div class="a"><b>不能。</b><span class="p4-mono">volatile</span> 只做两件事：每次都从内存读、禁止编译器把它优化进寄存器。<br>
+      它<b>不保证原子性</b>——<span class="p4-mono">volatile int count; count++;</span> 依然是三条指令，照样丢更新。它也不保证多个变量之间的顺序（那是内存屏障的事）。<br>
+      <b>它的正确用途是「一个线程写、别的线程读的标志位」</b>，而不是「多方修改的计数器」。</div>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">3. 互斥锁、读写锁、自旋锁，什么时候用哪个？</div>
+      <div class="a">· <b>互斥锁</b>（mutex）：默认选择，临界区里有任何可能阻塞的操作（I/O、内存分配）；<br>
+      · <b>读写锁</b>：读多写少（比如配置表、缓存），读可以并发；但写线程可能饿死，且开销比 mutex 大，<b>读操作很快时反而不划算</b>；<br>
+      · <b>自旋锁</b>：临界区只有几条指令、且确定不会睡眠（内核里常见，用户态少用）；<b>单核上别用</b>。<br>
+      经验法则：<b>先都用 mutex，用性能分析找出热点再优化</b>。</div>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">4. 死锁、活锁、饥饿，三者怎么区分？</div>
+      <div class="a">· <b>死锁</b>：大家都在等，<b>谁也不动</b>（进程被阻塞，CPU 空转或去干别的）；<br>
+      · <b>活锁</b>：大家都在动，<b>但一直在互相让</b>，实际没有进展（两个人走廊相遇，都往左让、又都往右让）；<br>
+      · <b>饥饿</b>：有个别人<b>长期轮不到</b>，但系统整体在推进（低优先级进程永远抢不到锁）。<br>
+      一句话：<b>死锁是「都卡住」，活锁是「都在动但白动」，饥饿是「有人被落下」。</b></div>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">5. 信号量的 value 为什么会是负数？负数有意义吗？</div>
+      <div class="a">有意义，而且很重要：<b>负数的绝对值 = 正在等待的进程数</b>。<br>
+      比如 S 初值 1，三个进程依次 P：第一次 value=0（拿到）；第二次 value=−1（阻塞，1 个在等）；第三次 value=−2（阻塞，2 个在等）。<br>
+      这也是「记录型信号量」和「整型信号量」的区别：<b>整型信号量只会「减到 0 然后自旋」，记录型会把负数当作等待计数并真的阻塞</b>。</div>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">6. 生产者消费者里两个 V 的顺序能换吗？</div>
+      <div class="a"><b>能。</b><span class="p4-mono">V(mutex)</span> 和 <span class="p4-mono">V(full)</span> 的先后不影响正确性：<br>
+      · 先 V(mutex) 再 V(full)：等待者被唤醒时锁已经放开，能立刻进 → <b>稍微快一点</b>；<br>
+      · 先 V(full) 再 V(mutex)：等待者被唤醒后可能还要等一下锁 → 略慢，但不会错。<br>
+      <b>但 P 的顺序绝对不能反</b>（第 10 节那个死锁）。<b>记住：P 有顺序要求，V 没有。</b></div>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">7. 单核 CPU 上还需要锁吗？</div>
+      <div class="a"><b>需要。</b>因为「时间片轮转」会在任意指令边界切走当前线程（第 3 讲），两个线程照样能交错执行那三条指令。<br>
+      唯一的例外是「关中断 + 临界区里不会主动让出」的内核代码段——那时确实是原子的。<br>
+      <b>还有一个容易被忽略的点：即使单核，编译器优化和 CPU 乱序也会让代码执行顺序与你写的不一致。</b></div>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">8. 为什么说「锁的粒度」很重要？</div>
+      <div class="a">因为锁的代价不只是「加锁那几条指令」，更是<b>它把并发变成了串行</b>。<br>
+      · <b>粒度太粗</b>：整个函数一把大锁 → 多核等于单核，性能全废；<br>
+      · <b>粒度太细</b>：锁的数量多、加锁顺序难保证、死锁概率升高，而且每次加锁都有开销。<br>
+      常见手法：<b>分段锁</b>（哈希表按桶加锁）、<b>读写分离</b>、<b>无锁结构</b>、<b>线程本地缓存 + 定期合并</b>（比如计数器分片）。<b>这是并发优化的主战场。</b></div>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">9. 那 Go 的 channel 算不算「不用锁的同步」？</div>
+      <div class="a">从<b>用法</b>上算（它把「共享内存 + 锁」换成「消息传递」），但从<b>实现</b>上看，channel 内部照样有锁和等待队列。<br>
+      它的价值是<b>把同步点集中到一处</b>：数据只在 channel 上流动，谁都不会偷偷去改共享变量。所以 Go 那句名言是「<b>不要通过共享内存来通信，而要通过通信来共享内存</b>」。<br>
+      <b>但 channel 也会死锁</b>（双方都在等对方发/收），而且性能通常不如细粒度锁。</div>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">10. 这一讲哪些是必考的？</div>
+      <div class="a">按频率排：① <b>临界区三条件</b>（名词解释 + 判断）；② <b>四个软件/硬件方案的对比与各自违反哪个条件</b>（单标志 / 双标志两版 / Peterson / TSL——<b>几乎必考</b>）；③ <b>Peterson 算法的代码与 turn 的作用</b>；④ <b>信号量 P/V 的定义与实现（含 value 为负的含义）</b>；⑤ <b>用信号量写生产者-消费者</b>（P 的顺序）；⑥ <b>读者-写者 / 哲学家进餐的判断</b>；⑦ <b>管程与条件变量的区别</b>。这一讲的 8 道自测覆盖前六项。</div>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">11. 下一讲讲什么？</div>
+      <div class="a">下一讲是 <b>⑤ 死锁</b>——正好接住这一讲留下的两个引子（生产者消费者 P 顺序反了、哲学家进餐）：<br>
+      · 死锁的<b>四个必要条件</b>（互斥、请求并保持、不可剥夺、循环等待），以及为什么「破坏任意一个」就能防死锁；<br>
+      · <b>银行家算法</b>——这一章唯一的计算大题，我会配一个能自己填矩阵的安全序列模拟器；<br>
+      · 死锁预防 / 避免 / 检测 / 恢复，四种策略的成本对比；<br>
+      · 资源分配图怎么画、怎么化简、什么时候能判定死锁。<br>
+      <b>预告：这一讲会有一个「资源分配图」的交互演示，点一下就能看它怎么一步步化简。</b></div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* ==================== 1. 交错执行模拟器 ==================== */
+  var R = { count: 0, pcA: 0, pcB: 0, rA: 0, rB: 0, trace: [], timer: null };
+  var A_INS = ['① LOAD  R1, count', '② ADD   R1, R1, #1', '③ STORE R1, count'];
+  var B_INS = ['① LOAD  R2, count', '② ADD   R2, R2, #1', '③ STORE R2, count'];
+
+  function paintRace() {
+    $('memVal').textContent = R.count;
+    $('rA').textContent = R.rA;
+    $('rB').textContent = R.rB;
+
+    ['a', 'b'].forEach(function (t) {
+      var pc = t === 'a' ? R.pcA : R.pcB;
+      var arr = t === 'a' ? A_INS : B_INS;
+      for (var k = 0; k < 3; k++) {
+        var el = $(t + k);
+        el.className = 'p4-ins' + (k < pc ? ' done' : (k === pc ? ' cur' : ''));
+        el.textContent = arr[k];
+      }
+    });
+
+    $('stepA').disabled = R.pcA >= 3 || !!R.timer;
+    $('stepB').disabled = R.pcB >= 3 || !!R.timer;
+    $('raceTrace').innerHTML = R.trace.join('<br>');
+
+    if (R.pcA >= 3 && R.pcB >= 3) {
+      if (R.count === 2) {
+        $('raceSay').innerHTML = '<span class="good">✓ 结果 count = 2，正确。</span><br>'
+          + '这个顺序里，每个线程的「读—改—写」是连着的，中间没有别人插进来。'
+          + '<b>但真实系统不会保证这种顺序</b>——所以不能靠「碰巧」。';
+      } else {
+        $('raceSay').innerHTML = '<span class="bad">✗ 结果 count = ' + R.count + '，丢了一次更新！</span><br>'
+          + '两个线程都读到了 <b>0</b>，各自加 1 得到 1，然后先后写回 1 —— 后写的把先写的<b>覆盖</b>了。'
+          + '这就是<b>丢失更新</b>，而且程序不会报任何错。';
+      }
+    }
+  }
+
+  function stepRace(who) {
+    if (R.pcA >= 3 && R.pcB >= 3) return;
+    var pc = who === 'a' ? R.pcA : R.pcB;
+    if (pc >= 3) return;
+    var reg = who === 'a' ? 'R1' : 'R2';
+    var pcName = who === 'a' ? 'A' : 'B';
+
+    if (pc === 0) {
+      if (who === 'a') R.rA = R.count; else R.rB = R.count;
+      R.trace.push('t' + (R.trace.length + 1) + '　' + pcName + '① LOAD：' + reg + ' ← ' + R.count);
+    } else if (pc === 1) {
+      if (who === 'a') R.rA = R.rA + 1; else R.rB = R.rB + 1;
+      R.trace.push('t' + (R.trace.length + 1) + '　' + pcName + '② ADD：' + reg + ' ← ' + (who === 'a' ? R.rA : R.rB) + '（内存仍是 ' + R.count + '）');
+    } else {
+      R.count = (who === 'a') ? R.rA : R.rB;
+      R.trace.push('t' + (R.trace.length + 1) + '　' + pcName + '③ STORE：count ← ' + R.count);
+    }
+    if (who === 'a') R.pcA++; else R.pcB++;
+    paintRace();
+  }
+
+  function resetRace() {
+    if (R.timer) { clearInterval(R.timer); R.timer = null; }
+    R.count = 0; R.pcA = 0; R.pcB = 0; R.rA = 0; R.rB = 0; R.trace = [];
+    $('raceSay').innerHTML = '两个线程各要执行 3 条。目标：让 <b>count 最终等于 1</b>（正确应该是 2）。';
+    paintRace();
+  }
+
+  function autoRace(seq) {
+    if (R.timer) return;
+    resetRace();
+    var i = 0;
+    R.timer = setInterval(function () {
+      if (i >= seq.length) { clearInterval(R.timer); R.timer = null; paintRace(); return; }
+      stepRace(seq[i++]);
+    }, 300);
+  }
+
+  $('stepA').addEventListener('click', function () { stepRace('a'); });
+  $('stepB').addEventListener('click', function () { stepRace('b'); });
+  $('resetRace').addEventListener('click', resetRace);
+  $('runBad').addEventListener('click', function () { autoRace(['a', 'b', 'a', 'b', 'a', 'b']); });
+  $('runGood').addEventListener('click', function () { autoRace(['a', 'a', 'a', 'b', 'b', 'b']); });
+  paintRace();
+
+  /* ==================== 2. 信号量模拟器 ==================== */
+  var S = { v: 1, q: [], n: 0, log: [] };
+
+  function paintSem() {
+    $('semVal').textContent = S.v;
+    $('semQ').textContent = S.q.length ? S.q.join(' → ') : '（空）';
+    $('semLog').innerHTML = S.log.length ? S.log.slice(0, 12).join('<br>') : '（还没有操作）';
+  }
+
+  function semP() {
+    S.n++;
+    var name = 'P' + S.n;
+    S.v--;
+    if (S.v >= 0) {
+      S.log.unshift('· ' + name + ' P()：S = ' + S.v + '　→ 拿到资源，继续执行');
+    } else {
+      S.q.push(name);
+      S.log.unshift('· ' + name + ' P()：S = ' + S.v + '　→ <b>没有资源，阻塞入队</b>（不占 CPU）');
+    }
+    paintSem();
+  }
+
+  function semV() {
+    S.v++;
+    if (S.v <= 0) {
+      var w = S.q.shift();
+      S.log.unshift('· V()：S = ' + S.v + '　→ <b>唤醒 ' + w + '</b>（资源直接移交，S 不增加）');
+    } else {
+      S.log.unshift('· V()：S = ' + S.v + '　→ 没有等待者，资源数 +1');
+    }
+    paintSem();
+  }
+
+  function semReset() {
+    S.v = parseInt($('semInit').value, 10);
+    S.q = []; S.n = 0;
+    S.log = ['· 重置：S = ' + S.v + '，队列为空'];
+    paintSem();
+  }
+
+  $('semP').addEventListener('click', semP);
+  $('semV').addEventListener('click', semV);
+  $('semReset').addEventListener('click', semReset);
+  $('semInit').addEventListener('change', semReset);
+  semReset();
+})();
+</script>
+</body>
+</html>
+
+

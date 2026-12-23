@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>背单词 · 研习室</title>
+    <!-- 首屏外观预置（与 index.html 同一份逻辑）：避免加载时背景从默认靛蓝跳到用户配色。
+         缓存由 src/theme.js 的 applyTheme() 写入，这里只读、只做视觉。 -->
+    <script>
+      (function () {
+        try {
+          var c = JSON.parse(localStorage.getItem('cstudy:appearance') || 'null');
+          if (!c || !c.bg || !/^[a-z]+$/.test(c.bg)) return;
+          var el = document.documentElement;
+          el.classList.add('bg-' + c.bg);
+          if (c.accent) {
+            el.style.setProperty('--accent', c.accent);
+            var m = /^#?([0-9a-fA-F]{6})$/.exec(String(c.accent));
+            if (m) {
+              var n = parseInt(m[1], 16);
+              el.style.setProperty('--accent-rgb', ((n >> 16) & 255) + ', ' + ((n >> 8) & 255) + ', ' + (n & 255));
+            }
+          }
+        } catch (e) { /* 缓存坏了就当没有 */ }
+      })();
+    </script>
+    <link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css" />
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/pages/vocabulary/main.js"></script>
+  </body>
+</html>

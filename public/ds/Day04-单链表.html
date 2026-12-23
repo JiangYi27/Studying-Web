@@ -1,0 +1,1582 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第 3 讲 · 单链表 · 看得见的指针</title>
+<link rel="stylesheet" href="../shared/ds-common.css">
+<style>
+  /* 本页专属：单链表节点少，游乐场 SVG 不必撑到 560px */
+  .lab-svgwrap svg{min-width:520px}
+</style>
+<script src="../shared/ds-core.js" defer></script>
+</head>
+<body data-ds-home="/ds" data-ds-lecture="3" data-ds-total="9" data-ds-prev="Day03-顺序表.html" data-ds-prev-name="顺序表" data-ds-next="Day05-双链表.html" data-ds-next-name="双链表">
+
+<div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+
+<div class="wrap">
+
+  <div class="hero glass">
+    <span class="tag">第 3 讲 · 重头戏</span>
+    <h1>单链表 <span class="hl">—— 看得见的指针</span></h1>
+    <p>顺序表插入删除要把一堆元素挪来挪去。链表的思路很野：数据散落在内存任何地方，用一根"指针线"把它们串起来。这一节我们把指针"画出来"，一步一步走，不再靠脑补。</p>
+    <div class="meta">
+      <span>🎬 可单步播放的调试器</span>
+      <span>🧠 代码 ↔ 人话对照</span>
+      <span>🎮 上手游乐场</span>
+      <span>🎯 专升本必考</span>
+    </div>
+  </div>
+
+  <nav class="glass">
+    <a href="#why">为什么要链表</a>
+    <a href="#node">节点长啥样</a>
+    <a href="#head">头指针/头结点</a>
+    <a href="#insert">插入删除·调试器</a>
+    <a href="#lab">🎮 游乐场</a>
+    <a href="#vs">vs 顺序表</a>
+    <a href="#basics">📖 语法地基</a>
+    <a href="#code">💻 代码·人话</a>
+    <a href="#full">🏁 完整代码</a>
+    <a href="#mnemo">🧠 记忆锦囊</a>
+  </nav>
+
+  <!-- 1 -->
+  <section class="glass" id="why">
+    <h2><span class="num">1</span>顺序表的痛点，就是链表出生的理由</h2>
+    <p>回忆一下顺序表：</p>
+    <ul style="padding-left:22px">
+      <li>插一个元素，后面所有元素都得往后搬一格</li>
+      <li>删一个元素，后面所有元素都得往前搬一格</li>
+      <li>容量写死了就装不下，扩容要整块拷贝</li>
+    </ul>
+    <p>链表说：<b>我不搬。</b>新元素想去哪就去哪，只要在它身上写一张"下一个是谁"的小纸条，串起来就行。</p>
+
+    <div class="viz">
+      <svg viewBox="0 0 760 210" width="100%" height="210">
+        <defs><marker id="ar0" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#8B7CF6"/></marker></defs>
+        <g font-family="Consolas,monospace">
+          <!-- 顺序表：搬家 -->
+          <text x="16" y="26" font-size="13" font-weight="bold" fill="#12B7F5">顺序表：插入一个元素，后面全体搬家</text>
+          <g>
+            <rect x="16" y="40" width="52" height="40" fill="#a8d8ff" stroke="#12B7F5"/><text x="42" y="65" text-anchor="middle" font-size="14" fill="#1f2447">11</text>
+            <rect x="68" y="40" width="52" height="40" fill="#d6efff" stroke="#12B7F5"/><text x="94" y="65" text-anchor="middle" font-size="14" fill="#1f2447">22</text>
+            <rect x="120" y="40" width="52" height="40" fill="#d6efff" stroke="#12B7F5"/><text x="146" y="65" text-anchor="middle" font-size="14" fill="#1f2447">33</text>
+            <rect x="172" y="40" width="52" height="40" fill="#d6efff" stroke="#12B7F5"/><text x="198" y="65" text-anchor="middle" font-size="14" fill="#1f2447">44</text>
+            <rect x="224" y="40" width="52" height="40" fill="#d6efff" stroke="#12B7F5"/><text x="250" y="65" text-anchor="middle" font-size="14" fill="#1f2447">55</text>
+          </g>
+          <text x="16" y="104" font-size="11.5" fill="#e84393">想在 11 后面插 99：22 33 44 55 全部要往右挪一格 → 费时间 O(n)</text>
+          <g opacity=".85">
+            <rect x="16" y="118" width="52" height="40" fill="#ffe1ec" stroke="#FF6B9D" stroke-dasharray="4,3"/><text x="42" y="143" text-anchor="middle" font-size="14" fill="#e84393">11</text>
+            <rect x="68" y="118" width="52" height="40" fill="#fff" stroke="#FF6B9D" stroke-dasharray="4,3"/><text x="94" y="143" text-anchor="middle" font-size="14" fill="#e84393">99</text>
+            <rect x="120" y="118" width="52" height="40" fill="#d6efff" stroke="#12B7F5"/><text x="146" y="143" text-anchor="middle" font-size="14" fill="#1f2447">22</text>
+            <rect x="172" y="118" width="52" height="40" fill="#d6efff" stroke="#12B7F5"/><text x="198" y="143" text-anchor="middle" font-size="14" fill="#1f2447">33</text>
+            <rect x="224" y="118" width="52" height="40" fill="#d6efff" stroke="#12B7F5"/><text x="250" y="143" text-anchor="middle" font-size="14" fill="#1f2447">44</text>
+            <rect x="276" y="118" width="52" height="40" fill="#d6efff" stroke="#12B7F5"/><text x="302" y="143" text-anchor="middle" font-size="14" fill="#1f2447">55</text>
+          </g>
+          <path d="M 94 86 L 94 112" stroke="#FF6B9D" stroke-width="1.6" marker-end="url(#ar0)"/>
+          <path d="M 146 86 L 146 112" stroke="#FF6B9D" stroke-width="1.6" marker-end="url(#ar0)"/>
+          <path d="M 198 86 L 198 112" stroke="#FF6B9D" stroke-width="1.6" marker-end="url(#ar0)"/>
+          <path d="M 250 86 L 250 112" stroke="#FF6B9D" stroke-width="1.6" marker-end="url(#ar0)"/>
+
+          <!-- 链表：接线 -->
+          <text x="420" y="26" font-size="13" font-weight="bold" fill="#e84393">链表：只改两根"线"</text>
+          <g>
+            <rect x="420" y="46" width="46" height="34" fill="#ffe1ec" stroke="#FF6B9D"/><text x="443" y="68" text-anchor="middle" font-size="13" fill="#e84393">11</text>
+            <rect x="466" y="46" width="30" height="34" fill="#fff" stroke="#FF6B9D"/>
+            <path d="M 496 63 L 528 63" stroke="#8B7CF6" stroke-width="2" marker-end="url(#ar0)"/>
+            <rect x="530" y="46" width="46" height="34" fill="#dfefff" stroke="#12B7F5"/><text x="553" y="68" text-anchor="middle" font-size="13" fill="#1f2447">22</text>
+            <rect x="576" y="46" width="30" height="34" fill="#fff" stroke="#12B7F5"/>
+            <path d="M 606 63 L 638 63" stroke="#8B7CF6" stroke-width="2" marker-end="url(#ar0)"/>
+            <rect x="640" y="46" width="46" height="34" fill="#dfefff" stroke="#12B7F5"/><text x="663" y="68" text-anchor="middle" font-size="13" fill="#1f2447">33</text>
+            <rect x="686" y="46" width="30" height="34" fill="#fff" stroke="#12B7F5"/>
+            <text x="704" y="68" text-anchor="middle" font-size="13" fill="#c0392b">∧</text>
+          </g>
+          <text x="420" y="104" font-size="11.5" fill="#27ae60">同样在 11 后面插 99：只改 11 和 99 两个格里的地址 → 瞬间完成 O(1)</text>
+          <g>
+            <rect x="420" y="124" width="46" height="34" fill="#ffe1ec" stroke="#FF6B9D"/><text x="443" y="146" text-anchor="middle" font-size="13" fill="#e84393">11</text>
+            <rect x="466" y="124" width="30" height="34" fill="#fff" stroke="#FF6B9D"/>
+            <path d="M 496 141 C 512 141, 512 168, 530 168" stroke="#6ad9a6" stroke-width="2" fill="none" marker-end="url(#ar0)"/>
+            <rect x="530" y="151" width="46" height="34" fill="#d4f5e4" stroke="#6ad9a6"/><text x="553" y="173" text-anchor="middle" font-size="13" fill="#1e7e4f">99</text>
+            <rect x="576" y="151" width="30" height="34" fill="#fff" stroke="#6ad9a6"/>
+            <path d="M 606 168 C 622 168, 622 141, 640 141" stroke="#8B7CF6" stroke-width="2" fill="none" marker-end="url(#ar0)"/>
+            <rect x="640" y="124" width="46" height="34" fill="#dfefff" stroke="#12B7F5"/><text x="663" y="146" text-anchor="middle" font-size="13" fill="#1f2447">22</text>
+            <rect x="686" y="124" width="30" height="34" fill="#fff" stroke="#12B7F5"/>
+            <text x="704" y="146" text-anchor="middle" font-size="13" fill="#c0392b">∧</text>
+          </g>
+        </g>
+      </svg>
+      <div class="cap">左：顺序表"搬家式"插入。右：链表"接线式"插入，绿色是新增的两根线，原有元素原地不动。</div>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section class="glass" id="node">
+    <h2><span class="num">2</span>节点 = data + next</h2>
+    <p>这就是 Day 01 给你打过预防针的那个结构体：</p>
+<pre><span class="kw">typedef</span> <span class="kw">struct</span> <span class="ty">LNode</span> {
+    <span class="kw">int</span> data;               <span class="cm">// 这格存的数据</span>
+    <span class="kw">struct</span> <span class="ty">LNode</span> *next;    <span class="cm">// 这格存"下一个节点的地址"</span>
+} <span class="ty">LNode</span>, *<span class="ty">LinkList</span>;</pre>
+
+    <div class="viz">
+      <svg viewBox="0 0 720 200" width="100%" height="200">
+        <defs><marker id="ar1" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#8B7CF6"/></marker></defs>
+        <g font-family="Consolas,monospace">
+          <!-- 生活类比：快递柜 -->
+          <text x="14" y="24" font-size="12.5" fill="#7a80a8">把它想成一排"快递柜"，每个柜子两格：</text>
+          <g>
+            <rect x="14" y="40" width="120" height="26" fill="#d4f5e4" stroke="#6ad9a6"/><text x="74" y="58" text-anchor="middle" font-size="12.5" fill="#1e7e4f">① 放东西的格子</text>
+            <rect x="134" y="40" width="120" height="26" fill="#ffe1ec" stroke="#FF6B9D"/><text x="194" y="58" text-anchor="middle" font-size="12.5" fill="#e84393">② 写地址的格子</text>
+            <text x="270" y="58" font-size="12.5" fill="#4a5080">← 这两个格子合起来，就是一个"节点"</text>
+          </g>
+          <text x="14" y="96" font-size="12.5" fill="#7a80a8">真实内存里的样子（地址是我编的，方便你对照）：</text>
+          <g>
+            <text x="40" y="122" font-size="10.5" fill="#7a80a8">A · 0x2000</text>
+            <rect x="40" y="126" width="56" height="44" fill="#dfefff" stroke="#12B7F5" stroke-width="2" rx="5"/>
+            <text x="68" y="154" text-anchor="middle" font-size="16" font-weight="bold" fill="#1f2447">11</text>
+            <rect x="96" y="126" width="34" height="44" fill="#fff" stroke="#12B7F5" stroke-width="2" rx="5"/>
+            <text x="113" y="152" text-anchor="middle" font-size="9" font-weight="bold" fill="#e84393">0x3000</text>
+            <path d="M 130 148 C 160 148, 160 148, 190 148" stroke="#8B7CF6" stroke-width="2" fill="none" marker-end="url(#ar1)"/>
+
+            <text x="200" y="122" font-size="10.5" fill="#7a80a8">B · 0x3000</text>
+            <rect x="200" y="126" width="56" height="44" fill="#dfefff" stroke="#12B7F5" stroke-width="2" rx="5"/>
+            <text x="228" y="154" text-anchor="middle" font-size="16" font-weight="bold" fill="#1f2447">22</text>
+            <rect x="256" y="126" width="34" height="44" fill="#fff" stroke="#12B7F5" stroke-width="2" rx="5"/>
+            <text x="273" y="152" text-anchor="middle" font-size="9" font-weight="bold" fill="#e84393">0x4000</text>
+            <path d="M 290 148 C 320 148, 320 148, 350 148" stroke="#8B7CF6" stroke-width="2" fill="none" marker-end="url(#ar1)"/>
+
+            <text x="360" y="122" font-size="10.5" fill="#7a80a8">C · 0x4000</text>
+            <rect x="360" y="126" width="56" height="44" fill="#dfefff" stroke="#12B7F5" stroke-width="2" rx="5"/>
+            <text x="388" y="154" text-anchor="middle" font-size="16" font-weight="bold" fill="#1f2447">33</text>
+            <rect x="416" y="126" width="34" height="44" fill="#fff" stroke="#12B7F5" stroke-width="2" rx="5"/>
+            <text x="433" y="152" text-anchor="middle" font-size="12" font-weight="bold" fill="#c0392b">∧</text>
+            <text x="470" y="152" font-size="12" fill="#7a80a8">← 最后一个节点，next 是空（NULL）</text>
+          </g>
+          <text x="14" y="192" font-size="12" fill="#e84393">关键：next 格子里写的是"下一个柜子的编号(地址)"，不是"下一个东西本身"。</text>
+        </g>
+      </svg>
+      <div class="cap">每个节点两格：左格装数据，右格写下一个节点的地址。地址对上了，就串起来了。</div>
+    </div>
+
+    <div class="note soft">
+      <b>注意：</b><code>next</code> 里存的不是"下一个数据的值"，是"<b>下一个节点的地址</b>"。<br>
+      这就是为什么链表能散落在内存任何地方——靠地址找过去就行。
+    </div>
+
+    <h3>链表没有"length"变量，怎么知道有几个？</h3>
+    <p>从 head 出发，顺着 next 一个一个数，直到遇到 NULL。这就叫<b>遍历</b>。</p>
+<pre><span class="ty">LNode</span> *p = head;
+<span class="kw">while</span> (p != <span class="kw">NULL</span>) {
+    <span class="fn">printf</span>(<span class="st">"%d "</span>, p-&gt;data);
+    p = p-&gt;next;     <span class="cm">// 顺着纸条走到下一个</span>
+}</pre>
+  </section>
+
+  <!-- 3 -->
+  <section class="glass" id="head">
+    <h2><span class="num">3</span>头指针 vs 头结点（考试必考概念）</h2>
+    <p>这俩词听着像，其实是两码事。一次讲清。</p>
+
+    <div class="vs">
+      <div class="col a">
+        <h4>头指针 head</h4>
+        <ul>
+          <li>它是一个<b>指针变量</b></li>
+          <li>指向链表的第一个节点</li>
+          <li>是链表的<b>唯一入口</b>，丢了它整条链就找不到了</li>
+          <li>任何链表都<b>必须有</b>头指针</li>
+        </ul>
+      </div>
+      <div class="col b">
+        <h4>头结点</h4>
+        <ul>
+          <li>它是一个<b>实实在在的节点</b>（占内存）</li>
+          <li>放在第一个真正存数据的节点前面</li>
+          <li>data 不存东西，next 指向第一个数据节点</li>
+          <li><b>可选的</b>，但教材/考试几乎都用带头结点版本</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="viz">
+      <svg viewBox="0 0 720 150" width="100%" height="150">
+        <defs><marker id="ar2" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#8B7CF6"/></marker></defs>
+        <g font-family="Consolas,monospace">
+          <rect x="14" y="26" width="86" height="26" rx="13" fill="#fff" stroke="#e84393" stroke-width="1.6"/>
+          <text x="57" y="44" text-anchor="middle" font-size="12" font-weight="bold" fill="#e84393">head</text>
+          <path d="M 100 39 C 130 39, 130 66, 158 66" stroke="#e84393" stroke-width="1.8" fill="none" marker-end="url(#ar2)"/>
+
+          <text x="170" y="46" font-size="10.5" fill="#b8860b">头结点 · 0x1000</text>
+          <rect x="170" y="52" width="56" height="42" fill="#fff4d6" stroke="#f4b942" stroke-width="2" stroke-dasharray="4,3" rx="5"/>
+          <text x="198" y="79" text-anchor="middle" font-size="11" fill="#b8860b">(空)</text>
+          <rect x="226" y="52" width="34" height="42" fill="#fff" stroke="#f4b942" stroke-width="2" rx="5"/>
+          <text x="243" y="78" text-anchor="middle" font-size="9" font-weight="bold" fill="#e84393">0x2000</text>
+          <path d="M 260 73 C 285 73, 285 73, 310 73" stroke="#8B7CF6" stroke-width="2" fill="none" marker-end="url(#ar2)"/>
+
+          <text x="322" y="46" font-size="10.5" fill="#12B7F5">第一个数据节点 · 0x2000</text>
+          <rect x="322" y="52" width="56" height="42" fill="#dfefff" stroke="#12B7F5" stroke-width="2" rx="5"/>
+          <text x="350" y="79" text-anchor="middle" font-size="15" font-weight="bold" fill="#1f2447">11</text>
+          <rect x="378" y="52" width="34" height="42" fill="#fff" stroke="#12B7F5" stroke-width="2" rx="5"/>
+          <text x="395" y="78" text-anchor="middle" font-size="9" font-weight="bold" fill="#e84393">0x3000</text>
+          <path d="M 412 73 C 437 73, 437 73, 462 73" stroke="#8B7CF6" stroke-width="2" fill="none" marker-end="url(#ar2)"/>
+
+          <text x="474" y="46" font-size="10.5" fill="#12B7F5">第二个数据节点 · 0x3000</text>
+          <rect x="474" y="52" width="56" height="42" fill="#dfefff" stroke="#12B7F5" stroke-width="2" rx="5"/>
+          <text x="502" y="79" text-anchor="middle" font-size="15" font-weight="bold" fill="#1f2447">22</text>
+          <rect x="530" y="52" width="34" height="42" fill="#fff" stroke="#12B7F5" stroke-width="2" rx="5"/>
+          <text x="547" y="78" text-anchor="middle" font-size="12" font-weight="bold" fill="#c0392b">∧</text>
+
+          <text x="170" y="122" font-size="11" fill="#b8860b">↑ 头结点：不存数据，专门占个位</text>
+          <text x="322" y="122" font-size="11" fill="#12B7F5">↑ 真正存数据的地方从这儿开始</text>
+        </g>
+      </svg>
+      <div class="cap">head 指向头结点，头结点的 next 才是真正的第一个数据节点。</div>
+    </div>
+
+    <div class="note good">
+      <b>为什么要多加这个没用的头结点？</b>就一个原因：<b>让"在第一个位置插入"和"在其他位置插入"的代码统一，不用写 if 特判。</b><br>
+      没有头结点时，插在表头要改 head 本身（要传二级指针）；有了头结点，插哪都是"找前驱，改指针"，一视同仁。
+    </div>
+    <div class="note soft">
+      <b>一句话记住它俩：</b>头指针是"门牌号"，头结点是"门口的前台"。门牌号必须有，前台有没有都能办公，但有了前台，接待流程就统一了。
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section class="glass" id="insert">
+    <h2><span class="num">4</span>插入和删除的精髓：改指针，不搬数据</h2>
+
+    <h3>4.1 在节点 p 后面插入新节点 s</h3>
+    <p>两行代码，顺序绝不能反：</p>
+<pre>s-&gt;next = p-&gt;next;   <span class="cm">// ① 先让 s 接上 p 原来的下一个</span>
+p-&gt;next = s;        <span class="cm">// ② 再让 p 指向 s</span></pre>
+
+    <div class="note soft">
+      <b>为什么必须先①后②？</b>因为①要用到"p 原来的下一个"，而②会把 p 的 next 改掉。先做②就等于把原来那个地址冲掉了，后面的节点全丢。就像接水管：先让新管子接上后面的管，再让前面的管接上新管子。
+    </div>
+
+    <h3>🎬 单步调试器：亲眼看指针怎么动</h3>
+    <p class="lead">选一个场景，点"播放"或"下一步"，左边代码高亮到哪一行，右边内存就跟着变。重点看 <b>next 格里的地址</b>和 <b>箭头</b>。</p>
+
+    <div class="dbg-tabs">
+      <button class="dbg-tab active" data-scn="insert">✅ 按位置插入（正确）</button>
+      <button class="dbg-tab" data-scn="delete">🗑 删除节点</button>
+      <button class="dbg-tab warnbtn" data-scn="wrong">⚠ 顺序反了会怎样</button>
+    </div>
+
+    <div class="debugger">
+      <div class="dbg-panel">
+        <div class="dbg-title"><span class="dot" style="background:#12B7F5"></span>代码</div>
+        <div class="dbg-code" id="dbgCode"></div>
+      </div>
+      <div class="dbg-panel">
+        <div class="dbg-title"><span class="dot" style="background:#e84393"></span>内存视图</div>
+        <div class="dbg-svg-wrap" id="dbgSvgWrap"></div>
+      </div>
+      <div class="dbg-panel dbg-watch">
+        <div class="dbg-title"><span class="dot" style="background:#6ad9a6"></span>Watch 变量</div>
+        <div id="dbgWatch"></div>
+      </div>
+    </div>
+    <div class="dbg-explain" id="dbgExplain"></div>
+    <div class="dbg-controls">
+      <div class="dbg-btns">
+        <button class="dbg-step" id="dbgPrevBtn">← 上一步</button>
+        <button class="dbg-play" id="dbgPlayBtn">▶ 播放</button>
+        <button class="dbg-step" id="dbgNextBtn">下一步 →</button>
+        <button class="dbg-reset" id="dbgResetBtn">↺ 重置</button>
+      </div>
+      <div class="dbg-speed">速度 <input type="range" id="dbgSpeed" min="500" max="2200" value="1200" step="100"> <span class="dbg-progress" id="dbgProgress">步骤 1 / 6</span></div>
+    </div>
+
+    <h3>4.2 删除 p 的后继节点</h3>
+<pre><span class="ty">LNode</span> *q = p-&gt;next;       <span class="cm">// 先把要删的节点记下来</span>
+p-&gt;next = q-&gt;next;           <span class="cm">// p 绕过 q，直接接 q 的下一个</span>
+<span class="fn">free</span>(q);                    <span class="cm">// 把 q 的内存还给系统</span></pre>
+    <div class="note warn">
+      <b>新手坑：</b>不先保存 <code>q = p-&gt;next</code>，直接 <code>p-&gt;next = p-&gt;next-&gt;next</code> 也能删，但你拿不到被删节点的地址，没法 free，内存就漏了。
+    </div>
+  </section>
+
+  <!-- 5 游乐场 -->
+  <section class="glass" id="lab">
+    <h2><span class="num">5</span>🎮 链表游乐场：自己动手，随便插随便删</h2>
+    <p class="lead">光看不够，自己点两下记得最牢。下面的链表是真在跑的：输入数字，点头插 / 尾插 / 指定位置插入 / 删除，看它怎么变。</p>
+
+    <div class="lab">
+      <div class="lab-svgwrap" id="playSvgWrap"></div>
+      <div class="lab-ctrl">
+        <span class="lbl">数值</span>
+        <input type="number" id="plVal" value="7">
+        <button class="b-head" id="plHead">头插（插最前）</button>
+        <button class="b-tail" id="plTail">尾插（插最后）</button>
+        <span class="lbl" style="margin-left:6px">位置</span>
+        <input type="number" id="plPos" value="2" min="1">
+        <button class="b-ins" id="plIns">在该位置插入</button>
+        <button class="b-del" id="plDel">删除该位置</button>
+        <button class="b-del" id="plClear" style="background:linear-gradient(135deg,#c9cede,#e2e6f0);color:#4a5080 !important">清空</button>
+      </div>
+      <div class="lab-msg" id="plMsg">当前链表：<b>head → 11 → 22 → 33 → ∧</b>。试着在开头插一个，看它是不是"插哪都不用搬家"。</div>
+    </div>
+    <div class="note soft">
+      <b>动手体会这三件事：</b><br>
+      ① 头插的时候，新节点永远插在 head 后面，所以最后进去的排最前；<br>
+      ② 尾插要一直走到最后，节点越多走得越久（这就是 O(n) 的由来）；<br>
+      ③ 删除时，被删节点"前面的那根线"会绕过它，直接连到它的下一个。
+    </div>
+  </section>
+
+  <!-- 6 -->
+  <section class="glass" id="vs">
+    <h2><span class="num">6</span>单链表 vs 顺序表（一张表对比）</h2>
+    <div class="tbl-scroll"><table>
+      <tr><th></th><th>顺序表</th><th>单链表</th></tr>
+      <tr><td>存储方式</td><td>连续内存</td><td>散列，靠 next 串</td></tr>
+      <tr><td>按位置取值</td><td><b>O(1) 随机访问</b></td><td>O(n)，要从头走</td></tr>
+      <tr><td>头部插入</td><td>O(n)（全部后移）</td><td><b>O(1)</b>（改两个指针）</td></tr>
+      <tr><td>已知位置 i 插入</td><td>O(n)（搬元素）</td><td>O(n)（先走到 i-1）+ O(1) 改指针</td></tr>
+      <tr><td>空间分配</td><td>开死，可能浪费/不够</td><td>用一个要一个，灵活</td></tr>
+      <tr><td>存储密度</td><td>高（只存数据）</td><td>低（每个节点多一个指针域）</td></tr>
+    </table></div>
+
+    <div class="note soft">
+      <b>一句话记忆：</b>顺序表"读快写慢"，链表"写快读慢"。<br>
+      查多写少 → 顺序表；频繁中间插入删除、长度变化大 → 链表。
+    </div>
+  </section>
+
+  <div class="divider">
+    <div class="big">💻 下面进入代码部分</div>
+    <div class="sub">理论看懂了再往下 · 重点是插入那两行赋值的顺序</div>
+  </div>
+
+  <!-- 7 代码 + 人话 -->
+
+  <section class="glass" id="basics">
+
+  <h2><span class="num">📖</span>读代码前：十个卡住过所有人的语法点</h2>
+
+  <p class="lead">如果你看代码时有过这些疑问——"为什么一个结构体起了两个名字""为什么里面写 <code>struct LNode *next</code> 而不是 <code>LNode *next</code>""<code>LinkList L</code> 和 <code>LinkList *L</code> 差一个星号到底差在哪"——
+    这一节就是给你写的。<b>这十个点不通，后面每一行代码都是天书；通了，代码基本能自己读下来。</b></p>
+
+  <h3>1. 先看懂 typedef：它只是"起外号"</h3>
+
+  <p><code>typedef</code> 的语法只有一句：<b><code>typedef 原来的类型 新名字;</code></b>。注意<b>新名字写在最后</b>，位置跟普通变量声明一模一样——这也是初学者最容易看反的地方。</p>
+
+  <pre class="snippet"><span class="kw">typedef</span> <span class="kw">int</span> <span class="ty">ElemType</span>;      <span class="cm">/* 以后写 ElemType，就等于写 int */</span>
+<span class="kw">typedef</span> <span class="kw">int</span> *IntPtr;       <span class="cm">/* 以后写 IntPtr，就等于写 int * */</span>
+
+<span class="ty">ElemType</span> x;                <span class="cm">/* 等价于 int x; */</span>
+IntPtr p;                  <span class="cm">/* 等价于 int *p; */</span></pre>
+
+  <p>为什么要起外号？两个用处：① <b>换数据类型只改一行</b>（今天存 int，明天存结构体，只动 <code>typedef int ElemType;</code>）；
+    ② <b>把 <code>struct LNode</code> 这种啰嗦写法缩短</b>——C 里每次用结构体都要写 <code>struct</code>，太烦。</p>
+
+  <h3>2. <code>} LNode, *LinkList;</code> 是两条 typedef，不是一个新类型</h3>
+
+  <p>这是全篇最关键的认知。那一行里其实<b>连着做了两次起外号</b>：</p>
+
+  <pre class="snippet"><span class="kw">typedef</span> <span class="kw">struct</span> <span class="ty">LNode</span> {
+    <span class="ty">ElemType</span> data;
+    <span class="kw">struct</span> <span class="ty">LNode</span> *next;
+} <span class="ty">LNode</span>, *<span class="ty">LinkList</span>;        <span class="cm">/* ← 这里一口气定义了两个名字 */</span></pre>
+
+  <p>把它拆开写，等价于下面三句（<b>完全等价，一个字都不多</b>）：</p>
+
+  <pre class="snippet"><span class="kw">struct</span> <span class="ty">LNode</span> {
+    <span class="ty">ElemType</span> data;
+    <span class="kw">struct</span> <span class="ty">LNode</span> *next;
+};                              <span class="cm">/* ① 先定义结构体本身（标签名叫 LNode） */</span>
+
+<span class="kw">typedef</span> <span class="kw">struct</span> <span class="ty">LNode</span>  <span class="ty">LNode</span>;         <span class="cm">/* ② 给结构体起外号：LNode = struct LNode */</span>
+<span class="kw">typedef</span> <span class="kw">struct</span> <span class="ty">LNode</span> *<span class="ty">LinkList</span>;    <span class="cm">/* ③ 给&quot;指向它的指针&quot;起外号：LinkList = struct LNode * */</span></pre>
+
+  <div class="tbl-scroll"><table>
+      <tr><th style="width:16%">名字</th><th style="width:30%">它代表什么</th><th style="width:10%">sizeof</th><th style="width:22%">声明一个变量的样子</th><th style="width:22%">典型用途</th></tr>
+      <tr><td><code>LNode</code></td><td>一个<b>结点实体</b>（整个结构体）</td><td>16 字节</td><td><code>LNode n;</code></td><td>很少直接用——链表几乎总是操作指针</td></tr>
+      <tr><td><code>LinkList</code></td><td>一个<b>指向结点的指针</b></td><td>8 字节</td><td><code>LinkList L;</code></td><td>表示"一整条链"的入口（头指针）</td></tr>
+    </table></div>
+
+  <div class="note warn"><b>记死这件事：</b><code>LNode</code> <b>不是指针</b>，<code>LNode *</code> 才是指针。<code>LinkList L</code> 和 <code>LNode *L</code> 是<b>同一个类型</b>——所以你在别处看到 <code>LNode *p</code>，它和 <code>LinkList p</code> 可以互相替换，只是写法不同。</div>
+
+  <h3>3. 为什么里面要写 <code>struct LNode *next</code>，不能写 <code>LNode *next</code>？</h3>
+
+  <p>这跟 C 的编译顺序有关。<b>typedef 的名字要等整条语句走完分号才生效</b>；而在这个结构体内部，
+    语句还没结束，<code>LNode</code> 这个名字<b>根本还不存在</b>。此时唯一可用的名字是 <code>struct LNode</code> 里的那个<b>标签名</b>。</p>
+
+  <pre class="snippet"><span class="kw">struct</span> <span class="ty">LNode</span> {
+    <span class="ty">ElemType</span> data;
+    <span class="ty">LNode</span> *next;          <span class="cm">/* ✗ 编译报错：unknown type name &#x27;LNode&#x27; */</span>
+    <span class="kw">struct</span> <span class="ty">LNode</span> *next;   <span class="cm">/* ✓ 正确：标签名此刻已经存在 */</span></pre>
+
+  <p>再补一句：C 里 <b><code>struct</code> 标签和普通标识符是两套命名空间</b>，互不冲突。所以 <code>struct LNode</code> 和 <code>LNode</code>
+    可以指同一个东西，而在结构体内部只有前者可用。</p>
+    <p>还有一个连带结论：如果你写成<b>匿名结构体</b> <code>typedef struct { ... } LNode;</code>，那么内部<b>根本没法自引用</b>——
+    因为它连标签名都没有。<b>链表结点的定义必须带标签名</b>，就是这个原因。</p>
+
+  <h3>4. <code>LinkList L</code> 和 <code>LNode *p</code> 是同一个类型</h3>
+
+  <p>不信可以做实验：把本页打印函数的参数 <code>LinkList L</code> 改成 <code>LNode *L</code>，编译结果一字不差，运行结果也一样。</p>
+
+  <pre class="snippet"><span class="kw">void</span> <span class="fn">PrintList</span>(<span class="ty">LinkList</span> L);      <span class="cm">/* 教材写法 */</span>
+<span class="kw">void</span> <span class="fn">PrintList</span>(<span class="ty">LNode</span> *L);     <span class="cm">/* 等价写法：LinkList 本身就是指针，再加一个 * 只是写回原样 */</span>
+
+<span class="cm">/* 两者的形参都是&quot;一个指向结点的指针&quot;，占 8 字节 */</span></pre>
+
+  <p>既然一样，为什么教材还要用两个名字？<b>为了表达意图</b>：</p>
+    <ul>
+      <li><code>LinkList L</code> —— L 是 List 的首字母，表示"<b>整条链的入口</b>"，函数里一般不动它；</li>
+      <li><code>LNode *p</code> —— p 是 pointer 的首字母，表示"<b>一个游标</b>"，会一路往后走。</li>
+    </ul>
+
+  <h3>5. 一级指针和二级指针：差的那一个星号到底差在哪</h3>
+
+  <div class="tbl-scroll"><table>
+      <tr><th style="width:18%">写法</th><th style="width:16%">说人话</th><th style="width:30%">里面存的是什么</th><th style="width:22%">怎么取到 data</th><th style="width:14%">什么时候用</th></tr>
+      <tr><td><code>LNode n</code></td><td>一个结点实体</td><td>data 和 next 两个字段本身</td><td><code>n.data</code></td><td>几乎不用（结点都在堆上）</td></tr>
+      <tr><td><code>LNode *p</code></td><td><b>一级指针</b></td><td>某个结点在内存里的<b>地址</b></td><td><code>p-&gt;data</code></td><td>99% 的代码</td></tr>
+      <tr><td><code>LNode **q</code></td><td><b>二级指针</b></td><td>某个<b>指针变量的地址</b></td><td><code>(*q)-&gt;data</code></td><td>只有当函数需要<b>改掉调用者的那个指针本身</b>时</td></tr>
+    </table></div>
+
+  <p>为什么会有二级指针？因为 <b>C 的函数参数是"值传递"</b>：你传进去的是一份拷贝。函数里改形参，影响不到外面的变量。</p>
+    <p>想通这一点，只需要问一个问题：<b>我要改的是"结点里的内容"，还是"那个指针本身"？</b></p>
+
+  <pre class="snippet"><span class="cm">/* 一级：能改表的内容（改的是 L 指向的那个头结点的 next） */</span>
+<span class="kw">void</span> <span class="fn">Insert</span>(<span class="ty">LinkList</span> L, <span class="ty">ElemType</span> e) {
+    L-&gt;next = ...;          <span class="cm">/* 改的是&quot;头结点里的 next&quot;，不是 L 本身 */</span>
+}
+
+<span class="cm">/* 二级：能改调用者的 L 本身（比如把 L 换成一个新头结点） */</span>
+<span class="kw">void</span> <span class="fn">Init</span>(<span class="ty">LinkList</span> *L) {
+    *L = <span class="fn">malloc</span>(<span class="kw">sizeof</span>(<span class="ty">LNode</span>));   <span class="cm">/* 这里写的是 (*L)-&gt;... ，改的才是外面的 L */</span>
+}
+
+<span class="ty">LinkList</span> L;
+<span class="fn">Init</span>(&amp;L);                    <span class="cm">/* 调用处必须取地址，才能改到 L */</span></pre>
+
+  <div class="note good"><b>为什么本页的函数全用一级指针？</b>因为我们的链表<b>带头结点</b>：头指针指向的那个头结点永远不变，删除第一个数据结点改的只是 <code>L-&gt;next</code>，不是 <code>L</code> 本身。所以一级指针足够，初始化干脆用 <code>return</code> 把表头交回去，比 <code>InitList(&amp;L)</code> 更好读。</div>
+
+  <h3>6. 星号跟着谁走：<code>LNode *p, q;</code> 是个坑</h3>
+
+  <pre class="snippet"><span class="ty">LNode</span> *p, q;     <span class="cm">/* ✗ 你以为两个都是指针：其实 p 是指针，q 是结点实体 */</span>
+<span class="ty">LNode</span>* p, q;     <span class="cm">/* ✗ 换位置也一样错：星号只修饰紧跟它的那个变量 */</span>
+<span class="ty">LNode</span> *p, *q;    <span class="cm">/* ✓ 两个都是指针，每个都带星号 */</span>
+<span class="ty">LNode</span> *p; <span class="ty">LNode</span> *q; <span class="cm">/* ✓ 更清楚：一行一个 */</span></pre>
+
+  <p>所以写链表代码时，<b>要么一行一个指针，要么每个变量前面都写星号</b>。考试里因此崩掉的程序不少。</p>
+
+  <h3>7. <code>-&gt;</code> 和 <code>.</code> 的区别</h3>
+
+  <pre class="snippet">p-&gt;data      <span class="cm">/* p 是指针：取它指向的那个结点的 data */</span>
+(*p).data    <span class="cm">/* 完全等价，就是上面那句 */</span>
+n.data       <span class="cm">/* n 是结点实体：直接用点 */</span>
+
+p.data       <span class="cm">/* ✗ 编译报错：p 是指针，指针不能用点取成员 */</span></pre>
+
+  <p>记法：<b>指针用箭头，实体用点</b>。<code>-&gt;</code> 读作"指向的"，<code>p-&gt;data</code> 读作"p 指向的那个结点的数据"。</p>
+
+  <h3>8. 头指针 和 头结点，是两个东西</h3>
+
+  <div class="viz">
+      <svg viewBox="0 0 780 170" width="100%" height="170" font-family="Consolas,monospace">
+        <defs>
+          <marker id="b1" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#8B7CF6"/></marker>
+        </defs>
+        <g font-size="12">
+          <text x="14" y="30" fill="#7a80a8" font-size="11.5">头指针（只是个指针变量，8 字节，不占结点内存）</text>
+          <rect x="14" y="44" width="86" height="34" rx="8" fill="#dfefff" stroke="#12B7F5" stroke-width="2"/>
+          <text x="57" y="66" text-anchor="middle" fill="#1f2447">L</text>
+
+          <path d="M 104 61 L 136 61" stroke="#8B7CF6" stroke-width="2" marker-end="url(#b1)"/>
+
+          <text x="150" y="30" fill="#e84393" font-size="11.5">头结点（真结点，data 不用）</text>
+          <rect x="140" y="44" width="112" height="34" rx="6" fill="#ffe9f2" stroke="#FF6B9D" stroke-width="2"/>
+          <line x1="180" y1="44" x2="180" y2="78" stroke="#FF6B9D" stroke-width="1.4"/>
+          <text x="160" y="66" text-anchor="middle" font-size="11" fill="#7a80a8">data</text>
+          <text x="206" y="66" text-anchor="middle" font-size="11" fill="#1f2447">next</text>
+
+          <path d="M 256 61 L 288 61" stroke="#8B7CF6" stroke-width="2" marker-end="url(#b1)"/>
+
+          <text x="300" y="30" fill="#12B7F5" font-size="11.5">第一个数据结点</text>
+          <rect x="292" y="44" width="112" height="34" rx="6" fill="#dfefff" stroke="#12B7F5" stroke-width="2"/>
+          <line x1="332" y1="44" x2="332" y2="78" stroke="#12B7F5" stroke-width="1.4"/>
+          <text x="312" y="66" text-anchor="middle" font-size="11" fill="#1f2447">11</text>
+          <text x="358" y="66" text-anchor="middle" font-size="11" fill="#1f2447">next</text>
+
+          <path d="M 408 61 L 440 61" stroke="#8B7CF6" stroke-width="2" marker-end="url(#b1)"/>
+
+          <rect x="444" y="44" width="112" height="34" rx="6" fill="#dfefff" stroke="#12B7F5" stroke-width="2"/>
+          <line x1="484" y1="44" x2="484" y2="78" stroke="#12B7F5" stroke-width="1.4"/>
+          <text x="464" y="66" text-anchor="middle" font-size="11" fill="#1f2447">22</text>
+          <text x="510" y="66" text-anchor="middle" font-size="11" fill="#1f2447">next</text>
+
+          <path d="M 560 61 L 592 61" stroke="#8B7CF6" stroke-width="2" marker-end="url(#b1)"/>
+          <text x="620" y="66" font-size="14" font-weight="bold" fill="#c0392b">NULL</text>
+
+          <text x="14" y="118" font-size="11.5" fill="#5a6088">空表的样子：L → [data|next] → NULL，此时 L-&gt;next == NULL</text>
+          <text x="14" y="142" font-size="11.5" fill="#5a6088">注意：L 本身没有 data/next 字段，它只是"箭头"；那个 [data|next] 才是头结点</text>
+        </g>
+      </svg>
+      <div class="cap">头指针 L 只是门牌号；头结点是门口那个"空岗亭"</div>
+    </div>
+
+  <div class="tbl-scroll"><table>
+      <tr><th style="width:16%"></th><th style="width:42%">头指针</th><th style="width:42%">头结点</th></tr>
+      <tr><td>是什么</td><td>一个<b>指针变量</b></td><td>一个<b>真实的结点</b>（malloc 出来的）</td></tr>
+      <tr><td>占内存吗</td><td>占 8 字节（就一个地址）</td><td>占一个结点大小</td></tr>
+      <tr><td>data 字段</td><td><b>没有</b>这个字段</td><td>有，但<b>不用</b>（习惯置 0）</td></tr>
+      <tr><td>谁指向它</td><td>没有谁，它自己是入口</td><td>头指针指向它</td></tr>
+      <tr><td>空表时</td><td>指向头结点</td><td>next 为 NULL</td></tr>
+    </table></div>
+
+  <div class="note soft"><b>为什么非要这个"空岗亭"？</b>因为有了它，<b>在第一个位置插入/删除</b>和在中间操作就是同一套代码（都是改某个结点的 next），不用特判"如果删的是第一个，得改头指针"。这就是带头结点的全部意义。</div>
+
+  <h3>9. malloc、free、NULL 的三句话</h3>
+
+  <pre class="snippet"><span class="ty">LNode</span> *s = <span class="fn">malloc</span>(<span class="kw">sizeof</span>(<span class="ty">LNode</span>));   <span class="cm">/* ① 要一块&quot;正好装一个结点&quot;的内存 */</span>
+<span class="kw">if</span> (s == <span class="kw">NULL</span>) <span class="kw">return</span> <span class="num-l">0</span>;             <span class="cm">/* ② 可能失败（内存不够），必须判 */</span>
+
+s-&gt;data = e;
+s-&gt;next = <span class="kw">NULL</span>;                      <span class="cm">/* ③ malloc 出来的内存是垃圾值，必须自己填 */</span>
+
+<span class="fn">free</span>(s);                             <span class="cm">/* 用完还回去 */</span>
+s = <span class="kw">NULL</span>;                            <span class="cm">/* 还完把指针置空，防止误用 */</span></pre>
+
+  <ul>
+      <li><b>不用强转：</b><code>malloc</code> 返回 <code>void *</code>，C 里能自动转成任何指针类型。教材写 <code>(LNode *)</code> 是为了兼容 C++ 编译器。</li>
+      <li><b>必须判空：</b>内存不够时返回 NULL，直接往下用就是段错误。</li>
+      <li><b>必须初始化：</b>malloc 不会清零，里面是上次留下的垃圾。忘记给 <code>next</code> 赋值，遍历时就会跑到天上去。</li>
+      <li><b>free 之后置 NULL：</b>否则那是个"悬空指针"，再用属于未定义行为（可能崩，也可能悄悄改坏别人的数据）。</li>
+    </ul>
+
+  
+
+  <div class="note good"><b>这十个点过了，再看下面的代码就不会卡。</b>建议对照着写一遍：先只写 <code>typedef</code> 那 6 行，编译一次；再写 <code>InitList</code>，编译一次。<b>每加一个函数就编译一次</b>，比一口气写完再排错快十倍。</div>
+
+  </section>
+  <section class="glass" id="code">
+    <h2><span class="num">7</span>完整 C 实现，逐行翻译成"人话"</h2>
+
+    <p class="lead">带头结点版本（考研标准答案）。这一版是<b>从零能编译到跑出结果</b>的完整程序：初始化、判空、求长、头插、尾插、批量建表、插入、删除、查找、逆置、销毁，一个不缺。</p>
+
+    <h3>7.1 定义：结点 & 链表类型</h3>
+
+    <pre><span class="kw">#include</span> <span class="st">&lt;stdio.h&gt;</span>
+<span class="kw">#include</span> <span class="st">&lt;stdlib.h&gt;</span>
+
+<span class="kw">typedef</span> <span class="kw">int</span> <span class="ty">ElemType</span>;
+
+<span class="cm">/* 结点：数据域 + 指向下一个结点的指针 */</span>
+<span class="kw">typedef</span> <span class="kw">struct</span> <span class="ty">LNode</span> {
+    <span class="ty">ElemType</span> data;
+    <span class="kw">struct</span> <span class="ty">LNode</span> *next;
+} <span class="ty">LNode</span>, *<span class="ty">LinkList</span>;         <span class="cm">/* LinkList = 指向结点的指针，用来表示&quot;一条链&quot; */</span>
+
+<span class="kw">void</span> <span class="fn">DestroyList</span>(<span class="ty">LinkList</span> L);   <span class="cm">/* 先声明后使用：CreateListTail 里要用它 */</span></pre>
+
+    <div class="trans">
+      <div class="hd l">代码</div><div class="hd r">人话</div>
+      <div class="cl">} <span class="ty">LNode</span>, *<span class="ty">LinkList</span>;</div>
+      <div class="cr">一次定义两个名字：<code>LNode</code> 是结点本身，<code>LinkList</code> 是"指向结点的指针"。所以 <code>LinkList L</code> 就是一条链。<b>旧版只写了 LinkList，正文和调试器里却混用 LNode</b>，这里统一成教材写法。</div>
+      <div class="cl"><span class="kw">struct</span> <span class="ty">LNode</span> *next;</div>
+      <div class="cr">结构体里不能写 <code>LNode *next</code>——这个名字这时还没定义完，必须写 <code>struct LNode *</code>。</div>
+      <div class="cl"><span class="kw">void</span> <span class="fn">DestroyList</span>(<span class="ty">LinkList</span> L);</div>
+      <div class="cr">函数声明（原型）。C 要求"先声明后使用"，而批量建表里就要调用它。</div>
+    </div>
+
+    <h3>7.2 初始化：InitList()</h3>
+
+    <pre><span class="cm">/* 初始化：造一个头结点并返回它的地址；内存不够返回 NULL */</span>
+<span class="ty">LinkList</span> <span class="fn">InitList</span>(<span class="kw">void</span>) {
+    <span class="ty">LinkList</span> L = <span class="fn">malloc</span>(<span class="kw">sizeof</span>(<span class="ty">LNode</span>));   <span class="cm">/* C 里不用强转，那是 C++ 的写法 */</span>
+    <span class="kw">if</span> (L == <span class="kw">NULL</span>) <span class="kw">return</span> <span class="kw">NULL</span>;           <span class="cm">/* malloc 可能失败，必须判 */</span>
+    L-&gt;data = <span class="num-l">0</span>;                          <span class="cm">/* 头结点的数据域不用，习惯置 0 */</span>
+    L-&gt;next = <span class="kw">NULL</span>;                       <span class="cm">/* 后面没人 → 这是一张空表 */</span>
+    <span class="kw">return</span> L;
+}</pre>
+
+    <div class="trans">
+      <div class="hd l">代码</div><div class="hd r">人话</div>
+      <div class="cl"><span class="ty">LinkList</span> L = <span class="fn">malloc</span>(<span class="kw">sizeof</span>(<span class="ty">LNode</span>));</div>
+      <div class="cr">申请一个结点大小的内存，地址存进 L。<b>旧版这块代码根本没写成函数</b>，main 里却直接调 InitList()，照抄下来编译不过。</div>
+      <div class="cl"><span class="kw">if</span> (L == <span class="kw">NULL</span>) <span class="kw">return</span> <span class="kw">NULL</span>;</div>
+      <div class="cr">malloc 失败必须判。判完返回 NULL，让调用者决定怎么办。</div>
+      <div class="cl">L-&gt;next = <span class="kw">NULL</span>;</div>
+      <div class="cr">头结点后面没人 = 空表。头结点的 data 不存数据，习惯置 0。</div>
+    </div>
+
+    <div class="note soft"><b>为什么不强转？</b>C 里 <code>void*</code> 能自动转成任何指针类型，<code>(LinkList)</code> 是 C++ 的习惯。教材强转是为了兼容 C++ 编译器，纯 C 可以不写——本页写法是纯 C 做法。</div>
+
+    <h3>7.3 判空 & 求表长</h3>
+
+    <pre><span class="cm">/* 判空：头结点后面没人就是空表。O(1) */</span>
+<span class="kw">int</span> <span class="fn">ListEmpty</span>(<span class="ty">LinkList</span> L) {
+    <span class="kw">return</span> L == <span class="kw">NULL</span> || L-&gt;next == <span class="kw">NULL</span>;
+}
+
+<span class="cm">/* 求表长：数一遍数据结点。O(n) */</span>
+<span class="kw">int</span> <span class="fn">ListLength</span>(<span class="ty">LinkList</span> L) {
+    <span class="kw">int</span> len = <span class="num-l">0</span>;
+    <span class="kw">for</span> (<span class="ty">LNode</span> *p = L-&gt;next; p != <span class="kw">NULL</span>; p = p-&gt;next) len++;
+    <span class="kw">return</span> len;
+}</pre>
+
+    <div class="trans">
+      <div class="hd l">代码</div><div class="hd r">人话</div>
+      <div class="cl"><span class="kw">return</span> L == <span class="kw">NULL</span> || L-&gt;next == <span class="kw">NULL</span>;</div>
+      <div class="cr">空表的两种表现：链本身不存在，或者只有头结点。</div>
+      <div class="cl"><span class="kw">for</span> (<span class="ty">LNode</span> *p = L-&gt;next; p != <span class="kw">NULL</span>; p = p-&gt;next) len++;</div>
+      <div class="cr">从第一个数据结点开始数到 NULL。O(n)。</div>
+    </div>
+
+    <h3>7.4 头插法：顺序是反的</h3>
+
+    <pre><span class="cm">/* 头插：新结点插在第一个数据结点前面。O(1) */</span>
+<span class="kw">int</span> <span class="fn">HeadInsert</span>(<span class="ty">LinkList</span> L, <span class="ty">ElemType</span> e) {
+    <span class="ty">LNode</span> *s = <span class="fn">malloc</span>(<span class="kw">sizeof</span>(<span class="ty">LNode</span>));
+    <span class="kw">if</span> (s == <span class="kw">NULL</span>) <span class="kw">return</span> <span class="num-l">0</span>;
+    s-&gt;data = e;
+    s-&gt;next = L-&gt;next;      <span class="cm">/* ① 新结点先接上原来的第一个 */</span>
+    L-&gt;next = s;            <span class="cm">/* ② 头结点再改指新结点 */</span>
+    <span class="kw">return</span> <span class="num-l">1</span>;
+}</pre>
+
+    <div class="trans">
+      <div class="hd l">代码</div><div class="hd r">人话</div>
+      <div class="cl">s-&gt;next = L-&gt;next;</div>
+      <div class="cr">① 新结点先接上"原来排在第一个的那个"。</div>
+      <div class="cl">L-&gt;next = s;</div>
+      <div class="cr">② 头结点再改指新结点。两行顺序反了就丢整条链。</div>
+    </div>
+
+    <div class="note warn"><b>考点：</b>头插法建出来的表，输入和链表顺序<b>正好相反</b>。输入 1 2 3 → 3 → 2 → 1。它天然是个栈（后进先出）。</div>
+
+    <h3>7.5 单次尾插：手里没尾指针就是 O(n)</h3>
+
+    <pre><span class="cm">/* 单次尾插：手里没有尾指针，只能从头找尾 → O(n) */</span>
+<span class="kw">int</span> <span class="fn">TailInsert</span>(<span class="ty">LinkList</span> L, <span class="ty">ElemType</span> e) {
+    <span class="ty">LNode</span> *s = <span class="fn">malloc</span>(<span class="kw">sizeof</span>(<span class="ty">LNode</span>));
+    <span class="kw">if</span> (s == <span class="kw">NULL</span>) <span class="kw">return</span> <span class="num-l">0</span>;
+    s-&gt;data = e;
+    s-&gt;next = <span class="kw">NULL</span>;                     <span class="cm">/* 新结点将来是最后一个 */</span>
+
+    <span class="ty">LNode</span> *r = L;
+    <span class="kw">while</span> (r-&gt;next != <span class="kw">NULL</span>) r = r-&gt;next;  <span class="cm">/* 谁 next 是空，谁就是尾巴 */</span>
+    r-&gt;next = s;                         <span class="cm">/* 原来的尾接上新结点 */</span>
+    <span class="kw">return</span> <span class="num-l">1</span>;
+}</pre>
+
+    <div class="trans">
+      <div class="hd l">代码</div><div class="hd r">人话</div>
+      <div class="cl"><span class="kw">while</span> (r-&gt;next != <span class="kw">NULL</span>) r = r-&gt;next;</div>
+      <div class="cr">从表头一路找尾。<b>旧版注释写着"用尾指针 O(1)，这里简化遍历找"</b>——那是在骗自己：代码就是 O(n)，跟注释说的不是一回事。这版把真话说清楚。</div>
+      <div class="cl">r-&gt;next = s;</div>
+      <div class="cr">原来的尾接上新结点。顺序正常：先进来的排前面。</div>
+    </div>
+
+    <div class="note warn"><b>想真 O(1) 只有两条路：</b>① 把尾指针存在链表外面，每次插入顺手更新；② 用<b>批量建表</b>（下一节），一路带着 r，整表 O(n)。考场上写"尾插法 O(1)"必须带上"维护尾指针"这个前提，否则不成立。</div>
+
+    <h3>7.6 批量尾插：尾指针把 O(n²) 变 O(n)</h3>
+
+    <pre><span class="cm">/* 批量尾插建表：一路带着尾指针 r，每个元素 O(1)，整表 O(n) */</span>
+<span class="ty">LinkList</span> <span class="fn">CreateListTail</span>(<span class="kw">const</span> <span class="ty">ElemType</span> a[], <span class="kw">int</span> n) {
+    <span class="ty">LinkList</span> L = <span class="fn">InitList</span>();
+    <span class="kw">if</span> (L == <span class="kw">NULL</span>) <span class="kw">return</span> <span class="kw">NULL</span>;
+
+    <span class="ty">LNode</span> *r = L;                        <span class="cm">/* r 永远指向最后一个结点 */</span>
+    <span class="kw">for</span> (<span class="kw">int</span> k = <span class="num-l">0</span>; k &lt; n; k++) {
+        <span class="ty">LNode</span> *s = <span class="fn">malloc</span>(<span class="kw">sizeof</span>(<span class="ty">LNode</span>));
+        <span class="kw">if</span> (s == <span class="kw">NULL</span>) { <span class="fn">DestroyList</span>(L); <span class="kw">return</span> <span class="kw">NULL</span>; }
+        s-&gt;data = a[k];
+        s-&gt;next = <span class="kw">NULL</span>;
+        r-&gt;next = s;                     <span class="cm">/* 挂到尾巴 */</span>
+        r = s;                           <span class="cm">/* 尾指针后移一格 */</span>
+    }
+    <span class="kw">return</span> L;
+}</pre>
+
+    <div class="trans">
+      <div class="hd l">代码</div><div class="hd r">人话</div>
+      <div class="cl"><span class="ty">LNode</span> *r = L;</div>
+      <div class="cr">r 永远指向最后一个结点。这就是"尾指针"。</div>
+      <div class="cl">r-&gt;next = s;</div>
+      <div class="cr">挂到尾巴。</div>
+      <div class="cl">r = s;</div>
+      <div class="cr">尾指针后移一格。这两行合起来，每个元素 O(1)。</div>
+      <div class="cl"><span class="kw">if</span> (s == <span class="kw">NULL</span>) { <span class="fn">DestroyList</span>(L); <span class="kw">return</span> <span class="kw">NULL</span>; }</div>
+      <div class="cr">中途失败要把已经建好的半条链销毁，否则泄漏。这里用到了 7.1 的函数声明。</div>
+    </div>
+
+    <h3>7.7 按位插入：ListInsert(L, i, e)</h3>
+
+    <pre><span class="cm">/* 在第 i 个位置插入 e（i 从 1 开始，头结点不算）。成功 1，失败 0 */</span>
+<span class="kw">int</span> <span class="fn">ListInsert</span>(<span class="ty">LinkList</span> L, <span class="kw">int</span> i, <span class="ty">ElemType</span> e) {
+    <span class="kw">if</span> (i &lt; <span class="num-l">1</span>) <span class="kw">return</span> <span class="num-l">0</span>;
+
+    <span class="ty">LNode</span> *p = L;                 <span class="cm">/* p 从头结点出发 */</span>
+    <span class="kw">int</span> j = <span class="num-l">0</span>;                    <span class="cm">/* p 指向第 j 个结点（头结点算第 0 个） */</span>
+    <span class="kw">while</span> (p != <span class="kw">NULL</span> &amp;&amp; j &lt; i - <span class="num-l">1</span>) { p = p-&gt;next; j++; }
+    <span class="kw">if</span> (p == <span class="kw">NULL</span>) <span class="kw">return</span> <span class="num-l">0</span>;      <span class="cm">/* 走空了 → i 超出 表长+1 */</span>
+
+    <span class="ty">LNode</span> *s = <span class="fn">malloc</span>(<span class="kw">sizeof</span>(<span class="ty">LNode</span>));
+    <span class="kw">if</span> (s == <span class="kw">NULL</span>) <span class="kw">return</span> <span class="num-l">0</span>;
+    s-&gt;data = e;
+    s-&gt;next = p-&gt;next;            <span class="cm">/* ① 先接后面 */</span>
+    p-&gt;next = s;                  <span class="cm">/* ② 再接前面，顺序不能反 */</span>
+    <span class="kw">return</span> <span class="num-l">1</span>;
+}</pre>
+
+    <div class="trans">
+      <div class="hd l">代码</div><div class="hd r">人话</div>
+      <div class="cl"><span class="kw">while</span> (p != <span class="kw">NULL</span> &amp;&amp; j &lt; i - <span class="num-l">1</span>) { p = p-&gt;next; j++; }</div>
+      <div class="cr">走到第 i-1 个结点（插入位置的前驱）。链表插入必须先找到前驱。</div>
+      <div class="cl"><span class="kw">if</span> (p == <span class="kw">NULL</span>) <span class="kw">return</span> <span class="num-l">0</span>;</div>
+      <div class="cr">走空了说明 i 超过 表长+1，不合法。<b>旧版把 i<1 的判断放在遍历之后</b>，逻辑上能跑但思路是乱的，这版先判参数再走。</div>
+      <div class="cl">s-&gt;next = p-&gt;next;</div>
+      <div class="cr">① 新结点先接后面。</div>
+      <div class="cl">p-&gt;next = s;</div>
+      <div class="cr">② 前驱再改指新结点。顺序反了，后半条链就找不回来了。</div>
+    </div>
+
+    <h3>7.8 按位删除：ListDelete(L, i, &e)</h3>
+
+    <pre><span class="cm">/* 删掉第 i 个结点，值通过 e 带出来。成功 1，失败 0 */</span>
+<span class="kw">int</span> <span class="fn">ListDelete</span>(<span class="ty">LinkList</span> L, <span class="kw">int</span> i, <span class="ty">ElemType</span> *e) {
+    <span class="kw">if</span> (i &lt; <span class="num-l">1</span>) <span class="kw">return</span> <span class="num-l">0</span>;
+
+    <span class="ty">LNode</span> *p = L;
+    <span class="kw">int</span> j = <span class="num-l">0</span>;
+    <span class="kw">while</span> (p-&gt;next != <span class="kw">NULL</span> &amp;&amp; j &lt; i - <span class="num-l">1</span>) { p = p-&gt;next; j++; }
+    <span class="kw">if</span> (p-&gt;next == <span class="kw">NULL</span>) <span class="kw">return</span> <span class="num-l">0</span>;   <span class="cm">/* 第 i 个结点不存在 */</span>
+
+    <span class="ty">LNode</span> *q = p-&gt;next;              <span class="cm">/* q 是要删的那个 */</span>
+    *e = q-&gt;data;
+    p-&gt;next = q-&gt;next;               <span class="cm">/* 绕过 q */</span>
+    <span class="fn">free</span>(q);                         <span class="cm">/* 不 free 就是内存泄漏 */</span>
+    <span class="kw">return</span> <span class="num-l">1</span>;
+}</pre>
+
+    <div class="trans">
+      <div class="hd l">代码</div><div class="hd r">人话</div>
+      <div class="cl"><span class="kw">while</span> (p-&gt;next != <span class="kw">NULL</span> &amp;&amp; j &lt; i - <span class="num-l">1</span>)</div>
+      <div class="cr">同样是找前驱。条件是 <code>p->next != NULL</code>（还没到表尾）。</div>
+      <div class="cl"><span class="kw">if</span> (p-&gt;next == <span class="kw">NULL</span>) <span class="kw">return</span> <span class="num-l">0</span>;</div>
+      <div class="cr">前驱后面没东西 → 第 i 个不存在。</div>
+      <div class="cl"><span class="ty">LNode</span> *q = p-&gt;next;</div>
+      <div class="cr">先把要删的结点地址存到 q，不然后面找不着它、没法释放。</div>
+      <div class="cl"><span class="fn">free</span>(q);</div>
+      <div class="cr">把内存还给系统。<b>漏这句就是内存泄漏</b>——逻辑上跑得通，内存一直涨。</div>
+    </div>
+
+    <h3>7.9 按位查找 / 按值查找</h3>
+
+    <pre><span class="cm">/* 按位查找：返回第 i 个结点；i=0 返回头结点；i 越界返回 NULL */</span>
+<span class="ty">LNode</span> *<span class="fn">GetElem</span>(<span class="ty">LinkList</span> L, <span class="kw">int</span> i) {
+    <span class="kw">if</span> (i &lt; <span class="num-l">0</span>) <span class="kw">return</span> <span class="kw">NULL</span>;
+    <span class="ty">LNode</span> *p = L;
+    <span class="kw">int</span> j = <span class="num-l">0</span>;
+    <span class="kw">while</span> (p != <span class="kw">NULL</span> &amp;&amp; j &lt; i) { p = p-&gt;next; j++; }
+    <span class="kw">return</span> p;
+}
+
+<span class="cm">/* 按值查找：返回第一个值为 e 的结点，找不到返回 NULL */</span>
+<span class="ty">LNode</span> *<span class="fn">LocateElem</span>(<span class="ty">LinkList</span> L, <span class="ty">ElemType</span> e) {
+    <span class="ty">LNode</span> *p = L-&gt;next;
+    <span class="kw">while</span> (p != <span class="kw">NULL</span> &amp;&amp; p-&gt;data != e) p = p-&gt;next;
+    <span class="kw">return</span> p;
+}</pre>
+
+    <div class="trans">
+      <div class="hd l">代码</div><div class="hd r">人话</div>
+      <div class="cl"><span class="ty">LNode</span> *<span class="fn">GetElem</span>(<span class="ty">LinkList</span> L, <span class="kw">int</span> i)</div>
+      <div class="cr">返回<b>结点指针</b>而不是值：拿到结点还能继续改它、删它。i=0 返回头结点，越界返回 NULL。</div>
+      <div class="cl"><span class="kw">while</span> (p != <span class="kw">NULL</span> &amp;&amp; j &lt; i) { p = p-&gt;next; j++; }</div>
+      <div class="cr">链表没有下标，只能一路数过去，O(n)。这是链表和顺序表最本质的差别（顺序表 O(1)）。</div>
+      <div class="cl"><span class="kw">while</span> (p != <span class="kw">NULL</span> &amp;&amp; p-&gt;data != e) p = p-&gt;next;</div>
+      <div class="cr">按值查找：找到就停，找不到返回 NULL。</div>
+    </div>
+
+    <h3>7.10 就地逆置（高频考点）</h3>
+
+    <pre><span class="cm">/* 就地逆置：把结点一个个摘下来头插回去。时间 O(n)，额外空间 O(1) */</span>
+<span class="kw">void</span> <span class="fn">ReverseList</span>(<span class="ty">LinkList</span> L) {
+    <span class="ty">LNode</span> *p = L-&gt;next;      <span class="cm">/* 还没处理的那串 */</span>
+    L-&gt;next = <span class="kw">NULL</span>;          <span class="cm">/* 先清空，等会儿重新长出来 */</span>
+    <span class="kw">while</span> (p != <span class="kw">NULL</span>) {
+        <span class="ty">LNode</span> *q = p-&gt;next;  <span class="cm">/* 先记住下一个，否则接上 L 后就找不到了 */</span>
+        p-&gt;next = L-&gt;next;   <span class="cm">/* 头插到 L 后面 */</span>
+        L-&gt;next = p;
+        p = q;
+    }
+}</pre>
+
+    <div class="trans">
+      <div class="hd l">代码</div><div class="hd r">人话</div>
+      <div class="cl"><span class="ty">LNode</span> *q = p-&gt;next;</div>
+      <div class="cr">先记住下一个结点。因为马上要改 <code>p->next</code>，改完就找不到它了。</div>
+      <div class="cl">p-&gt;next = L-&gt;next;  L-&gt;next = p;</div>
+      <div class="cr">把 p 头插回 L 后面——逆置其实就是"把每个结点依次头插一遍"。</div>
+      <div class="cl">L-&gt;next = <span class="kw">NULL</span>;</div>
+      <div class="cr">开始前先清空，让逆置后的链从空开始重新长出来。</div>
+    </div>
+
+    <div class="note good"><b>时间 O(n)、额外空间 O(1)</b>。凡是"头插法 = 逆序"的题，本质都是这一段。也可以用三指针 <code>pre/cur/next</code> 写，效果一样。</div>
+
+    <h3>7.11 销毁 & 打印</h3>
+
+    <pre><span class="cm">/* 销毁：逐个 free，最后连头结点一起放掉 */</span>
+<span class="kw">void</span> <span class="fn">DestroyList</span>(<span class="ty">LinkList</span> L) {
+    <span class="ty">LNode</span> *p = L;
+    <span class="kw">while</span> (p != <span class="kw">NULL</span>) {
+        <span class="ty">LNode</span> *q = p-&gt;next;
+        <span class="fn">free</span>(p);
+        p = q;
+    }
+}
+
+<span class="kw">void</span> <span class="fn">PrintList</span>(<span class="ty">LinkList</span> L) {
+    <span class="kw">if</span> (L == <span class="kw">NULL</span>) { <span class="fn">printf</span>(<span class="st">&quot;(null)\n&quot;</span>); <span class="kw">return</span>; }
+    <span class="kw">for</span> (<span class="ty">LNode</span> *p = L-&gt;next; p != <span class="kw">NULL</span>; p = p-&gt;next)
+        <span class="fn">printf</span>(<span class="st">&quot;%d &quot;</span>, p-&gt;data);
+    <span class="fn">printf</span>(<span class="st">&quot;\n&quot;</span>);
+}</pre>
+
+    <div class="trans">
+      <div class="hd l">代码</div><div class="hd r">人话</div>
+      <div class="cl"><span class="ty">LNode</span> *q = p-&gt;next;</div>
+      <div class="cr">先存下一个，再 free 当前的——顺序反了就访问已释放内存。</div>
+      <div class="cl"><span class="fn">free</span>(p);</div>
+      <div class="cr"><b>连头结点一起放掉</b>。头结点也是 malloc 出来的，也不能漏。</div>
+      <div class="cl"><span class="kw">if</span> (L == <span class="kw">NULL</span>) { <span class="fn">printf</span>(<span class="st">&quot;(null)\n&quot;</span>); <span class="kw">return</span>; }</div>
+      <div class="cr">打印函数也得防一手空指针，别让调用者一崩就是段错误。</div>
+    </div>
+
+    <h3>7.12 完整 main（可直接跑）</h3>
+
+    <pre><span class="kw">int</span> <span class="fn">main</span>(<span class="kw">void</span>) {
+    <span class="cm">/* ---- 尾插法建表：顺序正常 ---- */</span>
+    <span class="ty">ElemType</span> a[] = {<span class="num-l">11</span>, <span class="num-l">22</span>, <span class="num-l">33</span>};
+    <span class="ty">LinkList</span> L = <span class="fn">CreateListTail</span>(a, <span class="num-l">3</span>);
+    <span class="kw">if</span> (L == <span class="kw">NULL</span>) <span class="kw">return</span> <span class="num-l">1</span>;
+    <span class="fn">PrintList</span>(L);                       <span class="cm">/* 11 22 33 */</span>
+
+    <span class="cm">/* ---- 头插法建表：顺序是反的 ---- */</span>
+    <span class="ty">LinkList</span> H = <span class="fn">InitList</span>();
+    <span class="fn">HeadInsert</span>(H, <span class="num-l">1</span>); <span class="fn">HeadInsert</span>(H, <span class="num-l">2</span>); <span class="fn">HeadInsert</span>(H, <span class="num-l">3</span>);
+    <span class="fn">PrintList</span>(H);                       <span class="cm">/* 3 2 1 */</span>
+
+    <span class="cm">/* ---- 插入 / 删除 / 查找 / 逆置 ---- */</span>
+    <span class="fn">ListInsert</span>(L, <span class="num-l">2</span>, <span class="num-l">99</span>);
+    <span class="fn">PrintList</span>(L);                       <span class="cm">/* 11 99 22 33 */</span>
+    <span class="fn">printf</span>(<span class="st">&quot;length = %d\n&quot;</span>, <span class="fn">ListLength</span>(L));
+
+    <span class="ty">ElemType</span> x;
+    <span class="kw">if</span> (<span class="fn">ListDelete</span>(L, <span class="num-l">3</span>, &amp;x)) <span class="fn">printf</span>(<span class="st">&quot;deleted %d\n&quot;</span>, x);   <span class="cm">/* deleted 22 */</span>
+
+    <span class="ty">LNode</span> *p = <span class="fn">LocateElem</span>(L, <span class="num-l">99</span>);
+    <span class="fn">printf</span>(<span class="st">&quot;LocateElem(99) -&gt; %s\n&quot;</span>, p ? <span class="st">&quot;found&quot;</span> : <span class="st">&quot;not found&quot;</span>);
+    <span class="fn">printf</span>(<span class="st">&quot;GetElem(2)-&gt;data = %d\n&quot;</span>, <span class="fn">GetElem</span>(L, <span class="num-l">2</span>)-&gt;data);
+
+    <span class="fn">ReverseList</span>(L);
+    <span class="fn">PrintList</span>(L);                       <span class="cm">/* 33 99 11 */</span>
+
+    <span class="fn">DestroyList</span>(H);                     <span class="cm">/* 谁申请谁释放，一个都别漏 */</span>
+    <span class="fn">DestroyList</span>(L);
+    <span class="kw">return</span> <span class="num-l">0</span>;
+}</pre>
+
+    <div class="trans">
+      <div class="hd l">代码</div><div class="hd r">人话</div>
+      <div class="cl"><span class="ty">LinkList</span> L = <span class="fn">CreateListTail</span>(a, <span class="num-l">3</span>);</div>
+      <div class="cr">用数组批量建表，顺序正常：11 22 33。</div>
+      <div class="cl"><span class="ty">LinkList</span> H = <span class="fn">InitList</span>();</div>
+      <div class="cr">再建一条演示头插法：输出 3 2 1，正好反着。</div>
+      <div class="cl"><span class="fn">ReverseList</span>(L);</div>
+      <div class="cr">逆置后输出 33 99 11。</div>
+      <div class="cl"><span class="fn">DestroyList</span>(H);  <span class="fn">DestroyList</span>(L);</div>
+      <div class="cr">谁申请谁释放。main 结束前把两条链都放掉。</div>
+    </div>
+
+    <div class="note warn"><b>旧版最致命的三个问题，这版全修了：</b>① <code>InitList()</code> 只在表格里露了 3 行、<b>没有函数定义</b>，main 却调用它 → 照抄编译不过；② 尾插注释说 O(1)、代码是 O(n)；③ 没有销毁函数，main 结束泄漏整条链。</div>
+
+    <div class="note soft"><b>作业：</b>把这段代码整段复制到 Dev-C++ 里编译（应该 0 错误），然后试：<br>① 把建表里的 <code>r->next = L;</code> 删掉，看遍历会不会卡死；<br>② 把 <code>DestroyList</code> 里的 <code>L->next = L;</code> 删掉，看程序怎么崩；<br>③ 把约瑟夫环改成带头结点的版本，观察返回值为什么不对。</div>
+  </section>
+
+  <section class="glass" id="full">
+
+  <h2><span class="num">🏁</span>完整代码演示：一份文件跑通全部操作</h2>
+
+  <p class="lead">上面 12 个小节是按"一个操作一个函数"拆开讲的。<b>真实写代码时它们是一份文件</b>——
+    下面这份就是把这 12 段原样拼起来的结果：一份 <code>.c</code>、一个 <code>main</code>、复制到 Dev-C++ 里直接能跑。
+    页面上的输出是<b>真的跑出来的</b>，不是手写的。</p>
+
+  <h3>① 完整源码（复制这一份就够了）</h3>
+
+  <pre class="prog"><span class="cm">/*@@BLOCK 1*/</span>
+<span class="kw">#include</span> <span class="st">&lt;stdio.h&gt;</span>
+<span class="kw">#include</span> <span class="st">&lt;stdlib.h&gt;</span>
+
+<span class="kw">typedef</span> <span class="kw">int</span> <span class="ty">ElemType</span>;
+
+<span class="cm">/* 结点：数据域 + 指向下一个结点的指针 */</span>
+<span class="kw">typedef</span> <span class="kw">struct</span> <span class="ty">LNode</span> {
+    <span class="ty">ElemType</span> data;
+    <span class="kw">struct</span> <span class="ty">LNode</span> *next;
+} <span class="ty">LNode</span>, *<span class="ty">LinkList</span>;         <span class="cm">/* LinkList = 指向结点的指针，用来表示&quot;一条链&quot; */</span>
+
+<span class="kw">void</span> <span class="fn">DestroyList</span>(<span class="ty">LinkList</span> L);   <span class="cm">/* 先声明后使用：CreateListTail 里要用它 */</span>
+
+<span class="cm">/*@@BLOCK 2*/</span>
+<span class="cm">/* 初始化：造一个头结点并返回它的地址；内存不够返回 NULL */</span>
+<span class="ty">LinkList</span> <span class="fn">InitList</span>(<span class="kw">void</span>) {
+    <span class="ty">LinkList</span> L = <span class="fn">malloc</span>(<span class="kw">sizeof</span>(<span class="ty">LNode</span>));   <span class="cm">/* C 里不用强转，那是 C++ 的写法 */</span>
+    <span class="kw">if</span> (L == <span class="kw">NULL</span>) <span class="kw">return</span> <span class="kw">NULL</span>;           <span class="cm">/* malloc 可能失败，必须判 */</span>
+    L-&gt;data = <span class="num-l">0</span>;                          <span class="cm">/* 头结点的数据域不用，习惯置 0 */</span>
+    L-&gt;next = <span class="kw">NULL</span>;                       <span class="cm">/* 后面没人 → 这是一张空表 */</span>
+    <span class="kw">return</span> L;
+}
+
+<span class="cm">/*@@BLOCK 3*/</span>
+<span class="cm">/* 判空：头结点后面没人就是空表。O(1) */</span>
+<span class="kw">int</span> <span class="fn">ListEmpty</span>(<span class="ty">LinkList</span> L) {
+    <span class="kw">return</span> L == <span class="kw">NULL</span> || L-&gt;next == <span class="kw">NULL</span>;
+}
+
+<span class="cm">/* 求表长：数一遍数据结点。O(n) */</span>
+<span class="kw">int</span> <span class="fn">ListLength</span>(<span class="ty">LinkList</span> L) {
+    <span class="kw">int</span> len = <span class="num-l">0</span>;
+    <span class="kw">for</span> (<span class="ty">LNode</span> *p = L-&gt;next; p != <span class="kw">NULL</span>; p = p-&gt;next) len++;
+    <span class="kw">return</span> len;
+}
+
+<span class="cm">/*@@BLOCK 4*/</span>
+<span class="cm">/* 头插：新结点插在第一个数据结点前面。O(1) */</span>
+<span class="kw">int</span> <span class="fn">HeadInsert</span>(<span class="ty">LinkList</span> L, <span class="ty">ElemType</span> e) {
+    <span class="ty">LNode</span> *s = <span class="fn">malloc</span>(<span class="kw">sizeof</span>(<span class="ty">LNode</span>));
+    <span class="kw">if</span> (s == <span class="kw">NULL</span>) <span class="kw">return</span> <span class="num-l">0</span>;
+    s-&gt;data = e;
+    s-&gt;next = L-&gt;next;      <span class="cm">/* ① 新结点先接上原来的第一个 */</span>
+    L-&gt;next = s;            <span class="cm">/* ② 头结点再改指新结点 */</span>
+    <span class="kw">return</span> <span class="num-l">1</span>;
+}
+
+<span class="cm">/*@@BLOCK 5*/</span>
+<span class="cm">/* 单次尾插：手里没有尾指针，只能从头找尾 → O(n) */</span>
+<span class="kw">int</span> <span class="fn">TailInsert</span>(<span class="ty">LinkList</span> L, <span class="ty">ElemType</span> e) {
+    <span class="ty">LNode</span> *s = <span class="fn">malloc</span>(<span class="kw">sizeof</span>(<span class="ty">LNode</span>));
+    <span class="kw">if</span> (s == <span class="kw">NULL</span>) <span class="kw">return</span> <span class="num-l">0</span>;
+    s-&gt;data = e;
+    s-&gt;next = <span class="kw">NULL</span>;                     <span class="cm">/* 新结点将来是最后一个 */</span>
+
+    <span class="ty">LNode</span> *r = L;
+    <span class="kw">while</span> (r-&gt;next != <span class="kw">NULL</span>) r = r-&gt;next;  <span class="cm">/* 谁 next 是空，谁就是尾巴 */</span>
+    r-&gt;next = s;                         <span class="cm">/* 原来的尾接上新结点 */</span>
+    <span class="kw">return</span> <span class="num-l">1</span>;
+}
+
+<span class="cm">/*@@BLOCK 6*/</span>
+<span class="cm">/* 批量尾插建表：一路带着尾指针 r，每个元素 O(1)，整表 O(n) */</span>
+<span class="ty">LinkList</span> <span class="fn">CreateListTail</span>(<span class="kw">const</span> <span class="ty">ElemType</span> a[], <span class="kw">int</span> n) {
+    <span class="ty">LinkList</span> L = <span class="fn">InitList</span>();
+    <span class="kw">if</span> (L == <span class="kw">NULL</span>) <span class="kw">return</span> <span class="kw">NULL</span>;
+
+    <span class="ty">LNode</span> *r = L;                        <span class="cm">/* r 永远指向最后一个结点 */</span>
+    <span class="kw">for</span> (<span class="kw">int</span> k = <span class="num-l">0</span>; k &lt; n; k++) {
+        <span class="ty">LNode</span> *s = <span class="fn">malloc</span>(<span class="kw">sizeof</span>(<span class="ty">LNode</span>));
+        <span class="kw">if</span> (s == <span class="kw">NULL</span>) { <span class="fn">DestroyList</span>(L); <span class="kw">return</span> <span class="kw">NULL</span>; }
+        s-&gt;data = a[k];
+        s-&gt;next = <span class="kw">NULL</span>;
+        r-&gt;next = s;                     <span class="cm">/* 挂到尾巴 */</span>
+        r = s;                           <span class="cm">/* 尾指针后移一格 */</span>
+    }
+    <span class="kw">return</span> L;
+}
+
+<span class="cm">/*@@BLOCK 7*/</span>
+<span class="cm">/* 在第 i 个位置插入 e（i 从 1 开始，头结点不算）。成功 1，失败 0 */</span>
+<span class="kw">int</span> <span class="fn">ListInsert</span>(<span class="ty">LinkList</span> L, <span class="kw">int</span> i, <span class="ty">ElemType</span> e) {
+    <span class="kw">if</span> (i &lt; <span class="num-l">1</span>) <span class="kw">return</span> <span class="num-l">0</span>;
+
+    <span class="ty">LNode</span> *p = L;                 <span class="cm">/* p 从头结点出发 */</span>
+    <span class="kw">int</span> j = <span class="num-l">0</span>;                    <span class="cm">/* p 指向第 j 个结点（头结点算第 0 个） */</span>
+    <span class="kw">while</span> (p != <span class="kw">NULL</span> &amp;&amp; j &lt; i - <span class="num-l">1</span>) { p = p-&gt;next; j++; }
+    <span class="kw">if</span> (p == <span class="kw">NULL</span>) <span class="kw">return</span> <span class="num-l">0</span>;      <span class="cm">/* 走空了 → i 超出 表长+1 */</span>
+
+    <span class="ty">LNode</span> *s = <span class="fn">malloc</span>(<span class="kw">sizeof</span>(<span class="ty">LNode</span>));
+    <span class="kw">if</span> (s == <span class="kw">NULL</span>) <span class="kw">return</span> <span class="num-l">0</span>;
+    s-&gt;data = e;
+    s-&gt;next = p-&gt;next;            <span class="cm">/* ① 先接后面 */</span>
+    p-&gt;next = s;                  <span class="cm">/* ② 再接前面，顺序不能反 */</span>
+    <span class="kw">return</span> <span class="num-l">1</span>;
+}
+
+<span class="cm">/*@@BLOCK 8*/</span>
+<span class="cm">/* 删掉第 i 个结点，值通过 e 带出来。成功 1，失败 0 */</span>
+<span class="kw">int</span> <span class="fn">ListDelete</span>(<span class="ty">LinkList</span> L, <span class="kw">int</span> i, <span class="ty">ElemType</span> *e) {
+    <span class="kw">if</span> (i &lt; <span class="num-l">1</span>) <span class="kw">return</span> <span class="num-l">0</span>;
+
+    <span class="ty">LNode</span> *p = L;
+    <span class="kw">int</span> j = <span class="num-l">0</span>;
+    <span class="kw">while</span> (p-&gt;next != <span class="kw">NULL</span> &amp;&amp; j &lt; i - <span class="num-l">1</span>) { p = p-&gt;next; j++; }
+    <span class="kw">if</span> (p-&gt;next == <span class="kw">NULL</span>) <span class="kw">return</span> <span class="num-l">0</span>;   <span class="cm">/* 第 i 个结点不存在 */</span>
+
+    <span class="ty">LNode</span> *q = p-&gt;next;              <span class="cm">/* q 是要删的那个 */</span>
+    *e = q-&gt;data;
+    p-&gt;next = q-&gt;next;               <span class="cm">/* 绕过 q */</span>
+    <span class="fn">free</span>(q);                         <span class="cm">/* 不 free 就是内存泄漏 */</span>
+    <span class="kw">return</span> <span class="num-l">1</span>;
+}
+
+<span class="cm">/*@@BLOCK 9*/</span>
+<span class="cm">/* 按位查找：返回第 i 个结点；i=0 返回头结点；i 越界返回 NULL */</span>
+<span class="ty">LNode</span> *<span class="fn">GetElem</span>(<span class="ty">LinkList</span> L, <span class="kw">int</span> i) {
+    <span class="kw">if</span> (i &lt; <span class="num-l">0</span>) <span class="kw">return</span> <span class="kw">NULL</span>;
+    <span class="ty">LNode</span> *p = L;
+    <span class="kw">int</span> j = <span class="num-l">0</span>;
+    <span class="kw">while</span> (p != <span class="kw">NULL</span> &amp;&amp; j &lt; i) { p = p-&gt;next; j++; }
+    <span class="kw">return</span> p;
+}
+
+<span class="cm">/* 按值查找：返回第一个值为 e 的结点，找不到返回 NULL */</span>
+<span class="ty">LNode</span> *<span class="fn">LocateElem</span>(<span class="ty">LinkList</span> L, <span class="ty">ElemType</span> e) {
+    <span class="ty">LNode</span> *p = L-&gt;next;
+    <span class="kw">while</span> (p != <span class="kw">NULL</span> &amp;&amp; p-&gt;data != e) p = p-&gt;next;
+    <span class="kw">return</span> p;
+}
+
+<span class="cm">/*@@BLOCK 10*/</span>
+<span class="cm">/* 就地逆置：把结点一个个摘下来头插回去。时间 O(n)，额外空间 O(1) */</span>
+<span class="kw">void</span> <span class="fn">ReverseList</span>(<span class="ty">LinkList</span> L) {
+    <span class="ty">LNode</span> *p = L-&gt;next;      <span class="cm">/* 还没处理的那串 */</span>
+    L-&gt;next = <span class="kw">NULL</span>;          <span class="cm">/* 先清空，等会儿重新长出来 */</span>
+    <span class="kw">while</span> (p != <span class="kw">NULL</span>) {
+        <span class="ty">LNode</span> *q = p-&gt;next;  <span class="cm">/* 先记住下一个，否则接上 L 后就找不到了 */</span>
+        p-&gt;next = L-&gt;next;   <span class="cm">/* 头插到 L 后面 */</span>
+        L-&gt;next = p;
+        p = q;
+    }
+}
+
+<span class="cm">/*@@BLOCK 11*/</span>
+<span class="cm">/* 销毁：逐个 free，最后连头结点一起放掉 */</span>
+<span class="kw">void</span> <span class="fn">DestroyList</span>(<span class="ty">LinkList</span> L) {
+    <span class="ty">LNode</span> *p = L;
+    <span class="kw">while</span> (p != <span class="kw">NULL</span>) {
+        <span class="ty">LNode</span> *q = p-&gt;next;
+        <span class="fn">free</span>(p);
+        p = q;
+    }
+}
+
+<span class="kw">void</span> <span class="fn">PrintList</span>(<span class="ty">LinkList</span> L) {
+    <span class="kw">if</span> (L == <span class="kw">NULL</span>) { <span class="fn">printf</span>(<span class="st">&quot;(null)\n&quot;</span>); <span class="kw">return</span>; }
+    <span class="kw">for</span> (<span class="ty">LNode</span> *p = L-&gt;next; p != <span class="kw">NULL</span>; p = p-&gt;next)
+        <span class="fn">printf</span>(<span class="st">&quot;%d &quot;</span>, p-&gt;data);
+    <span class="fn">printf</span>(<span class="st">&quot;\n&quot;</span>);
+}
+
+<span class="cm">/*@@BLOCK 12*/</span>
+<span class="kw">int</span> <span class="fn">main</span>(<span class="kw">void</span>) {
+    <span class="cm">/* ---- 尾插法建表：顺序正常 ---- */</span>
+    <span class="ty">ElemType</span> a[] = {<span class="num-l">11</span>, <span class="num-l">22</span>, <span class="num-l">33</span>};
+    <span class="ty">LinkList</span> L = <span class="fn">CreateListTail</span>(a, <span class="num-l">3</span>);
+    <span class="kw">if</span> (L == <span class="kw">NULL</span>) <span class="kw">return</span> <span class="num-l">1</span>;
+    <span class="fn">PrintList</span>(L);                       <span class="cm">/* 11 22 33 */</span>
+
+    <span class="cm">/* ---- 头插法建表：顺序是反的 ---- */</span>
+    <span class="ty">LinkList</span> H = <span class="fn">InitList</span>();
+    <span class="fn">HeadInsert</span>(H, <span class="num-l">1</span>); <span class="fn">HeadInsert</span>(H, <span class="num-l">2</span>); <span class="fn">HeadInsert</span>(H, <span class="num-l">3</span>);
+    <span class="fn">PrintList</span>(H);                       <span class="cm">/* 3 2 1 */</span>
+
+    <span class="cm">/* ---- 插入 / 删除 / 查找 / 逆置 ---- */</span>
+    <span class="fn">ListInsert</span>(L, <span class="num-l">2</span>, <span class="num-l">99</span>);
+    <span class="fn">PrintList</span>(L);                       <span class="cm">/* 11 99 22 33 */</span>
+    <span class="fn">printf</span>(<span class="st">&quot;length = %d\n&quot;</span>, <span class="fn">ListLength</span>(L));
+
+    <span class="ty">ElemType</span> x;
+    <span class="kw">if</span> (<span class="fn">ListDelete</span>(L, <span class="num-l">3</span>, &amp;x)) <span class="fn">printf</span>(<span class="st">&quot;deleted %d\n&quot;</span>, x);   <span class="cm">/* deleted 22 */</span>
+
+    <span class="ty">LNode</span> *p = <span class="fn">LocateElem</span>(L, <span class="num-l">99</span>);
+    <span class="fn">printf</span>(<span class="st">&quot;LocateElem(99) -&gt; %s\n&quot;</span>, p ? <span class="st">&quot;found&quot;</span> : <span class="st">&quot;not found&quot;</span>);
+    <span class="fn">printf</span>(<span class="st">&quot;GetElem(2)-&gt;data = %d\n&quot;</span>, <span class="fn">GetElem</span>(L, <span class="num-l">2</span>)-&gt;data);
+
+    <span class="fn">ReverseList</span>(L);
+    <span class="fn">PrintList</span>(L);                       <span class="cm">/* 33 99 11 */</span>
+
+    <span class="fn">DestroyList</span>(H);                     <span class="cm">/* 谁申请谁释放，一个都别漏 */</span>
+    <span class="fn">DestroyList</span>(L);
+    <span class="kw">return</span> <span class="num-l">0</span>;
+}</pre>
+
+  <h3>② 实际运行输出</h3>
+
+  <pre class="out">11 22 33 
+3 2 1 
+11 99 22 33 
+length = 4
+deleted 22
+LocateElem(99) -&gt; found
+GetElem(2)-&gt;data = 99
+33 99 11 
+</pre>
+
+  <h3>③ 跟着 main 走一遍：每一步链表长什么样</h3>
+
+  <p class="lead">上面那份输出不是凭空来的。下表按 <code>main</code> 的执行顺序，把每一步之后的链表状态列出来——<b>建议你边看表边在纸上画箭头</b>，画完这三页的链表就真的懂了。</p>
+
+  <div class="tbl-scroll"><table>
+      <tr><th style="width:6%">步</th><th style="width:30%">执行的代码</th><th style="width:26%">链表变成</th><th style="width:38%">为什么</th></tr>
+      <tr><td>1</td><td><code>CreateListTail(a, 3)</code></td><td><code>11 22 33</code></td><td>尾插建表：一路带着尾指针 r，每个元素 O(1)</td></tr>
+      <tr><td>2</td><td><code>PrintList(L)</code></td><td><code>11 22 33</code></td><td>从头结点后面开始，走到 NULL 停</td></tr>
+      <tr><td>3</td><td><code>HeadInsert(H,1/2/3)</code></td><td><code>3 2 1</code></td><td>头插法把顺序插反了——这就是"后进先出"</td></tr>
+      <tr><td>4</td><td><code>ListInsert(L, 2, 99)</code></td><td><code>11 99 22 33</code></td><td>找到第 1 个结点，在它后面插 99</td></tr>
+      <tr><td>5</td><td><code>ListLength(L)</code></td><td><code>4</code></td><td>数一遍数据结点</td></tr>
+      <tr><td>6</td><td><code>ListDelete(L, 3, &amp;x)</code></td><td><code>11 99 33</code>，x=22</td><td>删第 3 个（22），值通过指针带回</td></tr>
+      <tr><td>7</td><td><code>LocateElem(L, 99)</code></td><td><code>found</code></td><td>按值找，返回结点指针而不是下标</td></tr>
+      <tr><td>8</td><td><code>GetElem(L, 2)-&gt;data</code></td><td><code>99</code></td><td>按位找，返回结点，再用 -&gt; 取数据</td></tr>
+      <tr><td>9</td><td><code>ReverseList(L)</code></td><td><code>33 99 11</code></td><td>把每个结点摘下来头插一遍 = 逆置</td></tr>
+      <tr><td>10</td><td><code>DestroyList(H/L)</code></td><td>（无输出）</td><td>逐个 free，连头结点一起</td></tr>
+    </table></div>
+
+  <h3>④ 改一行，看看会怎样（自己动手才记得住）</h3>
+
+  <ol style="padding-left:22px;font-size:14.5px;color:#3a3f60"><li><b>把 <code>s-&gt;next = L-&gt;next;</code> 和 <code>L-&gt;next = s;</code> 两行调换</b><br>→ 第 4 步之后链表只剩一个结点：因为 <code>L-&gt;next</code> 被提前改掉，"原来的第一个"再也找不到了。</li><li><b>把 <code>ReverseList</code> 里的 <code>LNode *q = p-&gt;next;</code> 删掉，改用 <code>p-&gt;next</code> 继续</b><br>→ 逆置只成功一次就断了：接上 L 之后 <code>p-&gt;next</code> 已经不是原来的下一个，循环立刻跑飞或死循环。</li><li><b>把 <code>ListDelete</code> 里的 <code>free(q);</code> 注释掉</b><br>→ 输出完全正常，但每次删除泄漏 16 字节。这就是"逻辑对、内存错"的典型——只有工具（valgrind）能看出来。</li></ol>
+
+  <div class="note good"><b>怎么自己跑：</b>把上面的代码存成 <code>main.c</code>，命令行执行 <code>tcc -std=c99 -Wall main.c -o main.exe &amp;&amp; main.exe</code>。没有 tcc 就用 Dev-C++ 新建源文件粘贴 → F11 编译运行。<br><b>调试建议：</b>在每个函数返回前加一句 <code>PrintList(L);</code>，看着链表一步步变形，比任何图都直观。</div>
+
+  </section>
+
+  <!-- 8 记忆锦囊 -->
+  <section class="glass" id="mnemo">
+    <h2><span class="num">8</span>🧠 记忆锦囊：把抽象概念挂到生活画面上</h2>
+    <p class="lead">指针最难的地方是"看不见"。下面每一张卡片，都给你一个可以想象的画面 + 一句顺口溜。考试前扫一遍，比硬背代码有用。</p>
+
+    <div class="mnemo">
+      <div class="card">
+        <div class="ic">🧩</div>
+        <h4>插入顺序</h4>
+        <div class="chant">先接后，再接前</div>
+        <p><b>画面：</b>排队插队。新同学 <code>s</code> 先伸手拉住"原来排在他后面的那个人"，前面的人 <code>p</code> 再拉住新同学。</p>
+        <p class="say">如果反了：前面的人先拉住新同学，那"后面那个人"的手就松了，队伍从这儿断开。</p>
+      </div>
+
+      <div class="card">
+        <div class="ic">✂️</div>
+        <h4>删除三步</h4>
+        <div class="chant">记下来 → 绕过去 → 放走它</div>
+        <p><b>画面：</b>从队伍里拉一个人出来。先用 <code>q</code> 记住他是谁，再让他前后的两个人直接牵手（绕过他），最后放他离开（free）。</p>
+        <p class="say">不先"记下来"就放手，你连他站哪都不知道了，更没法请他离场（内存泄漏）。</p>
+      </div>
+
+      <div class="card">
+        <div class="ic">🔁</div>
+        <h4>头插法为什么是倒序</h4>
+        <div class="chant">头插法，后进先出，天生是个栈</div>
+        <p><b>画面：</b>一摞盘子，每次都往最上面放。最后放的那个，永远在最上面。</p>
+        <p class="say">输入 1、2、3，链表就是 3→2→1。看到"头插法"，先想到"倒过来"。</p>
+      </div>
+
+      <div class="card">
+        <div class="ic">🚪</div>
+        <h4>定位为什么慢</h4>
+        <div class="chant">链表没电梯，只能一间一间敲门</div>
+        <p><b>画面：</b>顺序表像公寓有门牌号公式，一步直达；链表像一条老街，想知道第 5 家在哪儿，只能从街头一家一家走。</p>
+        <p class="say">所以"按位置取值"和"找插入位置的前驱"都是 O(n)。</p>
+      </div>
+
+      <div class="card">
+        <div class="ic">🛎️</div>
+        <h4>头结点是干嘛的</h4>
+        <div class="chant">头指针是门牌号，头结点是前台</div>
+        <p><b>画面：</b>前台不办业务（不存数据），但有了它，不管谁来（插第 1 个还是第 5 个），接待流程都一样，不用为"第一个"单开一套规矩。</p>
+        <p class="say">作用：让"插在表头"不用特判，代码统一。</p>
+      </div>
+
+      <div class="card">
+        <div class="ic">🧮</div>
+        <h4>两种表怎么选</h4>
+        <div class="chant">顺序表读快写慢，链表写快读慢</div>
+        <p><b>画面：</b>顺序表像座位固定的大礼堂（找人快，加塞难）；链表像随时能加座的自助餐厅（加座容易，找第几个得一路数）。</p>
+        <p class="say">查得多 → 顺序表；增删多、长度老变 → 链表。</p>
+      </div>
+    </div>
+
+    <div class="note warn">
+      <b>考场陷阱清单（每年都有人栽）：</b><br>
+      ① 插入两行顺序写反 → 断链；<br>
+      ② 以为链表"插入是 O(1)"，忘了找前驱也是 O(n)；<br>
+      ③ 头插法答成正序；<br>
+      ④ 删除不保存 q，直接 <code>p-&gt;next = p-&gt;next-&gt;next</code> → 内存泄漏；<br>
+      ⑤ 忘了头结点的 data 不存数据。
+    </div>
+  </section>
+
+  <!-- 9 -->
+
+  <div class="footer">
+    Day 04 · 单链表 · 下一节：双链表 / 栈<br>
+    <span style="font-size:12px;color:#9aa0c8">把指针赋值顺序背到肌肉记忆，考试不慌。</span>
+  </div>
+
+</div>
+
+<script>
+/* ============ 滚动出现 ============ */
+
+/* =====================================================================
+   通用链表渲染器：把一份"状态"画成 SVG
+   状态 st = {
+     order:['H','A',...],           要显示的节点（按从左到右）
+     pos:{id:[x,y]},                每个节点左上角坐标
+     data:{id:'11'},                数据格里的字
+     next:{id:'A'|null},            每根 next 指向谁（null=空）
+     name:{id:'A'},                 节点上方的小标题（可选）
+     addr:{id:'0x2000'},            地址（可选，用于显示 next 内容）
+     kind:{id:'head'|'new'},        外观样式
+     ptrs:{p:'A'},                  指针变量 → 指向哪个节点
+     ghost:['B'],                   被"丢链/删除"而变淡的节点
+     hl:['n0'],                     高亮闪烁的节点（游乐场用）
+   }
+   ===================================================================== */
+const NW=90, NH=44, DW=56, XW=34;          // 节点宽/高，data格宽，next格宽
+const PT_COLOR = {L:'#e84393', p:'#f4b942', s:'#6ad9a6', q:'#12B7F5', head:'#e84393'};
+
+function esc(t){ return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function buildSvg(st){
+  const pos = st.pos, ghost = st.ghost||[], hl = st.hl||[];
+  let W = 0, H = 0;
+  for(const id of st.order){ const p=pos[id]; W=Math.max(W,p[0]+NW); H=Math.max(H,p[1]+NH); }
+  W += 60; H += 70;
+  W = Math.max(W, 520);
+
+  let s = '<svg viewBox="0 0 '+W+' '+H+'" xmlns="http://www.w3.org/2000/svg">';
+  s += '<defs>'
+     + '<marker id="mArw" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#8B7CF6"/></marker>'
+     + '<marker id="mArwLost" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#c9cede"/></marker>'
+     + '<marker id="mArwSelf" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#e84393"/></marker>'
+     + '</defs>';
+
+  /* ---- 先画 next 连线 ---- */
+  for(const id of st.order){
+    if(!(id in st.next)) continue;
+    const to = st.next[id];
+    const p = pos[id];
+    const fx = p[0]+NW, fy = p[1]+NH/2;
+    const lost = ghost.indexOf(id) >= 0;
+    const stroke = lost ? '#c9cede' : '#8B7CF6';
+    const marker = lost ? 'mArwLost' : 'mArw';
+
+    if(to === null){                              // 指向空
+      s += '<text x="'+(fx+9)+'" y="'+(fy+6)+'" font-size="16" font-weight="bold" fill="'+(lost?'#c9cede':'#c0392b')+'" font-family="Consolas">∧</text>';
+    } else if(to === id){                         // 自环（错误模式）
+      const rx = fx+46, by = p[1]+NH+30, tx = p[0]+NW/2;
+      s += '<path d="M '+fx+' '+fy+' L '+rx+' '+fy+' L '+rx+' '+by+' L '+tx+' '+by+' L '+tx+' '+(p[1]+NH+8)+'"'
+         + ' fill="none" stroke="#e84393" stroke-width="2" marker-end="url(#mArwSelf)"/>';
+    } else {                                      // 普通连线
+      const tp = pos[to];
+      if(!tp) continue;
+      const tx = tp[0], ty = tp[1]+NH/2;
+      if(Math.abs(tx-fx) < 2){                    // 垂直（上下相邻）用直线更干净
+        s += '<path d="M '+fx+' '+fy+' L '+tx+' '+ty+'" fill="none" stroke="'+stroke+'" stroke-width="2" marker-end="url(#'+marker+')"/>';
+      } else {
+        const mx = (fx+tx)/2;
+        s += '<path d="M '+fx+' '+fy+' C '+mx+' '+fy+', '+mx+' '+ty+', '+tx+' '+ty+'" fill="none" stroke="'+stroke+'" stroke-width="2" marker-end="url(#'+marker+')"/>';
+      }
+    }
+  }
+
+  /* ---- 再画指针小牌（挂在它指向的节点上方） ---- */
+  const ptrByNode = {};
+  for(const name in (st.ptrs||{})){
+    const t = st.ptrs[name];
+    if(!t) continue;
+    (ptrByNode[t] = ptrByNode[t] || []).push(name);
+  }
+
+  /* ---- 画节点 ---- */
+  for(const id of st.order){
+    const p = pos[id];
+    const isGhost = ghost.indexOf(id) >= 0;
+    const isHl = hl.indexOf(id) >= 0;
+    const kind = (st.kind||{})[id] || 'data';
+    let fill='#dfefff', stroke='#12B7F5', dash='';
+    if(kind==='head'){ fill='#fff4d6'; stroke='#f4b942'; dash=' stroke-dasharray="4,3"'; }
+    if(kind==='new'){ fill='#d4f5e4'; stroke='#6ad9a6'; }
+    if(isHl){ fill='#ffe9b8'; stroke='#f4b942'; }
+
+    s += '<g opacity="'+(isGhost?0.32:1)+'">';
+    // 指针小牌
+    (ptrByNode[id]||[]).forEach((name,i)=>{
+      const py = p[1]-64-i*26;
+      const c = PT_COLOR[name] || '#8B7CF6';
+      s += '<rect x="'+(p[0]+4)+'" y="'+py+'" width="'+(NW-8)+'" height="22" rx="11" fill="#fff" stroke="'+c+'" stroke-width="1.6"/>'
+         + '<text x="'+(p[0]+NW/2)+'" y="'+(py+15)+'" text-anchor="middle" font-size="11.5" font-weight="bold" fill="'+c+'" font-family="Consolas">'
+         + esc(name) + ' = ' + esc((st.addr||{})[id] || '?') + '</text>';
+    });
+    // 节点名 + 地址
+    if(st.name && st.name[id]){
+      s += '<text x="'+(p[0]+NW/2)+'" y="'+(p[1]-9)+'" text-anchor="middle" font-size="11" fill="#7a80a8" font-family="Consolas">'
+         + esc(st.name[id]) + (st.addr&&st.addr[id] ? ' · '+esc(st.addr[id]) : '') + '</text>';
+    }
+    // data 格
+    s += '<rect x="'+p[0]+'" y="'+p[1]+'" width="'+DW+'" height="'+NH+'" rx="6" fill="'+fill+'" stroke="'+stroke+'" stroke-width="2"'+dash+'/>'
+       + '<text x="'+(p[0]+DW/2)+'" y="'+(p[1]+NH/2+6)+'" text-anchor="middle" font-size="16" font-weight="bold" fill="#1f2447" font-family="Consolas">'
+       + esc((st.data||{})[id]!==undefined ? st.data[id] : '') + '</text>';
+    // next 格
+    let nt = '';
+    if(id in st.next){
+      const v = st.next[id];
+      nt = (v===null) ? '\u2227' : (v===id ? '\u81ea\u5df1' : esc((st.addr||{})[v] || '?'));
+    }
+    s += '<rect x="'+(p[0]+DW)+'" y="'+p[1]+'" width="'+XW+'" height="'+NH+'" rx="6" fill="#fff" stroke="'+stroke+'" stroke-width="2"'+dash+'/>'
+       + '<text x="'+(p[0]+DW+XW/2)+'" y="'+(p[1]+NH/2+4)+'" text-anchor="middle" font-size="9" font-weight="bold" fill="#e84393" font-family="Consolas">'
+       + nt + '</text>';
+    s += '</g>';
+  }
+
+  s += '</svg>';
+  return s;
+}
+
+/* =====================================================================
+   调试器
+   ===================================================================== */
+const ADDR = {H:'0x1000', A:'0x2000', B:'0x3000', C:'0x4000', S:'0x5000'};
+const POS_I = {H:[50,120], A:[230,120], B:[410,120], C:[590,120], S:[320,270]};
+const POS_D = {H:[50,120], A:[230,120], B:[410,120], C:[590,120]};
+
+const SCN = {
+  insert: {
+    title:'按位置插入',
+    code:[
+      '<span class="ty">LNode</span> *s = (<span class="ty">LNode</span>*)<span class="fn">malloc</span>(<span class="kw">sizeof</span>(<span class="ty">LNode</span>));',
+      's-&gt;data = <span class="num-l">99</span>;',
+      's-&gt;next = p-&gt;next;  <span class="cm">// ① 先接后面</span>',
+      'p-&gt;next = s;         <span class="cm">// ② 再接前面</span>'
+    ],
+    steps:[
+      {order:['H','A','B','C'], next:{H:'A',A:'B',B:'C',C:null}, ptrs:{L:'H',p:'A'}, line:-1, changed:[],
+       ex:'<b>准备插入。</b>链表是 头→11→22→33→∧。p 已经走到了 A（11），它就是插入位置的前驱。现在要在 A 后面插入 99。'},
+      {order:['H','A','B','C','S'], next:{H:'A',A:'B',B:'C',C:null,S:null}, ptrs:{L:'H',p:'A',s:'S'}, line:0, changed:['s'], sData:'?',
+       ex:'<b>malloc：</b>系统给了一块新内存，地址 0x5000，变量 s 记住了它。新节点的 data 暂时是垃圾值（显示为 ?），next 也还没定。'},
+      {order:['H','A','B','C','S'], next:{H:'A',A:'B',B:'C',C:null,S:null}, ptrs:{L:'H',p:'A',s:'S'}, line:1, changed:[], sData:'99',
+       ex:'<b>s-&gt;data = 99：</b>往新节点的数据格里写 99。注意：这时链表本身还没变，s 还没接进去。'},
+      {order:['H','A','B','C','S'], next:{H:'A',A:'B',B:'C',C:null,S:'B'}, ptrs:{L:'H',p:'A',s:'S'}, line:2, changed:[], sData:'99',
+       ex:'<b>第①步 s-&gt;next = p-&gt;next：</b>把 A 的 next 格里的地址（0x3000，也就是 B）抄给 s 的 next。现在 s 记住了"我后面是 B"。<b>注意 A 还没动。</b>'},
+      {order:['H','A','B','C','S'], next:{H:'A',A:'S',B:'C',C:null,S:'B'}, ptrs:{L:'H',p:'A',s:'S'}, line:3, changed:[], sData:'99',
+       ex:'<b>第②步 p-&gt;next = s：</b>把 A 的 next 从 0x3000 改成 0x5000（指向 s）。插入完成！A 从此指向 s，s 指向 B。'},
+      {order:['H','A','B','C','S'], next:{H:'A',A:'S',B:'C',C:null,S:'B'}, ptrs:{L:'H',p:'A',s:'S'}, line:-1, changed:[], sData:'99',
+       ex:'🎉 <b>完成！</b>链表变成 头→11→99→22→33→∧。全程只改了 A、s 两个 next 格里的数字，一个数据都没搬。'}
+    ]
+  },
+
+  delete: {
+    title:'删除节点',
+    code:[
+      '<span class="ty">LNode</span> *q = p-&gt;next;   <span class="cm">// 记住要删的节点</span>',
+      'p-&gt;next = q-&gt;next;   <span class="cm">// p 绕过 q</span>',
+      '<span class="fn">free</span>(q);            <span class="cm">// 还给系统</span>'
+    ],
+    steps:[
+      {order:['H','A','B','C'], next:{H:'A',A:'B',B:'C',C:null}, ptrs:{L:'H',p:'A'}, line:-1, changed:[],
+       ex:'<b>准备删除。</b>链表是 头→11→22→33→∧。p 指向 A（11），我们要删掉 p 的后继，也就是 B（22）。'},
+      {order:['H','A','B','C'], next:{H:'A',A:'B',B:'C',C:null}, ptrs:{L:'H',p:'A',q:'B'}, line:0, changed:['q'],
+       ex:'<b>q = p-&gt;next：</b>把 B 的地址（0x3000）存进 q。<b>这一步千万不能省</b>，不然后面 free 的时候你就不知道要释放哪块内存了。'},
+      {order:['H','A','B','C'], next:{H:'A',A:'C',B:'C',C:null}, ptrs:{L:'H',p:'A',q:'B'}, line:1, changed:[], ghost:['B'],
+       ex:'<b>p-&gt;next = q-&gt;next：</b>把 A 的 next 从 0x3000 改成 0x4000（C）。A 直接连到 C，<b>B 被绕过</b>，从链表里"掉出去"了（所以画成灰色）。'},
+      {order:['H','A','C'], next:{H:'A',A:'C',C:null}, ptrs:{L:'H',p:'A'}, line:2, changed:[],
+       ex:'<b>free(q)：</b>把 B 占的内存还给系统，B 彻底消失。链表现在是 头→11→33→∧。<br>提示：q 这个变量本身还在，但它指向的地址已经失效，这叫<b>悬空指针</b>，别再用了。'},
+      {order:['H','A','C'], next:{H:'A',A:'C',C:null}, ptrs:{L:'H',p:'A'}, line:-1, changed:[],
+       ex:'🎉 <b>完成！</b>回顾三步口诀：<b>记下来 → 绕过去 → 放走它</b>。整个删除也只改了一根线。'}
+    ]
+  },
+
+  wrong: {
+    title:'顺序反了',
+    code:[
+      's = <span class="fn">malloc</span>(...); s-&gt;data = <span class="num-l">99</span>;  <span class="cm">// 新节点备好</span>',
+      'p-&gt;next = s;        <span class="cm">// ✗ 先执行了这行</span>',
+      's-&gt;next = p-&gt;next;  <span class="cm">// ✗ 再执行这行</span>'
+    ],
+    steps:[
+      {order:['H','A','B','C','S'], next:{H:'A',A:'B',B:'C',C:null,S:null}, ptrs:{L:'H',p:'A',s:'S'}, line:-1, changed:[], sData:'99',
+       ex:'<b>错误示范。</b>新节点 s（99）已经准备好，接下来本该"先①后②"，但我们故意<b>反着来</b>。盯着 B 的地址 0x3000 看它什么时候消失。'},
+      {order:['H','A','B','C','S'], next:{H:'A',A:'S',B:'C',C:null,S:null}, ptrs:{L:'H',p:'A',s:'S'}, line:1, changed:[], sData:'99', ghost:['B'],
+       ex:'<b>先执行 p-&gt;next = s：</b>A 的 next 从 0x3000 被改成 0x5000。<b>0x3000 这个地址没了！</b>而 0x3000 正是 B 的地址，等于你把通往 B、C 的唯一线索擦掉了。B 变灰了。'},
+      {order:['H','A','B','C','S'], next:{H:'A',A:'S',B:'C',C:null,S:'S'}, ptrs:{L:'H',p:'A',s:'S'}, line:2, changed:[], sData:'99', ghost:['B','C'],
+       ex:'<b>再执行 s-&gt;next = p-&gt;next：</b>此刻 p-&gt;next 已经是 0x5000（s 自己），于是 s 的 next 指向了自己，画出一个<b>自环</b>。B 和 C 彻底找不回来了，链表实际只剩 头→11→99→（绕回自己）。'},
+      {order:['H','A','B','C','S'], next:{H:'A',A:'S',B:'C',C:null,S:'S'}, ptrs:{L:'H',p:'A',s:'S'}, line:-1, changed:[], sData:'99', ghost:['B','C'],
+       ex:'⚠ <b>结论：</b>两行顺序反了，轻则丢数据，重则程序崩溃或死循环。所以请把口诀刻进脑子：<b>先接后，再接前</b>。'}
+    ]
+  }
+};
+
+let curScn='insert', curStep=0, timer=null, playing=false;
+
+function scnSteps(){ return SCN[curScn].steps; }
+
+function stateFor(step){
+  const st = step;
+  const basePos = (curScn==='delete') ? POS_D : POS_I;
+  const pos = {};
+  for(const id of st.order) pos[id] = basePos[id] || [50,120];
+  const data = {H:'(空)', A:'11', B:'22', C:'33', S:'99'};
+  if(st.sData) data.S = st.sData;
+  const name = {H:'头结点', A:'A', B:'B', C:'C', S:'s 新节点'};
+  const kind = {H:'head', S:'new'};
+  return {
+    order: st.order, pos: pos, data: data, next: st.next, ptrs: st.ptrs,
+    name: name, addr: ADDR, kind: kind, ghost: st.ghost||[], hl: []
+  };
+}
+
+function renderCode(){
+  const lines = SCN[curScn].code;
+  const step = scnSteps()[curStep];
+  let h = '';
+  lines.forEach((l,i)=>{
+    const on = step.line === i;
+    const cls = on ? (curScn==='wrong' ? ' hl-err' : ' hl') : '';
+    h += '<div class="dline'+cls+'"><span class="ln">'+(i+1)+'</span><span>'+l+'</span></div>';
+  });
+  document.getElementById('dbgCode').innerHTML = h;
+}
+
+function renderWatch(){
+  const step = scnSteps()[curStep];
+  const names = ['L','p','s','q'];
+  let h = '';
+  names.forEach(n=>{
+    const inUse = (n in step.ptrs) || n==='L';
+    const target = step.ptrs[n];
+    let val;
+    if(target) val = ADDR[target];
+    else if(inUse && !target) val = '∅';
+    else return;
+    const ch = (step.changed||[]).indexOf(n) >= 0 ? ' changed' : '';
+    h += '<div class="dbg-watch-item'+ch+'"><div class="wn">'+n+'</div><div class="wv">'+val+'</div></div>';
+  });
+  document.getElementById('dbgWatch').innerHTML = h;
+}
+
+function render(){
+  const step = scnSteps()[curStep];
+  renderCode();
+  document.getElementById('dbgSvgWrap').innerHTML = buildSvg(stateFor(step));
+  const ex = document.getElementById('dbgExplain');
+  ex.innerHTML = step.ex;
+  ex.classList.toggle('err', curScn==='wrong');
+  renderWatch();
+  document.getElementById('dbgProgress').textContent = '步骤 '+(curStep+1)+' / '+scnSteps().length;
+}
+
+function stop(){
+  playing=false;
+  const b=document.getElementById('dbgPlayBtn'); if(b) b.textContent='▶ 播放';
+  if(timer){clearInterval(timer);timer=null;}
+}
+function nextStep(){
+  const st=scnSteps();
+  if(curStep < st.length-1){ curStep++; render(); }
+  else stop();
+}
+function prevStep(){ if(curStep>0){ curStep--; render(); } }
+function play(){
+  if(playing){ stop(); return; }
+  playing=true;
+  document.getElementById('dbgPlayBtn').textContent='⏸ 暂停';
+  const sp = parseInt(document.getElementById('dbgSpeed').value,10);
+  timer=setInterval(nextStep, sp);
+}
+function reset(){ stop(); curStep=0; render(); }
+function switchScn(name){
+  stop(); curScn=name; curStep=0;
+  document.querySelectorAll('.dbg-tab').forEach(b=>b.classList.toggle('active', b.dataset.scn===name));
+  render();
+}
+
+document.querySelectorAll('.dbg-tab').forEach(b=>b.addEventListener('click',()=>switchScn(b.dataset.scn)));
+document.getElementById('dbgPrevBtn').addEventListener('click', prevStep);
+document.getElementById('dbgNextBtn').addEventListener('click', nextStep);
+document.getElementById('dbgPlayBtn').addEventListener('click', play);
+document.getElementById('dbgResetBtn').addEventListener('click', reset);
+document.getElementById('dbgSpeed').addEventListener('input',()=>{ if(playing){ stop(); play(); } });
+
+render();
+
+/* =====================================================================
+   游乐场：一个真的在跑的链表
+   ===================================================================== */
+let plist = [11,22,33];
+
+function playRender(hl, msg){
+  const order=['H'], pos={H:[50,90]}, data={H:'(空)'}, name={H:'头结点'}, next={}, kind={H:'head'}, addr={H:'0x1000'};
+  let prev='H';
+  plist.forEach((v,i)=>{
+    const id='n'+i;
+    order.push(id);
+    pos[id]=[230+i*120, 90];
+    data[id]=String(v);
+    name[id]='第'+(i+1)+'个';
+    addr[id]='0x'+(0x2000+i*0x1000).toString(16);
+    next[prev]=id;
+    prev=id;
+  });
+  next[prev]=null;
+  const st={order,pos,data,next,name,addr,kind,ptrs:{},ghost:[],hl:hl||[]};
+  document.getElementById('playSvgWrap').innerHTML = buildSvg(st);
+  if(msg!==undefined) document.getElementById('plMsg').innerHTML = msg;
+}
+function plChain(){
+  if(plist.length===0) return '<b>head → ∧</b>（空表）';
+  return '<b>head → '+plist.join(' → ')+' → ∧</b>';
+}
+function plVal(){ const v=parseInt(document.getElementById('plVal').value,10); return isNaN(v)?null:v; }
+function plPos(){ const v=parseInt(document.getElementById('plPos').value,10); return isNaN(v)?null:v; }
+
+function plHeadInsert(){
+  const v=plVal(); if(v===null){ plMsgWarn('请先在"数值"框里填一个数。'); return; }
+  plist.unshift(v);
+  playRender(['n0'], '头插 '+v+'：新节点直接插在 head 后面，原来的第一个往后挪一位。<br>当前链表：'+plChain()+'。<b>注意：插入本身没搬任何数据，只是改了两根线。</b>');
+}
+function plTailInsert(){
+  const v=plVal(); if(v===null){ plMsgWarn('请先在"数值"框里填一个数。'); return; }
+  plist.push(v);
+  playRender(['n'+(plist.length-1)], '尾插 '+v+'：为了找到尾巴，程序要从头一路走到最后，节点越多走得越久（O(n) 的由来）。<br>当前链表：'+plChain());
+}
+function plInsertAt(){
+  const v=plVal(), i=plPos();
+  if(v===null||i===null){ plMsgWarn('数值和位置都要填。'); return; }
+  if(i<1||i>plist.length+1){ plMsgWarn('位置 '+i+' 不合法，有效范围是 1 ~ '+(plist.length+1)+'。'); return; }
+  plist.splice(i-1,0,v);
+  playRender(['n'+(i-1)], '在第 '+i+' 个位置插入 '+v+'：先走到第 '+(i-1)+' 个节点（前驱），再改两根线把它接进去。<br>当前链表：'+plChain());
+}
+function plDeleteAt(){
+  const i=plPos();
+  if(i===null){ plMsgWarn('位置要填。'); return; }
+  if(i<1||i>plist.length){ plMsgWarn('位置 '+i+' 不合法，有效范围是 1 ~ '+plist.length+'。'); return; }
+  const removed=plist[i-1];
+  plist.splice(i-1,1);
+  playRender([], '删除第 '+i+' 个节点（值 '+removed+'）：先记住它 → 让前一个绕过它 → free 掉它。口诀：<b>记下来 → 绕过去 → 放走它</b>。<br>当前链表：'+plChain());
+}
+function plClearAll(){
+  plist=[];
+  playRender([], '已清空。空链表就是 head 的 next 指向 ∧。<br>当前链表：'+plChain());
+}
+function plMsgWarn(t){ document.getElementById('plMsg').innerHTML='⚠ '+t; }
+
+document.getElementById('plHead').addEventListener('click', plHeadInsert);
+document.getElementById('plTail').addEventListener('click', plTailInsert);
+document.getElementById('plIns').addEventListener('click', plInsertAt);
+document.getElementById('plDel').addEventListener('click', plDeleteAt);
+document.getElementById('plClear').addEventListener('click', plClearAll);
+
+playRender([], '当前链表：'+plChain()+'。试着在开头插一个，看它是不是"插哪都不用搬家"。');
+
+</script>
+
+</body>
+</html>

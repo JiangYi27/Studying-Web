@@ -1,0 +1,1501 @@
+/* 登录 / 注册页样式（Vue 版）—— 全屏视频 Hero + 覆盖登录卡 */
+
+/* ===== 覆盖全屏容器（分层：视频 / PNG / 遮罩 / 页面） ===== */
+.login-page-body {
+  --ink: #152238;
+  --muted: #667085;
+  --line: #dce1e5;
+  --orange: #f26b4f;
+  --orange-dark: #dc573d;
+  --teal: #2b8c88;
+  --teal-light: rgba(43, 140, 136, 0.12);
+  --green: #48a868;
+  --red: #ef4444;
+  --yellow: #f2c94c;
+
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #000;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  color: var(--ink);
+}
+
+/* 窄屏手机：隐藏过重的 PNG 叠加层，用渐变兜底。
+   ⛔ 别写 (hover: none) 单独分支：平板也是触屏，会被误判成手机而丢掉列车框架，
+   看起来和手机一模一样（用户报过）。只有窄屏才走这套。 */
+@media (max-width: 700px) {
+  .login-page-body {
+    background:
+      radial-gradient(1100px 720px at 78% -8%, rgba(43, 140, 136, 0.38), transparent 62%),
+      radial-gradient(1000px 720px at 4% 116%, rgba(242, 107, 79, 0.16), transparent 55%),
+      linear-gradient(165deg, #182c41 0%, #0f1a2e 50%, #14263c 100%);
+  }
+  .login-page-body .login-hero-png { display: none; }
+  .login-page-body.dark-mode { background: linear-gradient(165deg, #12324d 0%, #0e2740 55%, #143253 100%); }
+
+}
+
+/* ===== 背景层：视频 + PNG + 遮罩 ===== */
+/* 手机端静态海报：从当前季节视频截帧生成，避免下载 23MB 视频。
+   DOM 常在、只在 ≤700px 显示；平板/桌面由后面的 .login-hero-videos 盖住。
+   图片加载失败时背景透明，露出 .login-page-body 的渐变兜底。 */
+.login-hero-poster {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: none;
+  background-position: center center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+@media (max-width: 700px) {
+  .login-hero-poster { display: block; }
+}
+/* 截帧本身偏亮（尤其冬季雪景），白字压上去会糊；只在海报上叠一层轻暗化，
+   不动 .login-hero-shade，免得影响桌面/平板的视频观感。 */
+.login-hero-poster::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(4, 10, 20, 0.46) 0%, rgba(4, 10, 20, 0.18) 42%, rgba(4, 10, 20, 0.42) 100%);
+}
+
+.login-hero-videos {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  /* 视频解码/缓冲完成前显示对应季节的真实首帧封面（由 LoginView 按季节注入），
+     不再是纯色渐变或灰底。视频有画面后由上方的 .login-hero-video.active 自然盖住。
+     首帧图未加载时用这层冷色渐变兜底。 */
+  background-color: #24384f;
+  background-position: center center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+.login-hero-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  visibility: hidden;
+}
+.login-hero-video.active { visibility: visible; }
+
+@keyframes trainBob {
+  0%, 100% { transform: translateY(0) scale(1.03); }
+  50%      { transform: translateY(-6px) scale(1.03); }
+}
+.login-hero-png {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 1;
+  pointer-events: none;
+  animation: trainBob 3s ease-in-out infinite;
+}
+.login-hero-shade {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 45%, rgba(0, 0, 0, 0.10) 0%, rgba(0, 0, 0, 0.28) 100%),
+    linear-gradient(rgba(0, 0, 0, 0.12) 0%, rgba(0, 0, 0, 0) 40%, rgba(0, 0, 0, 0.18) 100%);
+}
+.login-page-body.dark-mode .login-hero-shade {
+  /* 原来中心 0.18 / 边缘 0.42 压得太重，整段雪景发闷；文字改白并加深色描边后
+     不再依赖遮罩压暗，这里减到中心 0.04 / 边缘 0.18，画面通透很多。 */
+  background:
+    radial-gradient(ellipse at 50% 45%, rgba(0, 0, 0, 0.04) 0%, rgba(0, 0, 0, 0.18) 100%),
+    linear-gradient(rgba(0, 0, 0, 0.06) 0%, rgba(0, 0, 0, 0) 40%, rgba(0, 0, 0, 0.12) 100%);
+}
+
+/* ===== Hero 首页 ===== */
+.login-hero-page {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-family: 'Noto Serif SC', ui-serif, 'Songti SC', 'SimSun', serif;
+  -webkit-font-smoothing: antialiased;
+}
+.serif-accent { font-family: 'Instrument Serif', 'Georgia', serif; }
+
+.login-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24px 40px;
+}
+.login-nav-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #fff;
+  text-decoration: none;
+}
+.login-nav-logo .serif-accent { font-style: italic; font-size: 28px; letter-spacing: -0.02em; }
+.login-logo-img {
+  border-radius: 8px;
+  object-fit: cover;
+}
+.login-nav-pill {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 10px 8px 24px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.01);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), inset 0 0 18px rgba(255, 255, 255, 0.05);
+}
+.login-nav-pill::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.4px;
+  background: linear-gradient(135deg, rgba(255,255,255,0.65), rgba(255,255,255,0.06) 45%, rgba(255,255,255,0.5));
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+          mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+          mask-composite: exclude;
+  pointer-events: none;
+}
+.login-nav-link {
+  font-family: inherit, ui-sans-serif, system-ui, sans-serif;
+  color: rgba(255, 255, 255, 0.9);
+  padding: 4px 12px;
+  font-size: 14px;
+  text-decoration: none;
+  transition: color 300ms ease;
+}
+.login-nav-link:hover { color: #fff; }
+.login-nav-cta {
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  margin-left: 8px;
+  background: #fff;
+  color: #000;
+  border-radius: 9999px;
+  padding: 8px 20px;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: transform 300ms ease;
+  cursor: pointer;
+}
+.login-nav-cta:hover { transform: scale(1.04); }
+
+.login-menu-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 9999px;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.01);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  cursor: pointer;
+}
+.login-menu-icons { position: relative; display: grid; place-items: center; width: 22px; height: 22px; }
+.login-menu-icon {
+  position: absolute;
+  transition: opacity 220ms ease, transform 220ms ease;
+}
+.login-menu-icon--close { opacity: 0; transform: rotate(-90deg) scale(0.6); }
+.login-menu-btn.open .login-menu-icon--open { opacity: 0; transform: rotate(90deg) scale(0.6); }
+.login-menu-btn.open .login-menu-icon--close { opacity: 1; transform: rotate(0) scale(1); }
+
+/* 移动端菜单 */
+.login-menu-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(21, 34, 56, 0.45);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 260ms ease;
+}
+.login-menu-overlay.open { opacity: 1; pointer-events: auto; }
+.login-menu-panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: min(300px, 78vw);
+  height: 100%;
+  padding: 76px 24px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: rgba(21, 34, 56, 0.92);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: -18px 0 50px rgba(0, 0, 0, 0.4);
+  transform: translateX(100%);
+  transition: transform 300ms ease;
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+.login-menu-overlay.open .login-menu-panel { transform: translateX(0); }
+.login-menu-link {
+  padding: 14px 16px;
+  border-radius: 10px;
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 16px;
+  text-decoration: none;
+  transition: background 200ms ease, color 200ms ease;
+}
+.login-menu-link:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
+.login-menu-cta {
+  margin-top: 18px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: #fff;
+  color: #000;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  transition: transform 200ms ease;
+}
+.login-menu-cta:hover { transform: scale(1.02); }
+
+.login-hero-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  /* 视觉微调（2026-12-01，用户在 1440×900 编辑页里定的值）：整块上移 66px。
+     ⛔ 这里必须用 padding 不能用 transform —— ≤700px 高的窗口（1366×768 笔记本实测）
+     本块是 overflow-y:auto 的滚动容器，transform 位移超出内容盒的部分会被直接裁掉，
+     底部标签条整条消失。padding 参与布局，矮屏下 calc 自动收缩到 0，不会裁。
+     横向 -9px 不涉及裁剪，仍用 transform。 */
+  padding: calc(10vh - 66px) 24px 0;
+  text-align: center;
+  transition: color 700ms ease;
+  transform: translateX(-9px);
+}
+.login-hero-badge {
+  position: relative;
+  border-radius: 9999px;
+  padding: 8px 20px;
+  margin-bottom: 24px;
+  color: rgba(255, 255, 255, 0.95);
+  font-size: 13px;
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  letter-spacing: 0.025em;
+  /* 浅蓝底 + 外发光：白色文字在浅蓝上比在透明玻璃上更立得住 */
+  background: linear-gradient(135deg, rgba(126, 176, 255, 0.26), rgba(86, 140, 240, 0.18));
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  box-shadow:
+    0 0 22px rgba(96, 152, 255, 0.45),
+    0 0 7px rgba(146, 190, 255, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.30),
+    inset 0 0 18px rgba(140, 185, 255, 0.20);
+  text-shadow: 0 1px 3px rgba(10, 26, 56, 0.55), 0 0 10px rgba(20, 50, 110, 0.30);
+}
+.login-hero-badge::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.4px;
+  background: linear-gradient(135deg, rgba(186, 214, 255, 0.92), rgba(120, 170, 255, 0.22) 45%, rgba(170, 205, 255, 0.85));
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+          mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+          mask-composite: exclude;
+  pointer-events: none;
+}
+.login-hero-heading {
+  margin: 0;
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-weight: 700;
+  font-size: clamp(30px, 5vw, 60px);
+  line-height: 1.6;
+  color: #fff;
+  /* ⚠️ 标题的「方块」问题（2026-11-30）：
+     iOS Safari 上 0.5px 描边会向内侵占字形，再叠一层无偏移的近距离黑晕，
+     密集笔画（景、流）与字缝会被黑雾填满，看上去就是一坨方块。
+     这里改成「向下偏移的柔和投影」：投影落在字下方，不填字缝；描边直接去掉；
+     字重 800 → 700，避免 iOS 拿系统字体做伪粗体合成又加粗一圈。 */
+  text-shadow:
+    0 2px 12px rgba(0, 0, 0, 0.55),
+    0 1px 3px rgba(0, 0, 0, 0.35);
+  -webkit-text-stroke: 0;
+  max-width: 56rem;
+}
+.login-hero-heading .heading-line-1 { display: inline-block; margin-left: -90px; transform: translate(0, 14px); }
+.login-hero-heading-sub { display: inline-block; margin-left: 90px; transform: translate(-3px, 7px); }
+.login-hero-sub {
+  margin: 20px 0 0;
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-size: clamp(14px, 1.6vw, 18px);
+  color: rgba(255, 255, 255, 0.95);
+  line-height: 1.7;
+  max-width: 36rem;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.7);
+}
+
+.login-hero-form {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border-radius: 9999px;
+  padding: 8px 8px 8px 24px;
+  margin-top: 21px;
+  /* 微调：下移 7px，用 transform 避免把后面的 slogan 条带一起推下去 */
+  transform: translate(0, 7px);
+  width: 100%;
+  max-width: 320px;
+  background: rgba(255, 255, 255, 0.14);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), inset 0 0 18px rgba(255, 255, 255, 0.05);
+}
+.login-hero-form::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.4px;
+  background: linear-gradient(135deg, rgba(255,255,255,0.65), rgba(255,255,255,0.06) 45%, rgba(255,255,255,0.5));
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+          mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+          mask-composite: exclude;
+  pointer-events: none;
+}
+.login-hero-email {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #fff;
+  font-size: 14px;
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  caret-color: #fff;
+}
+.login-hero-email:-webkit-autofill,
+.login-hero-email:-webkit-autofill:hover,
+.login-hero-email:-webkit-autofill:focus {
+  -webkit-text-fill-color: #fff;
+  -webkit-box-shadow: 0 0 0 1000px rgba(0, 0, 0, 0.35) inset;
+  transition: background-color 9999s ease-in-out 0s;
+}
+.login-hero-email::placeholder { color: rgba(255, 255, 255, 0.55); }
+.login-hero-cta {
+  flex-shrink: 0;
+  background: #fff;
+  color: #000;
+  border: none;
+  border-radius: 9999px;
+  padding: 10px 20px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  transition: transform 300ms ease;
+}
+.login-hero-cta:hover { transform: scale(1.04); }
+
+.login-hero-vtab:not(.active) { opacity: 0.5; }
+.login-hero-vtab:not(.active):hover { opacity: 0.8; }
+.login-hero-vtab.active { color: #fff; border-bottom: 1px solid #fff; }
+
+/* ⛔ 这里原本把 placeholder / 谚语中文改成深蓝灰（#182C41），但冬季雪景是深色画面，
+   深字直接糊在雪上。深色模式下一律用白色系。 */
+.login-page-body.dark-mode .login-hero-email::placeholder { color: rgba(255, 255, 255, 0.62); }
+.login-page-body.dark-mode .login-hero-heading,
+.login-page-body.dark-mode .login-hero-sub {
+  color: #fff;
+  /* 原来是 0 0 14px + 0 0 4px 两层无偏移阴影 —— 正是 iOS 上把标题糊成方块的元凶，
+     与上面基础规则统一成向下投影。 */
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55), 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+.login-page-body.dark-mode .quote-en { color: #fff; text-shadow: 0 0 12px rgba(24, 44, 65, 0.5), 0 0 4px rgba(0, 0, 0, 0.6); }
+.login-page-body.dark-mode .quote-zh { color: rgba(255, 255, 255, 0.80); text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7); }
+
+/* ⛔ 白色列车框架上的文字（顶棚导航 / 左下 logo / 底部标语与备案）必须用深色：
+   主题从深色框架换成白色车厢后，原来这批白字直接糊在白色底板上，完全看不见。
+   车窗里的标题、副标题、谚语仍保持白色（窗外是深色雪景）。 */
+/* 统一白字：包括顶棚导航、左上「研习室」、底部标语和备案号。
+   白色框架也是白的，所以靠深色描边勾出轮廓（比纯投影更实，细体字也认得出来）。 */
+.login-page-body.dark-mode .login-nav-link,
+.login-page-body.dark-mode .login-nav-logo .serif-accent,
+.login-page-body.dark-mode .login-nav-lang,
+.login-page-body.dark-mode .login-hero-slogan,
+.login-page-body.dark-mode .login-icp,
+.login-page-body.dark-mode .login-icp a {
+  color: #fff;
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.55),
+    0 0 10px rgba(0, 0, 0, 0.35);
+}
+.login-page-body.dark-mode .login-nav-link:hover {
+  color: #fff;
+  text-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.72),
+    0 0 12px rgba(0, 0, 0, 0.5);
+}
+
+.login-hero-slogan {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 2px 0;
+  width: fit-content;
+  max-width: calc(100% - 24px);
+  /* 与「开始旅程」拉开一点距离，别贴太紧；再叠 65px 微调下移（2026-12-01）。
+     ⛔ 同样不能用 transform：≤700px 高时本块在 overflow-y:auto 容器里，会被裁掉。
+     margin 参与布局，滚动容器高度也一起长大，矮屏最多多滚一点，不会消失。 */
+  margin: 105px auto 0;
+  /* 横向右移 14px（与车窗框对位）。横向不涉及 overflow 裁剪，用 transform 即可。 */
+  transform: translateX(14px);
+  padding: 8px 14px;
+  /* 白色玻璃条：半透明白 + 模糊，边框靠更亮的高光勾出来 */
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.52), rgba(255, 255, 255, 0.36));
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  border-radius: 9999px;
+  -webkit-backdrop-filter: blur(14px) saturate(1.1);
+  backdrop-filter: blur(14px) saturate(1.1);
+  box-shadow:
+    0 10px 30px rgba(20, 40, 70, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  box-sizing: border-box;
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-size: 15px;
+  color: #fff;
+  /* 白色玻璃条上白字要靠描边立住：一圈贴边 + 一层扩散，细体也能认出来 */
+  text-shadow:
+    0 0 1px rgba(16, 28, 48, 0.74),
+    0 1px 2px rgba(16, 28, 48, 0.60),
+    0 0 10px rgba(16, 28, 48, 0.34);
+}
+/* 单项：图标 + 文字，圆角胶囊（未选中时透明，只作为 hover/选中的形状基础） */
+.slogan-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 15px;
+  border-radius: 9999px;
+  white-space: nowrap;
+  line-height: 1;
+  position: relative;
+}
+.slogan-item > i { font-size: 15px; width: 17px; text-align: center; }
+/* 「Aa」不是图标字体，单独给斜体衬线 */
+.slogan-item > i.slogan-aa {
+  font-family: 'Instrument Serif', Georgia, serif;
+  font-style: italic;
+  font-weight: 600;
+  font-size: 18px;
+  letter-spacing: -0.02em;
+}
+/* 竖线分隔：短、半透明白，和文字同一套描边 */
+.slogan-sep {
+  width: 1px;
+  height: 14px;
+  margin: 0 3px;
+  background: rgba(255, 255, 255, 0.45);
+  box-shadow: 0 0 6px rgba(0, 0, 0, 0.28);
+  flex: 0 0 auto;
+}
+/* 选中项：蓝紫渐变胶囊 + 顶边高光 + 外发光（照参考图的玻璃质感） */
+/* 选中项：只在中心点一层很淡的蓝，向外发散到无 —— 不做实心填充 */
+.slogan-item.is-on {
+  background:
+    radial-gradient(ellipse 68% 130% at 50% 50%, rgba(92, 146, 255, 0.34) 0%, rgba(92, 146, 255, 0.14) 55%, rgba(92, 146, 255, 0) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  text-shadow: 0 1px 3px rgba(10, 24, 50, 0.5);
+}
+
+/* ===== Hero 英文谚语轮播 ===== */
+.login-hero-quote {
+  margin-top: 22px;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.quote-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+.quote-en {
+  font-style: italic;
+  font-size: clamp(13px, 1.4vw, 16px);
+  letter-spacing: 0.02em;
+  color: rgba(255, 255, 255, 0.96);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.7);
+}
+.quote-en::before { content: '“'; margin-right: 4px; opacity: 0.55; }
+.quote-en::after { content: '”'; margin-left: 4px; opacity: 0.55; }
+.quote-zh {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.68);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7);
+}
+.quote-fade-enter-active, .quote-fade-leave-active { transition: opacity 520ms ease; }
+.quote-fade-enter, .quote-fade-leave-to { opacity: 0; }
+
+/* ===== 介绍弹窗 ===== */
+.intro-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.intro-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(21, 34, 56, 0.65);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+.intro-modal-panel {
+  position: relative;
+  z-index: 1;
+  width: min(600px, 92vw);
+  max-height: 80vh;
+  overflow-y: auto;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 24px 70px rgba(21, 34, 56, 0.18);
+  padding: 32px 34px 28px;
+  color: #152238;
+}
+.intro-modal-panel--wide { width: min(940px, 94vw); }
+.intro-modal-close {
+  position: absolute;
+  top: 16px;
+  right: 18px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: none;
+  background: #f0f2f1;
+  color: #667085;
+  font-size: 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 200ms ease;
+}
+.intro-modal-close:hover { background: #e2e8ef; color: #152238; }
+.intro-modal-eyebrow {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #2b8c88;
+  margin-bottom: 8px;
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+.intro-modal-title {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: #152238;
+  margin: 0 0 14px;
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+.intro-modal-body { font-size: 14px; line-height: 1.75; color: #475569; font-family: ui-sans-serif, system-ui, sans-serif; }
+
+/* 思维导图：手绘风美化预览（不内嵌完整界面） */
+.intro-mindmap-preview {
+  margin-top: 16px;
+  border: 1px solid #e2e8ef;
+  border-radius: 14px;
+  background: linear-gradient(160deg, #f7faf8 0%, #eef5f1 100%);
+  padding: 14px 16px 16px;
+}
+.mmp-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.mmp-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #2b8c88;
+  background: rgba(43, 140, 136, 0.1);
+  border: 1px solid rgba(43, 140, 136, 0.22);
+  border-radius: 999px;
+  padding: 4px 10px;
+}
+.mmp-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #7b8396;
+}
+.mmp-hint .ui-svg { font-size: 11px; color: #2b8c88; }
+.mmp {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+/* 中心主题节点 */
+.mmp-root {
+  flex-shrink: 0;
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: #fff;
+  background: linear-gradient(145deg, #34b3ab, #21807c);
+  box-shadow: 0 8px 22px rgba(43, 140, 136, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.35);
+  animation: mmp-float 3.6s ease-in-out infinite;
+}
+.mmp-root .ui-svg { font-size: 16px; margin-bottom: 2px; opacity: 0.95; }
+.mmp-root b { font-size: 15px; font-weight: 800; letter-spacing: 0.02em; }
+.mmp-root small { font-size: 10px; opacity: 0.85; letter-spacing: 0.3em; }
+@keyframes mmp-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+/* 分支列表 */
+.mmp-branches {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+.mmp-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+  transition: transform 160ms ease;
+}
+.mmp-row:hover { transform: translateX(3px); }
+/* 中心到分支的连接线 */
+.mmp-link {
+  flex-shrink: 0;
+  width: 16px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, rgba(43, 140, 136, 0.55), rgba(43, 140, 136, 0.12));
+}
+/* 分支节点胶囊 */
+.mmp-node {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1f2733;
+  border-radius: 999px;
+  padding: 5px 12px;
+  background: #fff;
+  border: 1px solid #e2e8ef;
+  box-shadow: 0 2px 6px rgba(31, 39, 51, 0.06);
+}
+.mmp-node .ui-svg { font-size: 11px; }
+.mmp-node.c0 { border-color: rgba(43, 140, 136, 0.35); color: #21807c; }
+.mmp-node.c0 .ui-svg { color: #2b8c88; }
+.mmp-node.c1 { border-color: rgba(59, 130, 246, 0.35); color: #2563eb; }
+.mmp-node.c1 .ui-svg { color: #3b82f6; }
+.mmp-node.c2 { border-color: rgba(139, 92, 246, 0.35); color: #7c3aed; }
+.mmp-node.c2 .ui-svg { color: #8b5cf6; }
+.mmp-node.c3 { border-color: rgba(245, 158, 11, 0.4); color: #d97706; }
+.mmp-node.c3 .ui-svg { color: #f59e0b; }
+/* 子知识点 chips */
+.mmp-leaf {
+  font-size: 11.5px;
+  color: #64748b;
+  background: #fff;
+  border: 1px dashed #d7e0dd;
+  border-radius: 999px;
+  padding: 2px 9px;
+  white-space: nowrap;
+}
+/* 登录 CTA */
+.mmp-cta {
+  margin-top: 14px;
+  width: 100%;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #2b8c88, #1f6f6b);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 6px 18px rgba(43, 140, 136, 0.28);
+  transition: all 200ms ease;
+}
+.mmp-cta .ui-svg { font-size: 12px; transition: transform 200ms ease; }
+.mmp-cta:hover { box-shadow: 0 10px 24px rgba(43, 140, 136, 0.38); transform: translateY(-2px); }
+.mmp-cta:hover .ui-svg { transform: translateX(3px); }
+.intro-modal-features { display: flex; flex-direction: column; gap: 8px; }
+.intro-feature-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: #475569;
+}
+.intro-feature-item .ui-svg { color: #2b8c88; font-size: 14px; width: 18px; text-align: center; flex-shrink: 0; }
+.intro-modal-divider { height: 1px; background: #e2e8ef; margin: 18px 0; }
+.intro-modal-footer {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid #e2e8ef;
+  text-align: center;
+  font-size: 12px;
+  color: #94a8b8;
+}
+.intro-code-block {
+  margin-top: 14px;
+  padding: 16px 18px;
+  border-radius: 10px;
+  background: #152238;
+  color: #dbe4ef;
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.85;
+  white-space: pre-wrap;
+}
+.intro-code-block .kw { color: #ef9ca0; }
+.intro-code-block .fn { color: #f2c94c; }
+.intro-code-block .str { color: #86d0a0; }
+.intro-code-block .cm { color: #75869a; }
+
+/* 功能亮点：卡片网格 */
+.intro-feature-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 18px;
+}
+.intro-feature-card {
+  display: flex;
+  gap: 11px;
+  padding: 13px 14px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8ef;
+}
+.intro-feature-card .ui-svg {
+  color: #2b8c88;
+  font-size: 16px;
+  width: 20px;
+  text-align: center;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.intro-feature-card strong { display: block; font-size: 13px; color: #152238; margin-bottom: 3px; }
+.intro-feature-card span { display: block; font-size: 12px; color: #667085; line-height: 1.6; }
+
+/* 常见问题：折叠问答 */
+.intro-faq-list { margin-top: 18px; display: flex; flex-direction: column; gap: 8px; }
+.intro-faq-item {
+  border: 1px solid #e2e8ef;
+  border-radius: 10px;
+  background: #f8fafc;
+  overflow: hidden;
+  transition: background 200ms ease;
+}
+.intro-faq-item[open] { background: #fff; }
+.intro-faq-item summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 12px 14px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #152238;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.intro-faq-item summary::-webkit-details-marker { display: none; }
+.intro-faq-item summary::after {
+  content: '+';
+  flex-shrink: 0;
+  font-size: 16px;
+  font-weight: 400;
+  color: #2b8c88;
+  transition: transform 220ms ease;
+}
+.intro-faq-item[open] summary::after { transform: rotate(45deg); }
+.intro-faq-item p {
+  margin: 0;
+  padding: 0 14px 12px;
+  font-size: 12.5px;
+  color: #475569;
+  line-height: 1.7;
+}
+.intro-faq-enter-active { transition: opacity 200ms ease; }
+.intro-faq-enter { opacity: 0; }
+.intro-fade-enter-active, .intro-fade-leave-active { transition: opacity 280ms ease; }
+.intro-fade-enter-from, .intro-fade-leave-to { opacity: 0; }
+
+/* ===== 登录界面层（覆盖 Hero） ===== */
+.login-auth-page {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 56px;
+  padding: 0 48px;
+}
+.login-back-btn {
+  position: absolute;
+  top: 24px;
+  left: 28px;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--ink);
+  font-size: 14px;
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  cursor: pointer;
+  transition: transform 200ms ease, box-shadow 200ms ease;
+}
+.login-back-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15); }
+
+.login-auth-brand {
+  position: absolute;
+  top: 20px;
+  right: 28px;
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: rgba(255, 255, 255, 0.85);
+  font-style: italic;
+  font-size: 20px;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.5);
+  transition: opacity 200ms ease;
+}
+.login-auth-brand:hover { opacity: 0.8; }
+
+/* 左侧文字 */
+.login-auth-hero {
+  flex: 1;
+  max-width: 560px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.hero-inner { padding: 24px 0; }
+.login-auth-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 5px;
+  color: #7fd4cc;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.login-auth-eyebrow::before {
+  content: "";
+  width: 24px;
+  height: 2px;
+  background: var(--orange);
+}
+.login-auth-h1 {
+  max-width: 700px;
+  font-size: clamp(32px, 4.5vw, 56px);
+  line-height: 1.2;
+  letter-spacing: -0.05em;
+  color: #fff;
+  margin: 0 0 24px;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.5);
+}
+.login-auth-h1 em {
+  color: var(--orange);
+  font-family: 'Instrument Serif', Georgia, serif;
+  font-weight: 500;
+  letter-spacing: -0.05em;
+}
+.login-auth-copy {
+  max-width: 480px;
+  margin: 0 0 28px;
+  color: #f0f2f1;
+  font-size: 16px;
+  line-height: 1.7;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.5);
+}
+.login-auth-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 36px;
+}
+.login-auth-meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.7);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+.meta-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--green);
+}
+.meta-dot.orange { background: var(--orange); }
+
+.login-auth-code-window {
+  width: min(100%, 480px);
+  border: 1px solid #26354b;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--ink);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.35);
+  transform: rotate(-1.5deg);
+}
+.window-bar {
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px;
+  background: #1e2c40;
+  color: #8794a7;
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 11px;
+}
+.window-dots { display: flex; gap: 6px; }
+.window-dots span {
+  width: 8px; height: 8px; border-radius: 50%; background: #6d7b8d;
+}
+.window-dots span:first-child { background: var(--orange); }
+.window-dots span:nth-child(2) { background: var(--yellow); }
+.window-dots span:nth-child(3) { background: var(--green); }
+.auth-code {
+  margin: 0;
+  padding: 18px 20px 22px;
+  color: #dbe4ef;
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.85;
+  white-space: pre-wrap;
+  overflow-x: auto;
+}
+.auth-code .kw { color: #ef9ca0; }
+.auth-code .fn { color: #f2c94c; }
+.auth-code .str { color: #86d0a0; }
+.auth-code .cm { color: #75869a; }
+
+/* ===== 右侧登录卡：整卡半透明玻璃（照「语法筑基」玻璃条质感） ===== */
+.login-auth-main {
+  flex-shrink: 0;
+  width: 486px;
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+}
+.auth-panel {
+  width: 100%;
+  max-width: 486px;
+  padding: 34px 38px 30px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 32px;
+  /* 烟熏冷色玻璃：白玻璃压在明亮雪山上会把白字吃掉，改成深色半透明 +
+     模糊，雪景仍透得出来、玻璃质感还在，白字才立得住（同「语法筑基」描边白字）。 */
+  background: linear-gradient(135deg, rgba(26, 43, 70, 0.58), rgba(14, 28, 50, 0.68));
+  -webkit-backdrop-filter: blur(28px) saturate(1.15);
+  backdrop-filter: blur(28px) saturate(1.15);
+  /* 卡片外发光：淡蓝两层向外发散，不用边框（同首页徽标光晕语言） */
+  box-shadow:
+    0 0 30px rgba(96, 152, 255, 0.32),
+    0 0 10px rgba(146, 190, 255, 0.22),
+    0 24px 64px rgba(6, 16, 34, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.42);
+  position: relative;
+  overflow: hidden;
+  color: #fff;
+}
+/* 玻璃卡上的所有文字统一白字 + 三层深色描边（比纯投影更立得住） */
+.auth-heading h2,
+.auth-heading p,
+.auth-eyebrow,
+.field label,
+.form-row,
+.form-link,
+.notice,
+.select-hint,
+.site-name,
+.site-subtitle {
+  text-shadow:
+    0 0 1px rgba(16, 28, 48, 0.72),
+    0 1px 2px rgba(16, 28, 48, 0.55),
+    0 0 10px rgba(16, 28, 48, 0.30);
+}
+.auth-heading { margin-bottom: 18px; }
+/* 注册模式：标题/副标题已省略，只留品牌小字，间距一并收掉，别让卡片白占一块 */
+.auth-heading.is-compact { margin-bottom: 12px; }
+.auth-heading.is-compact .auth-eyebrow { margin-bottom: 0; }
+.auth-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+.auth-eyebrow::before {
+  content: '';
+  width: 18px;
+  height: 2px;
+  border-radius: 2px;
+  background: rgba(146, 190, 255, 0.95);
+  box-shadow: 0 0 8px rgba(92, 146, 255, 0.6);
+}
+.auth-heading h2 {
+  margin: 0 0 6px;
+  font-size: 28px;
+  letter-spacing: -0.045em;
+  color: #fff;
+  font-family: 'Noto Serif SC', ui-serif, 'Songti SC', 'SimSun', serif;
+  font-weight: 700;
+}
+.auth-heading p { margin: 0; color: rgba(255, 255, 255, 0.86); font-size: 13px; }
+
+/* Tabs：玻璃分段 + 选中项淡蓝发散光晕（照「语法筑基」选中态） */
+.tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  padding: 5px;
+  margin-bottom: 20px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  background: rgba(255, 255, 255, 0.18);
+}
+.tab {
+  border: 0;
+  border-radius: 9999px;
+  padding: 11px;
+  color: rgba(255, 255, 255, 0.78);
+  background: transparent;
+  font-size: 13px;
+  font-weight: 750;
+  transition: all 220ms ease;
+  cursor: pointer;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  text-shadow: 0 1px 2px rgba(16, 28, 48, 0.5);
+}
+.tab:not(.active):hover { color: #fff; background: rgba(255, 255, 255, 0.12); }
+.tab.active {
+  color: #fff;
+  background:
+    radial-gradient(ellipse 70% 130% at 50% 50%, rgba(92, 146, 255, 0.42) 0%, rgba(92, 146, 255, 0.16) 58%, rgba(92, 146, 255, 0) 100%),
+    rgba(255, 255, 255, 0.20);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 2px 10px rgba(20, 40, 80, 0.12);
+}
+
+/* Form：输入框改玻璃槽 + 大圆角 */
+.form { display: flex; flex-direction: column; }
+.field { margin-bottom: 16px; }
+.field label {
+  display: block;
+  margin-bottom: 7px;
+  color: rgba(255, 255, 255, 0.94);
+  font-size: 12px;
+  font-weight: 750;
+}
+.field label .req { color: #ffb2a5; }
+.field input {
+  width: 100%;
+  height: 50px;
+  padding: 0 16px;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 14px;
+  outline: none;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 14px;
+  transition: border-color 200ms, box-shadow 200ms, background 200ms;
+  box-sizing: border-box;
+  font-family: inherit;
+  text-shadow: 0 1px 2px rgba(16, 28, 48, 0.45);
+}
+.input-wrap { position: relative; width: 100%; }
+.field input:focus {
+  border-color: rgba(170, 205, 255, 0.92);
+  background: rgba(255, 255, 255, 0.20);
+  box-shadow: 0 0 0 3px rgba(92, 146, 255, 0.28), 0 0 16px rgba(92, 146, 255, 0.20);
+}
+.field input::placeholder { color: rgba(255, 255, 255, 0.62); }
+.field input:-webkit-autofill,
+.field input:-webkit-autofill:hover,
+.field input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #fff;
+  -webkit-box-shadow: 0 0 0 1000px rgba(18, 34, 60, 0.6) inset;
+  transition: background-color 9999s ease-in-out 0s;
+}
+.password-input { padding-right: 52px !important; }
+
+/* 注册：邮箱验证码（输入框 + 获取按钮同行） */
+.code-row { display: flex; gap: 8px; align-items: stretch; }
+.code-row input { flex: 1 1 auto; width: auto; min-width: 0; }
+.code-btn {
+  flex: 0 0 auto;
+  height: 50px;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 200ms, border-color 200ms, opacity 200ms;
+}
+.code-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.24);
+  border-color: rgba(170, 205, 255, 0.92);
+}
+.code-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+/* 注册：在「邮箱验证码 / 邀请码」标签右侧挂一个切换小按钮（低调，不打扰普通用户） */
+.field label.label-with-swap { display: flex; align-items: center; gap: 8px; }
+.label-swap {
+  margin-left: auto;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 11.5px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  opacity: 0.85;
+  transition: color 180ms, opacity 180ms;
+}
+.label-swap .ui-svg { font-size: 10.5px; }
+.label-swap:hover {
+  color: #fff;
+  opacity: 1;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 640px) {
+  .code-btn { padding: 0 11px; font-size: 12.5px; }
+}
+.toggle-password {
+  position: absolute;
+  top: 50%; right: 12px;
+  width: 32px; height: 32px;
+  display: grid; place-items: center;
+  border: 0; color: rgba(255, 255, 255, 0.78);
+  background: transparent;
+  transform: translateY(-50%);
+  cursor: pointer;
+  font-size: 15px;
+  text-shadow: 0 1px 2px rgba(16, 28, 48, 0.5);
+}
+.toggle-password:hover { color: #fff; }
+
+.form-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 4px 0 16px;
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 12px;
+}
+.check { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; }
+.check input { accent-color: #6e9dff; width: 14px; height: 14px; }
+.form-link {
+  border: 0; padding: 0;
+  color: #dbe8ff;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.form-link:hover { text-decoration: underline; }
+.form-link.back-link { display: block; text-align: center; margin: 14px auto 0; width: 100%; }
+
+/* 主按钮：蓝色胶囊 + 淡蓝外发光（同「语法筑基」光晕语言） */
+.submit {
+  width: 100%;
+  height: 50px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 9999px;
+  color: #fff;
+  background: linear-gradient(135deg, rgba(92, 146, 255, 0.92), rgba(62, 106, 214, 0.88));
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: all 220ms ease;
+  box-shadow: 0 0 20px rgba(92, 146, 255, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.38);
+  text-shadow: 0 1px 3px rgba(10, 24, 50, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.submit:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 28px rgba(92, 146, 255, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+.submit:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+.notice {
+  min-height: 18px;
+  margin-top: 12px;
+  font-size: 12px;
+  text-align: center;
+  transition: color 200ms;
+}
+.notice.error { color: #ffc0b6; }
+.notice.success { color: #b9f0c9; }
+
+/* 站点选择 */
+.select-site .select-hint { color: rgba(255, 255, 255, 0.86); font-size: 13px; margin: 0 0 16px; }
+.site-cards { display: flex; flex-direction: column; gap: 12px; }
+.site-card {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 220ms ease;
+  text-align: left;
+}
+.site-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, rgba(146, 190, 255, 0.95), rgba(92, 146, 255, 0.45));
+  opacity: 0;
+  transition: opacity 220ms ease;
+}
+.site-card:hover {
+  border-color: rgba(170, 205, 255, 0.9);
+  background: rgba(255, 255, 255, 0.22);
+  box-shadow: 0 8px 24px rgba(20, 40, 80, 0.16), 0 0 18px rgba(92, 146, 255, 0.22);
+  transform: translateY(-1px);
+}
+.site-card:hover::before { opacity: 1; }
+.site-logo-mark {
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+}
+.site-logo-mark svg { display: block; }
+.site-logo-mark--fallback {
+  border-radius: 13px;
+  background: rgba(92, 146, 255, 0.34);
+  color: #fff;
+}
+.site-logo-mark--fallback .ui-svg { font-size: 22px; }
+.site-card-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.site-name {
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: #fff;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+}
+.site-subtitle { font-size: 12px; color: rgba(255, 255, 255, 0.78); }
+
+/* 响应式 */
+@media (max-width: 900px) {
+  .login-auth-page { flex-direction: column; gap: 28px; padding: 80px 24px 40px; overflow-y: auto; }
+  .login-auth-hero { display: none; }
+  .login-auth-main { padding: 0; }
+}
+/* 顶栏切汉堡只留给手机；竖屏 iPad 768/820px 仍需桌面胶囊导航 */
+@media (max-width: 700px) {
+  .login-nav-desktop { display: none; }
+  .login-menu-btn { display: flex; }
+  /* ≤700 遮罩层已隐藏（见文件开头），桌面那套 ±14/9px 的横移是给车窗框对位用的，
+     这里没有参照物，留着只会让标签条/正文整体偏左 9px、左右留白差 18px，全部归零。 */
+  .login-hero-body { transform: none; }
+  .login-hero-slogan { transform: none; }
+}
+@media (max-width: 480px) {
+  .intro-feature-cards { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) {
+  .login-hero-heading .heading-line-1 { margin-left: -45px; }
+  .login-hero-heading-sub { margin-left: 45px; }
+  .auth-panel { padding: 25px 20px; }
+  /* 手机上 5 个标语**必须排成一行**（2026-12-02 小江：两排太散、太占位置）。
+     做法：nowrap 强制单行 + 字号随视口收缩（320px 时 9.5px 封底），
+     同时把图标、内外间距压薄，让 5 项在 320~430px 宽都放得下。
+     竖线（.slogan-sep）在手机上隐藏，靠间距分隔。 */
+  .login-hero-slogan {
+    flex-wrap: nowrap;
+    font-size: clamp(9.5px, 2.9vw, 11.4px);
+    gap: 0;
+    padding: 6px 4px;
+    max-width: calc(100% - 16px);
+  }
+  .slogan-item {
+    padding: 4px 2px;
+    gap: 3px;
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+  .slogan-item > span { white-space: nowrap; }
+  .slogan-item > i { font-size: 11px; width: 12px; }
+  .slogan-item > i.slogan-aa { font-size: 13px; }
+  .slogan-sep { display: none; }
+  .login-hero-quote { margin-top: 18px; }
+  .mmp-root { width: 72px; height: 72px; }
+  .mmp-root b { font-size: 13px; }
+  .mmp-hint { display: none; }
+  .mmp-leaf { display: none; }
+}
+@media (max-height: 700px) {
+  /* 矮屏是另一套紧凑排版（padding 6vh + form 间距 40px），桌面那个「上移 66px」在这里
+     会把内容顶到导航底下，按比例收到 30px；max() 兜住更矮的窗口不至于压成负数。
+     padding-bottom 给底部 fixed 的备案号让位，否则滚到底时最后一行会被盖住。 */
+  .login-hero-body { padding-top: max(0px, calc(6vh - 30px)); padding-bottom: 40px; overflow-y: auto; }
+  .login-hero-form { margin-top: 40px; }
+  /* 桌面 105px 的标签条间距在 700px 高的窗口里会把标签条压到备案号上（原来更糟：
+     标签条下半截直接被 overflow 裁掉），这里收到 36px，700px 高时正好留 15px 间隙。 */
+  .login-hero-slogan { margin-top: 36px; }
+  .login-hero-quote { margin-top: 14px; }
+  .mmp-root { width: 72px; height: 72px; }
+  .mmp-root b { font-size: 13px; }
+  .mmp-hint { display: none; }
+  .mmp-leaf { display: none; }
+}
+
+/* ===== 网站备案信息（工信部 / 公安） ===== */
+.login-icp {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 60;
+  padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 12px;
+  color: rgba(255,255,255,0.65);
+  pointer-events: none;
+}
+
+/* 手机 + 平板隐藏备案号（2026-12-01 用户再次要求）：小屏上底部那行会和标签条抢位置，
+   叠在一起很难看。
+   · max-width:1024px —— 覆盖 iPad 竖屏 768 与横屏 1024；
+   · pointer:coarse —— 兜住 iPad Pro 12.9 横屏 1366 这类「大屏但仍是平板」的触屏设备。
+   ⚠️ 必须放在 .login-icp 基础规则**之后**：同特异性下后写的赢，
+      放前面会被后面的 display:flex 直接覆盖（第一次就踩了这个）。
+   首页底部与「设置 → 关于」仍保留完整号码，合规展示不受影响。 */
+@media (max-width: 1024px), (pointer: coarse) {
+  .login-icp { display: none; }
+}
+.login-icp a {
+  color: rgba(255,255,255,0.65);
+  text-decoration: none;
+  transition: color 0.2s;
+  pointer-events: auto;
+}
+.login-icp a:hover {
+  color: #ffffff;
+  text-decoration: underline;
+}
+
+.dark-mode .login-icp {
+  color: rgba(255,255,255,0.55);
+}
+
+/* ⚠️ 这里原本还有一份**完全重复**的 .login-icp 定义（属性几乎一样），
+   它排在 @media (max-width:1024px){ .login-icp{display:none} } 之后，
+   同特异性下把隐藏规则又盖回 display:flex —— 平板隐藏备案号失效就是它造成的（2026-11-30 删）。
+   保留上面 1353 行那一份即可。 */
+.login-icp-icon {
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+  pointer-events: none;
+  opacity: 0.95;
+}

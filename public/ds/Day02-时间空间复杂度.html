@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第 1 讲 · 时间与空间复杂度 · 别被大 O 骗了</title>
+<link rel="stylesheet" href="../shared/ds-common.css">
+<style>
+  /* 本页专属：复杂度记号一律等宽；表格首列是 O(…) 记号 */
+  .opts{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+  .opt{font-family:Consolas,monospace}
+  td:first-child{font-family:Consolas,monospace;color:#6c5ce7;font-weight:600}
+  .viz .cap{margin-top:8px}
+</style>
+<script src="../shared/ds-core.js" defer></script>
+</head>
+<body data-ds-home="/ds" data-ds-lecture="1" data-ds-total="9" data-ds-next="Day03-顺序表.html" data-ds-next-name="顺序表">
+
+<div class="blob b1"></div>
+<div class="blob b2"></div>
+<div class="blob b3"></div>
+
+<div class="wrap">
+
+  <!-- HERO -->
+  <div class="hero glass">
+    <span class="tag">第 1 讲 · 复杂度</span>
+    <h1>大 O 到底在算什么？<br><span class="hl">别让"背过 O(n²)"骗了你</span></h1>
+    <p>同一段代码，n=10 和 n=1000000 跑起来是天壤之别。这一节我们就搞清楚：怎么用一个数学符号，把算法的"脾气"说清楚。</p>
+    <div class="meta">
+      <span>⏱ 建议 50 分钟</span>
+      <span>🎯 学完能：一眼看穿一段代码的复杂度</span>
+    </div>
+  </div>
+
+  <nav class="glass">
+    <a href="#why">为什么要算</a>
+    <a href="#bigO">大 O 是什么</a>
+    <a href="#count">怎么数</a>
+    <a href="#common">常见复杂度</a>
+    <a href="#space">空间复杂度</a>
+    <a href="#trap">最容易错的坑</a>
+  </nav>
+
+  <!-- WHY -->
+  <section class="glass" id="why">
+    <h2><span class="num">1</span>为什么要搞复杂度？</h2>
+    <p class="lead">你写代码跑一次，1 毫秒和 3 毫秒，肉眼根本分不出来。但当 n 从 100 涨到 100 万呢？</p>
+
+    <p>举个最扎心的例子：在一个长度为 n 的数组里找某个数。</p>
+    <pre><span class="cm">// 写法 A：从头到尾挨个找</span>
+<span class="kw">int</span> <span class="fn">find</span>(<span class="kw">int</span> a[], <span class="kw">int</span> n, <span class="kw">int</span> x) {
+    <span class="kw">for</span> (<span class="kw">int</span> i = <span class="num-l">0</span>; i &lt; n; i++)
+        <span class="kw">if</span> (a[i] == x) <span class="kw">return</span> i;
+    <span class="kw">return</span> -<span class="num-l">1</span>;
+}
+
+<span class="cm">// 写法 B：数组已经排好序了，用二分法</span>
+<span class="kw">int</span> <span class="fn">binarySearch</span>(<span class="kw">int</span> a[], <span class="kw">int</span> n, <span class="kw">int</span> x) {
+    <span class="kw">int</span> lo = <span class="num-l">0</span>, hi = n - <span class="num-l">1</span>;
+    <span class="kw">while</span> (lo &lt;= hi) {
+        <span class="kw">int</span> mid = (lo + hi) / <span class="num-l">2</span>;
+        <span class="kw">if</span> (a[mid] == x) <span class="kw">return</span> mid;
+        <span class="kw">else if</span> (a[mid] &lt; x) lo = mid + <span class="num-l">1</span>;
+        <span class="kw">else</span> hi = mid - <span class="num-l">1</span>;
+    }
+    <span class="kw">return</span> -<span class="num-l">1</span>;
+}</pre>
+
+    <p>n = 1000 的时候：A 最坏要查 1000 次，B 最坏只要查 10 次。<br>
+    n = 1000000 的时候：A 要查 100 万次，B 还是只要查 20 次。</p>
+
+    <div class="note soft">
+      <b>说白了：</b>复杂度不是在算"这个程序跑几秒"，而是在算——<b>当数据量涨 10 倍、100 倍、1000 倍的时候，程序要多干多少活。</b>
+    </div>
+  </section>
+
+  <!-- BIG O -->
+  <section class="glass" id="bigO">
+    <h2><span class="num">2</span>大 O 到底在描述什么？</h2>
+    <p>课本上写得很吓人："T(n) = O(f(n)) 表示存在常数 C……"。别背。</p>
+    <p>你就记一句话：</p>
+    <div class="note good">
+      <b>大 O 描述的是"增长速度"，不是具体次数。</b><br>
+      它扔掉了所有常数，只保留"随着 n 变大，干活量大概是怎么涨的"。
+    </div>
+
+    <h3>扔掉常数，扔掉低阶</h3>
+    <p>假设某段代码实际执行次数是 <code>T(n) = 3n² + 5n + 100</code>。</p>
+    <p>当 n 很小（比如 n=10），那 100 还真有点分量。但 n=10000 时：</p>
+    <div class="tbl-scroll"><table>
+      <tr><th>项</th><th>n=10000 时的值</th><th>占比</th></tr>
+      <tr><td>3n²</td><td>3 亿</td><td>≈ 99.99%</td></tr>
+      <tr><td>5n</td><td>5 万</td><td>≈ 0.017%</td></tr>
+      <tr><td>100</td><td>100</td><td>≈ 0.00003%</td></tr>
+    </table></div>
+    <p>所以直接写成 <code>O(n²)</code> 就行。后面那两项在 n 大到一定程度，连零头都算不上。</p>
+
+    <div class="note warn">
+      <b>新手最容易钻的牛角尖：</b>"那 n=10 的时候，5n+100 不就比 3n² 还大吗？"<br>
+      是的。但复杂度分析的前提是 <b>n 趋向无穷大</b>——我们关心的是大规模数据下谁扛得住，不是小数据下谁快几毫秒。
+    </div>
+  </section>
+
+  <!-- COUNT -->
+  <section class="glass" id="count">
+    <h2><span class="num">3</span>拿到一段代码，怎么数？</h2>
+
+    <h3>规则 ①：顺序执行 → 相加，保留大的</h3>
+<pre><span class="fn">foo1</span>(n);   <span class="cm">// 假设 O(n)</span>
+<span class="fn">foo2</span>(n);   <span class="cm">// 假设 O(n²)</span></pre>
+    <p>总复杂度 = O(n) + O(n²) = <b>O(n²)</b>（取大的那个）。</p>
+
+    <h3>规则 ②：嵌套循环 → 相乘</h3>
+<pre><span class="kw">for</span> (<span class="kw">int</span> i = <span class="num-l">0</span>; i &lt; n; i++)        <span class="cm">// 跑 n 次</span>
+    <span class="kw">for</span> (<span class="kw">int</span> j = <span class="num-l">0</span>; j &lt; n; j++)    <span class="cm">// 里面又跑 n 次</span>
+        <span class="fn">printf</span>(<span class="st">"*"</span>);            <span class="cm">// 总共 n × n = n² 次</span></pre>
+    <p>结果 = <code>O(n²)</code>。</p>
+
+    <h3>规则 ③：每次砍一半 → O(log n)</h3>
+    <p>这是最容易被漏掉的。看这段：</p>
+<pre><span class="kw">int</span> i = <span class="num-l">1</span>;
+<span class="kw">while</span> (i &lt; n) {
+    i = i * <span class="num-l">2</span>;   <span class="cm">// 1 → 2 → 4 → 8 → 16 → ...</span>
+}</pre>
+
+    <div class="viz">
+      <svg viewBox="0 0 700 130" width="100%" height="130">
+        <rect x="10" y="40" width="60" height="50" rx="8" fill="#a8d8ff"/>
+        <text x="40" y="70" text-anchor="middle" font-size="13" fill="#1f2447">n</text>
+        <rect x="100" y="40" width="60" height="50" rx="8" fill="#b8e0ff"/>
+        <text x="130" y="70" text-anchor="middle" font-size="13" fill="#1f2447">n/2</text>
+        <rect x="190" y="40" width="60" height="50" rx="8" fill="#c8e8ff"/>
+        <text x="220" y="70" text-anchor="middle" font-size="13" fill="#1f2447">n/4</text>
+        <rect x="280" y="40" width="60" height="50" rx="8" fill="#d8f0ff"/>
+        <text x="310" y="70" text-anchor="middle" font-size="13" fill="#1f2447">n/8</text>
+        <text x="370" y="70" font-size="20" fill="#8B7CF6">...</text>
+        <rect x="420" y="40" width="60" height="50" rx="8" fill="#e9e4ff"/>
+        <text x="450" y="70" text-anchor="middle" font-size="13" fill="#1f2447">1</text>
+        <line x1="70" y1="65" x2="100" y2="65" stroke="#8B7CF6" stroke-width="2" marker-end="url(#arr)"/>
+        <line x1="160" y1="65" x2="190" y2="65" stroke="#8B7CF6" stroke-width="2" marker-end="url(#arr)"/>
+        <line x1="250" y1="65" x2="280" y2="65" stroke="#8B7CF6" stroke-width="2" marker-end="url(#arr)"/>
+        <line x1="340" y1="65" x2="420" y2="65" stroke="#8B7CF6" stroke-width="2" stroke-dasharray="4,3" marker-end="url(#arr)"/>
+        <text x="200" y="115" text-anchor="middle" font-size="13" fill="#5a6088">每次砍一半，砍到 1 需要 log₂(n) 步</text>
+        <defs><marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#8B7CF6"/></marker></defs>
+      </svg>
+      <div class="cap">对半砍的循环，复杂度一定是 log n，n 涨再大也只是多走几步</div>
+    </div>
+
+    <h3>规则 ④：默认算"最坏情况"</h3>
+    <p>上面那个 find 函数，要找的数可能在第一个位置（最好 O(1)），也可能在最后（最坏 O(n)）。<br>
+    考试和工程上，<b>没特别说明就按最坏情况算</b>。因为我们要保证任何输入下都不翻车。</p>
+  </section>
+
+  <!-- COMMON -->
+  <section class="glass" id="common">
+    <h2><span class="num">4</span>常见复杂度家族（从最好到最差）</h2>
+    <p>把下面这张图刻进脑子。以后看代码，先在心里对号入座。</p>
+
+    <div class="viz">
+      <svg viewBox="0 0 700 320" width="100%" height="320" id="curveChart">
+        <line x1="50" y1="280" x2="680" y2="280" stroke="#8890b8" stroke-width="1.5"/>
+        <line x1="50" y1="20" x2="50" y2="280" stroke="#8890b8" stroke-width="1.5"/>
+        <text x="365" y="305" text-anchor="middle" font-size="12" fill="#5a6088">n（数据规模）→</text>
+        <text x="20" y="150" font-size="12" fill="#5a6088" transform="rotate(-90 20 150)">耗时 →</text>
+
+        <!-- O(1) -->
+        <path class="cCurve" data-target="3" d="M50,260 L680,260" stroke="#6ad9a6" stroke-width="2.5" fill="none"/>
+        <text x="685" y="264" font-size="12" fill="#27ae60">O(1)</text>
+
+        <!-- O(log n) -->
+        <path class="cCurve" data-target="3" d="M50,260 Q 200,200 400,180 T 680,170" stroke="#12B7F5" stroke-width="2.5" fill="none"/>
+        <text x="685" y="174" font-size="12" fill="#12B7F5">O(log n)</text>
+
+        <!-- O(n) -->
+        <path class="cCurve" data-target="3" d="M50,260 L680,120" stroke="#8B7CF6" stroke-width="2.5" fill="none"/>
+        <text x="685" y="124" font-size="12" fill="#8B7CF6">O(n)</text>
+
+        <!-- O(n log n) -->
+        <path class="cCurve" data-target="3" d="M50,260 Q 300,200 500,130 T 680,70" stroke="#f4b942" stroke-width="2.5" fill="none"/>
+        <text x="685" y="74" font-size="12" fill="#d68910">O(n log n)</text>
+
+        <!-- O(n²) -->
+        <path class="cCurve" data-target="3" d="M50,260 Q 300,250 500,180 T 680,30" stroke="#FF6B9D" stroke-width="2.5" fill="none"/>
+        <text x="685" y="34" font-size="12" fill="#e84393">O(n²)</text>
+
+        <!-- O(2^n) -->
+        <path class="cCurve" data-target="3" d="M50,260 Q 200,258 350,240 Q 450,210 500,140 Q 550,60 580,25" stroke="#e74c3c" stroke-width="2.5" fill="none"/>
+        <text x="585" y="28" font-size="11" fill="#e74c3c">O(2ⁿ)</text>
+      </svg>
+      <div class="cap">蓝绿色线很稳（好算法），红色线直接冲出图外（n 一大就死）</div>
+    </div>
+
+    <div class="matrix">
+      <div class="mc c1"><div class="big">O(1)</div><div class="lab">常数<br>取数组第 i 项</div></div>
+      <div class="mc clog"><div class="big">O(log n)</div><div class="lab">对数<br>二分查找</div></div>
+      <div class="mc cn"><div class="big">O(n)</div><div class="lab">线性<br>遍历数组</div></div>
+      <div class="mc cnlog"><div class="big">O(n log n)</div><div class="lab">线性对数<br>快排/归并</div></div>
+      <div class="mc cn2"><div class="big">O(n²)</div><div class="lab">平方<br>冒泡/选择</div></div>
+      <div class="mc c2n"><div class="big">O(2ⁿ)</div><div class="lab">指数<br>朴素递归斐波那契</div></div>
+      <div class="mc cnf"><div class="big">O(n!)</div><div class="lab">阶乘<br>全排列暴力</div></div>
+    </div>
+
+    <div class="note soft">
+      <b>记忆顺序（从快到慢）：</b><br>
+      O(1) ＜ O(log n) ＜ O(n) ＜ O(n log n) ＜ O(n²) ＜ O(2ⁿ) ＜ O(n!)
+    </div>
+  </section>
+
+  <!-- SPACE -->
+  <section class="glass" id="space">
+    <h2><span class="num">5</span>空间复杂度：程序"占了多少内存"</h2>
+    <p>时间复杂度算"干活步数"，空间复杂度算"额外开了多大内存"。</p>
+
+    <h3>只算"辅助空间"，不算输入本身</h3>
+    <p>函数传进来一个长度为 n 的数组 a[]，这个 a 是输入，<b>不算</b>你的空间开销。我们看的是你在函数里面<b>额外</b>开了多少变量、数组。</p>
+
+<pre><span class="cm">// 空间 O(1)：只用了几个临时变量</span>
+<span class="kw">int</span> <span class="fn">sum</span>(<span class="kw">int</span> a[], <span class="kw">int</span> n) {
+    <span class="kw">int</span> s = <span class="num-l">0</span>;          <span class="cm">// 只多了一个 s</span>
+    <span class="kw">for</span> (<span class="kw">int</span> i = <span class="num-l">0</span>; i &lt; n; i++) s += a[i];
+    <span class="kw">return</span> s;
+}
+
+<span class="cm">// 空间 O(n)：额外开了一个和输入一样大的数组</span>
+<span class="kw">void</span> <span class="fn">copyArray</span>(<span class="kw">int</span> a[], <span class="kw">int</span> n) {
+    <span class="kw">int</span> *tmp = <span class="fn">malloc</span>(<span class="kw">sizeof</span>(<span class="kw">int</span>) * n);  <span class="cm">// 多了 n 个 int</span>
+    <span class="cm">// ...用 tmp 干活</span>
+    <span class="fn">free</span>(tmp);
+}</pre>
+
+    <h3>递归的空间开销藏在"调用栈"里</h3>
+    <p>这个非常容易漏！看下面这个阶乘：</p>
+<pre><span class="kw">int</span> <span class="fn">fact</span>(<span class="kw">int</span> n) {
+    <span class="kw">if</span> (n &lt;= <span class="num-l">1</span>) <span class="kw">return</span> <span class="num-l">1</span>;
+    <span class="kw">return</span> n * <span class="fn">fact</span>(n - <span class="num-l">1</span>);
+}</pre>
+
+    <div class="viz">
+      <svg viewBox="0 0 700 180" width="100%" height="180">
+        <rect x="30" y="20" width="120" height="40" rx="8" fill="#a8d8ff"/>
+        <text x="90" y="45" text-anchor="middle" font-size="13" fill="#1f2447">fact(5)</text>
+        <rect x="180" y="60" width="120" height="40" rx="8" fill="#b8e0ff"/>
+        <text x="240" y="85" text-anchor="middle" font-size="13" fill="#1f2447">fact(4)</text>
+        <rect x="330" y="100" width="120" height="40" rx="8" fill="#c8e8ff"/>
+        <text x="390" y="125" text-anchor="middle" font-size="13" fill="#1f2447">fact(3)</text>
+        <rect x="480" y="140" width="120" height="40" rx="8" fill="#d8f0ff"/>
+        <text x="540" y="165" text-anchor="middle" font-size="13" fill="#1f2447">fact(2) → fact(1)</text>
+        <line x1="150" y1="40" x2="180" y2="70" stroke="#8B7CF6" stroke-width="2" marker-end="url(#arr2)"/>
+        <line x1="300" y1="80" x2="330" y2="110" stroke="#8B7CF6" stroke-width="2" marker-end="url(#arr2)"/>
+        <line x1="450" y1="120" x2="480" y2="150" stroke="#8B7CF6" stroke-width="2" marker-end="url(#arr2)"/>
+        <defs><marker id="arr2" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#8B7CF6"/></marker></defs>
+      </svg>
+      <div class="cap">每次调用都要在栈里留一个"现场"，n 层递归 = O(n) 栈空间</div>
+    </div>
+
+    <div class="note warn">
+      <b>别只看时间！</b>递归看起来代码很短，但每次递归调用都要在内存里存一层"现场"（返回地址、参数、局部变量）。<br>
+      上面那个 fact：时间 O(n)，<b>空间也是 O(n)</b>（因为递归深度是 n 层）。
+    </div>
+  </section>
+
+  <!-- TRAP -->
+  <section class="glass" id="trap">
+    <h2><span class="num">6</span>最容易踩的 4 个坑</h2>
+
+    <h3>坑 1：循环里有 break，还是 O(n) 吗？</h3>
+<pre><span class="kw">for</span> (<span class="kw">int</span> i = <span class="num-l">0</span>; i &lt; n; i++) {
+    <span class="kw">if</span> (a[i] == x) <span class="kw">break</span>;
+}</pre>
+    <p>最好情况 O(1)，平均 O(n/2)，最坏 O(n)。<b>没特别说明就答 O(n)</b>。</p>
+
+    <h3>坑 2：嵌套循环，但次数不一样</h3>
+<pre><span class="kw">for</span> (<span class="kw">int</span> i = <span class="num-l">0</span>; i &lt; n; i++)
+    <span class="kw">for</span> (<span class="kw">int</span> j = <span class="num-l">0</span>; j &lt; m; j++)
+        <span class="fn">foo</span>();</pre>
+    <p>这是 <b>O(n × m)</b>，不是 O(n²)。别看到两层就条件反射写 n²。</p>
+
+    <h3>坑 3：循环变量每次 +1 还是 ×2</h3>
+<pre><span class="kw">for</span> (<span class="kw">int</span> i = <span class="num-l">1</span>; i &lt; n; i = i * <span class="num-l">2</span>) <span class="fn">foo</span>();</pre>
+    <p>是 <b>O(log n)</b>！不是 O(n)。因为 i 从 1 涨到 n，每次翻倍，只要 log₂(n) 次。</p>
+
+    <h3>坑 4：调用一个不知道复杂度的函数</h3>
+    <p>如果你调的是排序函数，那它通常是 O(n log n)。嵌套进去的话，整段就是 O(n · n log n) = O(n² log n)。<br>
+    <b>老老实实把被调函数的复杂度乘进去，别脑补。</b></p>
+  </section>
+
+  <!-- TEST -->
+
+  <div class="footer">
+    Day 02 · 时间与空间复杂度 · 下一节：顺序表<br>
+    <span style="font-size:12px;color:#9aa0c8">把这一讲的复杂度结论，带去顺序表里对一遍。</span>
+  </div>
+
+</div>
+
+<script>
+
+  // 曲线动画
+  // ⚠️ getTotalLength 只在真正支持 SVG 的浏览器上有；取不到就跳过动画，
+  //    绝不能让它抛异常，把后面整段脚本（含动画）一起带走。
+  const curves = document.querySelectorAll('.cCurve');
+  const canLen = c => typeof c.getTotalLength === 'function';
+  curves.forEach(c=>{
+    if(!canLen(c)) return;
+    const len = c.getTotalLength();
+    c.style.strokeDasharray = len;
+    c.style.strokeDashoffset = len;
+  });
+  const io2 = new IntersectionObserver(entries=>{
+    entries.forEach(e=>{
+      if(e.isIntersecting && canLen(e.target)){
+        const len = e.target.getTotalLength();
+        e.target.style.transition = 'stroke-dashoffset 1.5s ease';
+        e.target.style.strokeDashoffset = 0;
+      }
+    });
+  },{threshold:.3});
+  curves.forEach(c=>io2.observe(c));
+
+</script>
+
+</body>
+</html>

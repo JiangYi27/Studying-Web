@@ -1,0 +1,230 @@
+{
+ "generatedAt": "2026-10-28T11:49:26",
+ "columns": [
+  {
+   "key": "ds",
+   "name": "数据结构",
+   "route": "/ds",
+   "icon": "fa-solid fa-diagram-project",
+   "intro": "顺序存储与链式存储 · 每一讲都带可运行代码与图解",
+   "lectures": [
+    {
+     "no": 1,
+     "file": "Day02-时间空间复杂度.html",
+     "title": "时间与空间复杂度",
+     "nav": "复杂度",
+     "min": 4,
+     "prev": "",
+     "next": "Day03-顺序表.html"
+    },
+    {
+     "no": 2,
+     "file": "Day03-顺序表.html",
+     "title": "顺序表",
+     "nav": "顺序表",
+     "min": 7,
+     "prev": "Day02-时间空间复杂度.html",
+     "next": "Day04-单链表.html"
+    },
+    {
+     "no": 3,
+     "file": "Day04-单链表.html",
+     "title": "单链表",
+     "nav": "单链表",
+     "min": 23,
+     "prev": "Day03-顺序表.html",
+     "next": "Day05-双链表.html"
+    },
+    {
+     "no": 4,
+     "file": "Day05-双链表.html",
+     "title": "双链表",
+     "nav": "双链表",
+     "min": 20,
+     "prev": "Day04-单链表.html",
+     "next": "Day06-循环链表.html"
+    },
+    {
+     "no": 5,
+     "file": "Day06-循环链表.html",
+     "title": "循环链表",
+     "nav": "循环链表",
+     "min": 20,
+     "prev": "Day05-双链表.html",
+     "next": "Day07-综合复习.html"
+    },
+    {
+     "no": 6,
+     "file": "Day07-综合复习.html",
+     "title": "四表归一 · 六道例题",
+     "nav": "综合复习",
+     "min": 30,
+     "prev": "Day06-循环链表.html",
+     "next": "Day08-栈.html"
+    },
+    {
+     "no": 7,
+     "file": "Day08-栈.html",
+     "title": "栈",
+     "nav": "栈",
+     "min": 16,
+     "prev": "Day07-综合复习.html",
+     "next": "Day09-队列.html"
+    },
+    {
+     "no": 8,
+     "file": "Day09-队列.html",
+     "title": "队列",
+     "nav": "队列",
+     "min": 17,
+     "prev": "Day08-栈.html",
+     "next": "Day10-栈队列综合.html"
+    },
+    {
+     "no": 9,
+     "file": "Day10-栈队列综合.html",
+     "title": "栈队列综合 · 六道例题",
+     "nav": "综合",
+     "min": 32,
+     "prev": "Day09-队列.html",
+     "next": ""
+    }
+   ]
+  },
+  {
+   "key": "co",
+   "name": "计算机组成原理",
+   "route": "/co",
+   "icon": "fa-solid fa-microchip",
+   "intro": "从五大部件到存储系统 · 每讲都有可动手的演示",
+   "lectures": [
+    {
+     "no": 1,
+     "file": "01-计算机是什么.html",
+     "title": "计算机是什么",
+     "nav": "计算机是什么",
+     "min": 35,
+     "prev": "",
+     "next": "02-数据表示.html"
+    },
+    {
+     "no": 2,
+     "file": "02-数据表示.html",
+     "title": "数据表示",
+     "nav": "数据表示",
+     "min": 29,
+     "prev": "01-计算机是什么.html",
+     "next": "03-运算器.html"
+    },
+    {
+     "no": 3,
+     "file": "03-运算器.html",
+     "title": "运算器",
+     "nav": "运算器",
+     "min": 29,
+     "prev": "02-数据表示.html",
+     "next": "04-存储系统.html"
+    },
+    {
+     "no": 4,
+     "file": "04-存储系统.html",
+     "title": "存储系统",
+     "nav": "存储系统",
+     "min": 25,
+     "prev": "03-运算器.html",
+     "next": ""
+    }
+   ]
+  },
+  {
+   "key": "cn",
+   "name": "计算机网络",
+   "route": "/cn",
+   "icon": "fa-solid fa-network-wired",
+   "intro": "从分层模型到以太网 · 一路讲到能看懂抓包",
+   "lectures": [
+    {
+     "no": 1,
+     "file": "01-网络是什么.html",
+     "title": "网络是什么",
+     "nav": "网络是什么",
+     "min": 24,
+     "prev": "",
+     "next": "02-性能指标.html"
+    },
+    {
+     "no": 2,
+     "file": "02-性能指标.html",
+     "title": "性能指标",
+     "nav": "性能指标",
+     "min": 15,
+     "prev": "01-网络是什么.html",
+     "next": "03-物理层与链路层.html"
+    },
+    {
+     "no": 3,
+     "file": "03-物理层与链路层.html",
+     "title": "物理层与链路层",
+     "nav": "物理层",
+     "min": 15,
+     "prev": "02-性能指标.html",
+     "next": "04-以太网与交换机.html"
+    },
+    {
+     "no": 4,
+     "file": "04-以太网与交换机.html",
+     "title": "以太网与交换机",
+     "nav": "以太网",
+     "min": 57,
+     "prev": "03-物理层与链路层.html",
+     "next": ""
+    }
+   ]
+  },
+  {
+   "key": "os",
+   "name": "操作系统",
+   "route": "/os",
+   "icon": "fa-solid fa-server",
+   "intro": "从裸机到并发控制 · 每个状态机都能自己点一遍",
+   "lectures": [
+    {
+     "no": 1,
+     "file": "01-操作系统是什么.html",
+     "title": "操作系统是什么",
+     "nav": "操作系统",
+     "min": 36,
+     "prev": "",
+     "next": "02-进程与线程.html"
+    },
+    {
+     "no": 2,
+     "file": "02-进程与线程.html",
+     "title": "进程与线程",
+     "nav": "进程与线程",
+     "min": 33,
+     "prev": "01-操作系统是什么.html",
+     "next": "03-CPU调度.html"
+    },
+    {
+     "no": 3,
+     "file": "03-CPU调度.html",
+     "title": "CPU 调度",
+     "nav": "CPU 调度",
+     "min": 31,
+     "prev": "02-进程与线程.html",
+     "next": "04-同步与互斥.html"
+    },
+    {
+     "no": 4,
+     "file": "04-同步与互斥.html",
+     "title": "同步与互斥",
+     "nav": "同步与互斥",
+     "min": 33,
+     "prev": "03-CPU调度.html",
+     "next": ""
+    }
+   ]
+  }
+ ]
+}

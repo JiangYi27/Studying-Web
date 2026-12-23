@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第 1 讲 · 操作系统是什么 · 从裸机到能跑程序</title>
+<link rel="stylesheet" href="../shared/ds-common.css">
+<link rel="stylesheet" href="../shared/course.css">
+<style>
+  /* ===== 本页专属：层次图 / 双栏态 / 系统调用演示 / 利用率计算器 ===== */
+  .os-mono{font-family:Consolas,"Courier New",monospace;font-size:.94em;background:rgba(18,183,245,.09);
+    padding:1px 5px;border-radius:4px;color:#0b6a8f}
+  .os-fig{margin:18px 0}
+  .os-fig svg{display:block;width:100%;height:auto}
+
+  /* 双栏：用户看到 vs 硬件实际 */
+  .os-duo{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+  .os-duo .col{background:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.9);
+    border-radius:14px;padding:14px 16px}
+  .os-duo .col h5{margin:0 0 8px;font-size:13px;color:#3a3f60;display:flex;align-items:center;gap:6px}
+  .os-duo .col.u{border-left:3px solid #12B7F5}
+  .os-duo .col.k{border-left:3px solid #8B7CF6}
+  .os-duo ul{margin:0;padding-left:18px;font-size:13.5px;line-height:1.95;color:#4a5070}
+
+  /* 系统调用演示 */
+  .os-call{background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.9);
+    border-radius:16px;padding:16px;margin:18px 0}
+  .os-call-stage{display:grid;grid-template-columns:1fr 86px 1fr;gap:10px;align-items:stretch}
+  .os-box{border-radius:12px;padding:10px 12px;border:1.5px solid #dde3f0;background:#fff;
+    transition:border-color .18s, box-shadow .18s, background .18s;min-height:96px}
+  .os-box .hd{font-size:11px;font-weight:800;letter-spacing:.08em;color:#a0a6b8;margin-bottom:6px}
+  .os-box .bd{font-family:Consolas,"Courier New",monospace;font-size:12.5px;line-height:1.7;color:#8a90a8;
+    white-space:pre-wrap;word-break:break-word}
+  .os-box.u.on{border-color:#12B7F5;box-shadow:0 0 0 3px rgba(18,183,245,.14);background:#f5fbff}
+  .os-box.k.on{border-color:#8B7CF6;box-shadow:0 0 0 3px rgba(139,124,246,.14);background:#f9f6ff}
+  .os-box.on .hd{color:#3a3f60}
+  .os-box.on .bd{color:#1f2447}
+  .os-gate{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+  .os-gate .pill2{font-family:Consolas,monospace;font-size:11px;font-weight:700;color:#a0a6b8;
+    border:1.5px dashed #d5dae2;border-radius:20px;padding:4px 9px;transition:all .18s}
+  .os-gate.on .pill2{color:#fff;background:linear-gradient(135deg,#12B7F5,#8B7CF6);
+    border-color:transparent;box-shadow:0 4px 12px rgba(18,183,245,.35)}
+  .os-gate .arrow{font-size:11px;color:#c9cdd4}
+  .os-call-msg{margin-top:12px;background:#f7f9fc;border-radius:11px;padding:11px 13px;
+    font-size:13.5px;line-height:1.8;color:#3a3f60;min-height:56px}
+  .os-call-msg b{color:#1f2447}
+  .os-call-msg .tagx{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.06em;
+    padding:1px 7px;border-radius:20px;margin-right:6px;vertical-align:1px}
+  .os-call-msg .tagx.u{background:rgba(18,183,245,.14);color:#0b6a8f}
+  .os-call-msg .tagx.k{background:rgba(139,124,246,.16);color:#5b46c9}
+  .os-call-msg .tagx.g{background:rgba(255,107,157,.14);color:#b02a5b}
+  .os-call-ctrl{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+  .os-call-ctrl button{padding:6px 14px;border-radius:8px;border:none;cursor:pointer;font-size:12px;
+    font-weight:600;font-family:inherit;background:linear-gradient(135deg,#12B7F5,#8B7CF6);color:#fff}
+  .os-call-ctrl button.ghost{background:rgba(255,255,255,.9);color:#5a6088;border:1px solid rgba(180,190,230,.6)}
+  .os-call-ctrl button:disabled{opacity:.4;cursor:not-allowed}
+  .os-call-ctrl .cnt{margin-left:auto;font-family:Consolas,monospace;font-size:12px;color:#a0a6b8}
+
+  /* 利用率计算器 */
+  .os-calc{background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.9);
+    border-radius:16px;padding:16px;margin:16px 0}
+  .os-calc .row{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+  .os-calc label{font-size:12.5px;color:#5a6088;font-weight:600}
+  .os-calc input{width:82px;padding:6px 9px;border-radius:8px;border:1.5px solid rgba(180,190,230,.7);
+    font-family:Consolas,monospace;font-size:13px;color:#1f2447;background:#fff}
+  .os-calc input:focus{outline:none;border-color:#12B7F5}
+  .os-calc .out{font-family:Consolas,monospace;font-size:22px;font-weight:700;
+    color:#0b6a8f;margin:6px 0 4px}
+  .os-calc .out small{font-size:12px;color:#a0a6b8;font-weight:400}
+  .os-calc .barwrap{height:9px;border-radius:9px;background:#eef1f7;overflow:hidden;margin:8px 0 6px}
+  .os-calc .barfill{height:100%;border-radius:9px;background:linear-gradient(90deg,#12B7F5,#8B7CF6);
+    transition:width .3s ease}
+  .os-calc .hint{font-size:12.5px;color:#7a8194;line-height:1.75}
+
+  /* 开机链条 */
+  .os-chain{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+  .os-chain .node{flex:1 1 130px;background:rgba(255,255,255,.75);border:1px solid rgba(255,255,255,.9);
+    border-radius:12px;padding:10px 12px;position:relative}
+  .os-chain .node .n{font-family:Consolas,monospace;font-size:10.5px;font-weight:700;color:#b3b9c4}
+  .os-chain .node .t{font-size:12.5px;font-weight:700;color:#2b3038;margin:2px 0 3px}
+  .os-chain .node .d{font-size:11.5px;color:#8a90a8;line-height:1.6}
+  .os-chain .node .lv{display:inline-block;margin-top:5px;font-size:10px;font-weight:700;
+    padding:1px 6px;border-radius:20px;background:rgba(139,124,246,.13);color:#5b46c9}
+  .os-chain .node .lv.u{background:rgba(18,183,245,.13);color:#0b6a8f}
+
+  @media (max-width:720px){
+    .os-duo,.os-call-stage{grid-template-columns:1fr}
+    .os-gate{flex-direction:row;padding:4px 0}
+  }
+</style>
+<script src="../shared/ds-core.js" defer></script>
+</head>
+<body data-ds-home="/os" data-ds-lecture="1" data-ds-total="4" data-ds-next="02-进程与线程.html" data-ds-next-name="进程与线程">
+
+<div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+
+<div class="wrap">
+
+  <div class="hero glass">
+    <span class="tag">第 1 讲 · 操作系统 · 从裸机到能跑程序</span>
+    <h1>操作系统是什么 <span class="hl">—— 一台电脑的总管家</span></h1>
+    <p>你每天都在用它，却很少看见它。<b>操作系统</b>不是那个桌面壁纸，也不是「电脑自带的那个东西」——它是一层<b>站在硬件和程序之间的软件</b>：向下管住 CPU、内存、硬盘和外设，向上把这些粗糙的硬件包装成程序能用的样子。这一讲只回答一个问题：<b>为什么会存在这么一层东西，它到底替你做了什么。</b></p>
+    <div class="meta">
+      <span>🧩 两个身份：管理者 + 抽象者</span>
+      <span>🔀 并发 / 共享 / 虚拟 / 异步</span>
+      <span>🔐 用户态与内核态</span>
+      <span>📞 系统调用全过程（可交互）</span>
+      <span>⚡ CPU 利用率计算器</span>
+    </div>
+  </div>
+
+  <nav class="glass">
+    <a href="#bare">裸机上什么都没有</a>
+    <a href="#what">两个身份</a>
+    <a href="#resource">它管哪四样东西</a>
+    <a href="#feat">四大特征</a>
+    <a href="#history">发展史与两个矛盾</a>
+    <a href="#util">CPU 利用率计算器</a>
+    <a href="#mode">两种状态</a>
+    <a href="#syscall">系统调用</a>
+    <a href="#intr">中断与异常</a>
+    <a href="#kernel">内核结构</a>
+    <a href="#boot">开机全过程</a>
+    <a href="#family">常见家族</a>
+    <a href="#hands">动手</a>
+    <a href="#map">十二讲地图</a>
+    <a href="#recap">小结</a>
+    <a href="#faq">你可能想问</a>
+  </nav>
+
+  <!-- ============================================================ 1 -->
+  <section class="glass" id="bare">
+    <h2><span class="num">1</span>先想一件事：如果电脑里没有操作系统</h2>
+
+    <p class="lead">把一块主板、一个 CPU、一条内存、一块硬盘接好，通电。CPU 会做一件事：<b>从一个固定的地址取出第一条指令并执行</b>。就这一件事，没有别的。它不认识"文件"，不知道"键盘按下去了"，更不会告诉你"内存还剩多少"。</p>
+
+    <p>那如果你想在这台机器上跑一个「把 A 文件复制成 B 文件」的小程序呢？在没有操作系统的年代（比如 ENIAC 时代），你得自己做完下面这些事：</p>
+
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:22%">你要做的事</th><th style="width:40%">具体麻烦在哪</th><th style="width:38%">为什么这不是「写程序」该干的事</th></tr>
+      <tr><td><b>让硬盘转起来</b></td><td>要知道这块盘是 SATA 还是 NVMe、控制器的寄存器在哪、命令怎么发、数据从哪个扇区读</td><td>换一块硬盘，你的「复制程序」就得重写一半</td></tr>
+      <tr><td><b>决定数据放在内存哪</b></td><td>自己记录哪块内存被占了、哪块空着，还要保证别覆盖自己的代码</td><td>这不是业务逻辑，是记账；而且一旦记错就崩</td></tr>
+      <tr><td><b>把结果画到屏幕上</b></td><td>显卡的显存地址、像素格式、分辨率、光标位置</td><td>换一台显示器就可能显示不出来</td></tr>
+      <tr><td><b>防止自己把自己搞死</b></td><td>没有任何保护：一条野指针就能写到别人的数据、甚至写坏自己的指令</td><td>没有任何「隔离」的概念，一个 bug 等于整机废</td></tr>
+    </table></div>
+
+    <div class="note">
+      <b>所以操作系统的诞生不是「让电脑能开机」，而是「让写程序这件事从不可能变成可能」。</b><br>
+      它把上面这四类脏活一次性包掉，只留给你几个简单的入口：<span class="os-mono">open()</span>、<span class="os-mono">read()</span>、<span class="os-mono">write()</span>、<span class="os-mono">malloc()</span>、<span class="os-mono">printf()</span>。
+    </div>
+
+    <div class="os-fig">
+      <svg viewBox="0 0 680 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="裸机与有操作系统两种分层对比">
+        <defs>
+          <linearGradient id="gOS" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#12B7F5" stop-opacity=".9"/>
+            <stop offset="1" stop-color="#8B7CF6" stop-opacity=".9"/>
+          </linearGradient>
+        </defs>
+
+        <!-- 左：裸机 -->
+        <text x="20" y="24" font-size="13" font-weight="700" fill="#3a3f60">没有操作系统</text>
+        <rect x="20" y="38" width="290" height="46" rx="10" fill="#fff" stroke="#dde3f0"/>
+        <text x="165" y="58" font-size="12.5" text-anchor="middle" fill="#2b3038" font-weight="700">你的程序</text>
+        <text x="165" y="74" font-size="10.5" text-anchor="middle" fill="#a0a6b8">同时兼任：驱动 + 内存管理 + 文件系统</text>
+
+        <rect x="20" y="96" width="290" height="46" rx="10" fill="#fdeef4" stroke="#f7c9dc" stroke-dasharray="4 3"/>
+        <text x="165" y="118" font-size="11.5" text-anchor="middle" fill="#b02a5b">（这一层不存在）</text>
+        <text x="165" y="133" font-size="10" text-anchor="middle" fill="#c98ba7">没有任何东西帮你隔开硬件</text>
+
+        <rect x="20" y="154" width="290" height="76" rx="10" fill="#f4f6fb" stroke="#dde3f0"/>
+        <text x="165" y="180" font-size="12" text-anchor="middle" fill="#5a6088" font-weight="700">硬件</text>
+        <text x="165" y="199" font-size="10.5" text-anchor="middle" fill="#8a90a8">CPU · 内存 · 硬盘 · 显卡 · 网卡</text>
+        <text x="165" y="217" font-size="10" text-anchor="middle" fill="#a0a6b8">每个型号的用法都不一样</text>
+
+        <!-- 右：有 OS -->
+        <text x="370" y="24" font-size="13" font-weight="700" fill="#3a3f60">有操作系统</text>
+        <rect x="370" y="38" width="290" height="46" rx="10" fill="#fff" stroke="#dde3f0"/>
+        <text x="515" y="58" font-size="12.5" text-anchor="middle" fill="#2b3038" font-weight="700">你的程序</text>
+        <text x="515" y="74" font-size="10.5" text-anchor="middle" fill="#a0a6b8">只关心业务：打开文件、读、算、写</text>
+
+        <rect x="370" y="92" width="290" height="54" rx="10" fill="url(#gOS)"/>
+        <text x="515" y="114" font-size="12.5" text-anchor="middle" fill="#fff" font-weight="700">操作系统</text>
+        <text x="515" y="132" font-size="10.5" text-anchor="middle" fill="#eef8ff">进程管理 · 内存管理 · 文件系统 · 驱动</text>
+
+        <rect x="370" y="158" width="290" height="72" rx="10" fill="#f4f6fb" stroke="#dde3f0"/>
+        <text x="515" y="182" font-size="12" text-anchor="middle" fill="#5a6088" font-weight="700">硬件</text>
+        <text x="515" y="201" font-size="10.5" text-anchor="middle" fill="#8a90a8">CPU · 内存 · 硬盘 · 显卡 · 网卡</text>
+        <text x="515" y="219" font-size="10" text-anchor="middle" fill="#a0a6b8">换硬件只换驱动，程序一行不改</text>
+
+        <!-- 分隔 -->
+        <line x1="340" y1="20" x2="340" y2="240" stroke="#e6eaf3" stroke-width="1.5" stroke-dasharray="3 4"/>
+      </svg>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">问：那「固件」（BIOS/UEFI）算不算操作系统？</div>
+      <div class="a">不算，但它也在做「硬件抽象」。区别在于：<b>固件只负责「把机器点亮、把内核装进内存」然后就把控制权交出去</b>；它不管理进程、不调度 CPU、不提供文件系统。真正的资源管理是从内核开始接手的。<br>（第 10 节会把这条交接链条完整走一遍。）</div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 2 -->
+  <section class="glass" id="what">
+    <h2><span class="num">2</span>操作系统的两个身份：一个向下，一个向上</h2>
+
+    <p class="lead">几乎所有教材都会给一句定义：<b>操作系统是管理计算机硬件与软件资源、并为应用程序提供运行环境的系统软件</b>。这句话里其实藏了两个完全不同的身份，把它们分开看，后面所有的设计就都能解释了。</p>
+
+    <div class="os-duo">
+      <div class="col k">
+        <h5>身份一 · 向下的资源管理者</h5>
+        <ul>
+          <li><b>分配</b>：这个程序要 4 MB 内存，从哪儿切？</li>
+          <li><b>回收</b>：程序退出了，它占的 CPU、内存、文件句柄怎么收回来？</li>
+          <li><b>仲裁</b>：两个程序同时要打印机，谁先？</li>
+          <li><b>记账</b>：现在有几个进程、谁打开了哪个文件、内存用了多少</li>
+        </ul>
+      </div>
+      <div class="col u">
+        <h5>身份二 · 向上的抽象提供者</h5>
+        <ul>
+          <li>把「一块能执行指令的硅片」→ <b>进程 / 线程</b></li>
+          <li>把「一堆编号的存储单元」→ <b>地址空间</b></li>
+          <li>把「第 1234 号扇区」→ <b>文件与目录</b></li>
+          <li>把「控制器寄存器」→ <b>统一的 read/write/ioctl</b></li>
+        </ul>
+      </div>
+    </div>
+
+    <p>这两个身份是同一个东西的两面：<b>因为要管得住，所以才能抽象得干净；因为要抽象得干净，就必须管得住。</b>比如「内存」这件事——直接给你物理地址，你就可能去改别的程序；于是 OS 给每个程序一套<b>假的、连续的、从 0 开始的地址</b>（虚拟地址空间），再由它翻译成真实物理地址。这一手同时完成了「抽象」（你看到的是连续内存）和「管理」（它知道每一页真正在哪，也能收回）。</p>
+
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:20%">你写程序时看到的</th><th style="width:34%">硬件真实的样子</th><th style="width:46%">中间这层做了什么</th></tr>
+      <tr><td>一个进程 / 一个线程</td><td>CPU 只有一组寄存器和 PC，某一时刻只能执行一条指令</td><td>保存/恢复上下文，让每个进程都以为自己独占 CPU</td></tr>
+      <tr><td>从 0 开始的连续内存</td><td>物理内存是一堆页框，位置随机、还可能不在内存里</td><td>页表 + 地址翻译 + 缺页处理（第 6、7 讲）</td></tr>
+      <tr><td><span class="os-mono">/home/a.txt</span></td><td>磁盘上若干个不连续的块 + 一个索引结构</td><td>目录树、inode、块分配、缓冲（第 8 讲）</td></tr>
+      <tr><td><span class="os-mono">printf("hi")</span></td><td>写显存 / 走系统调用让终端程序输出</td><td>标准库 + <span class="os-mono">write</span> 系统调用 + 终端驱动</td></tr>
+      <tr><td>「我的程序崩了」</td><td>CPU 收到了一个非法访问，触发了异常</td><td>异常处理 → 杀掉这个进程，其他进程继续跑</td></tr>
+    </table></div>
+
+    <div class="note">
+      <b>第三个身份（加分项）：虚拟机。</b>操作系统本身就是对硬件的<b>第一次虚拟化</b>——它把一台物理机变成了「每个进程一台假机器」。而 VMware / KVM 这类虚拟机监控器是在做<b>第二次虚拟化</b>：把一台物理机变成「每个操作系统一台假机器」。<br>
+      理解了这句话，你就理解了为什么「容器」不算虚拟化（它没有虚拟硬件，只是在内核里做了隔离）。
+    </div>
+
+    <div class="cn-q">
+      <div class="q">问：那图形界面（Windows 桌面、macOS 的 Dock）算操作系统吗？</div>
+      <div class="a">不算，它是<b>跑在操作系统之上的一个普通程序</b>（Windows 里叫 explorer.exe，Linux 里叫 GNOME/KDE）。<br>证据：在 Linux 服务器上完全可以不装图形界面，系统照样跑得好好的；反过来，图形界面崩了（比如 Windows 的 explorer 卡死），内核还在，机器没死。<br><b>内核才是操作系统真正的核心</b>，图形界面只是它的一个「用户」。</div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 3 -->
+  <section class="glass" id="resource">
+    <h2><span class="num">3</span>它到底管哪四样东西</h2>
+
+    <p class="lead">一台计算机的资源，抽象到最后只有四类。操作系统的四大子系统，正好一一对应。后面十一讲，讲的基本就是这四块的展开。</p>
+
+    <div class="os-fig">
+      <svg viewBox="0 0 680 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="操作系统四大子系统与硬件对应关系">
+        <rect x="150" y="14" width="380" height="40" rx="10" fill="#fff" stroke="#dde3f0"/>
+        <text x="340" y="34" font-size="12.5" text-anchor="middle" fill="#2b3038" font-weight="700">应用程序（浏览器 / 微信 / 你的 C 程序）</text>
+        <text x="340" y="49" font-size="10" text-anchor="middle" fill="#a0a6b8">它们只会做一件事：发系统调用</text>
+
+        <line x1="340" y1="54" x2="340" y2="76" stroke="#c9cdd4" stroke-width="1.5"/>
+        <polygon points="340,82 335,72 345,72" fill="#c9cdd4"/>
+
+        <rect x="60" y="86" width="560" height="52" rx="11" fill="#f7fbff" stroke="#bfe3f7" stroke-dasharray="5 4"/>
+        <text x="340" y="106" font-size="11" text-anchor="middle" fill="#0b6a8f" font-weight="700">系统调用接口（唯一合法的进门方式）</text>
+
+        <rect x="60" y="118" width="128" height="60" rx="10" fill="#12B7F5" opacity=".9"/>
+        <text x="124" y="140" font-size="11.5" text-anchor="middle" fill="#fff" font-weight="700">进程管理</text>
+        <text x="124" y="158" font-size="9.5" text-anchor="middle" fill="#eaf8ff">创建/调度/同步</text>
+        <text x="124" y="171" font-size="9.5" text-anchor="middle" fill="#eaf8ff">通信/终止</text>
+
+        <rect x="204" y="118" width="128" height="60" rx="10" fill="#36C6A0" opacity=".9"/>
+        <text x="268" y="140" font-size="11.5" text-anchor="middle" fill="#fff" font-weight="700">内存管理</text>
+        <text x="268" y="158" font-size="9.5" text-anchor="middle" fill="#eafaf5">分配/回收/映射</text>
+        <text x="268" y="171" font-size="9.5" text-anchor="middle" fill="#eafaf5">虚拟内存</text>
+
+        <rect x="348" y="118" width="128" height="60" rx="10" fill="#F4B942" opacity=".92"/>
+        <text x="412" y="140" font-size="11.5" text-anchor="middle" fill="#fff" font-weight="700">文件管理</text>
+        <text x="412" y="158" font-size="9.5" text-anchor="middle" fill="#fffaf0">目录/权限/空间</text>
+        <text x="412" y="171" font-size="9.5" text-anchor="middle" fill="#fffaf0">缓存</text>
+
+        <rect x="492" y="118" width="128" height="60" rx="10" fill="#8B7CF6" opacity=".9"/>
+        <text x="556" y="140" font-size="11.5" text-anchor="middle" fill="#fff" font-weight="700">设备管理</text>
+        <text x="556" y="158" font-size="9.5" text-anchor="middle" fill="#f4f1ff">驱动/缓冲/中断</text>
+        <text x="556" y="171" font-size="9.5" text-anchor="middle" fill="#f4f1ff">假脱机</text>
+
+        <line x1="124" y1="178" x2="124" y2="214" stroke="#d5dae2" stroke-width="1.3"/>
+        <line x1="268" y1="178" x2="268" y2="214" stroke="#d5dae2" stroke-width="1.3"/>
+        <line x1="412" y1="178" x2="412" y2="214" stroke="#d5dae2" stroke-width="1.3"/>
+        <line x1="556" y1="178" x2="556" y2="214" stroke="#d5dae2" stroke-width="1.3"/>
+
+        <rect x="60" y="216" width="560" height="66" rx="11" fill="#f4f6fb" stroke="#dde3f0"/>
+        <text x="340" y="238" font-size="11.5" text-anchor="middle" fill="#5a6088" font-weight="700">硬件</text>
+        <text x="124" y="258" font-size="10" text-anchor="middle" fill="#8a90a8">CPU 与寄存器</text>
+        <text x="268" y="258" font-size="10" text-anchor="middle" fill="#8a90a8">内存条 / 页框</text>
+        <text x="412" y="258" font-size="10" text-anchor="middle" fill="#8a90a8">磁盘块</text>
+        <text x="556" y="258" font-size="10" text-anchor="middle" fill="#8a90a8">控制器 / 中断线</text>
+        <text x="340" y="274" font-size="9.5" text-anchor="middle" fill="#b3b9c4">以上四项加起来，就是「一台计算机的全部可分配资源」</text>
+      </svg>
+    </div>
+
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:14%">子系统</th><th style="width:30%">它要回答的问题</th><th style="width:28%">核心数据结构</th><th style="width:28%">本系列对应讲次</th></tr>
+      <tr><td><b>进程管理</b></td><td>现在该谁用 CPU？它凭什么认为自己一直在跑？两个进程怎么互相等？</td><td>PCB、就绪队列、信号量、锁</td><td>第 2 讲（进程线程）、第 3 讲（调度）、第 4、5 讲（同步与死锁）</td></tr>
+      <tr><td><b>内存管理</b></td><td>给谁分配哪块？怎么把虚拟地址翻译成物理地址？不够用了怎么办？</td><td>页表、页框位图、TLB</td><td>第 6 讲（分页分段）、第 7 讲（虚拟内存）</td></tr>
+      <tr><td><b>文件管理</b></td><td>文件名怎么找到数据？谁有权读？空间怎么省？断电了怎么不丢？</td><td>inode、目录项、空闲块管理</td><td>第 8 讲</td></tr>
+      <tr><td><b>设备管理</b></td><td>怎么让不同牌子的硬盘都能用同一套调用？I/O 的时候 CPU 干什么？</td><td>设备控制块、驱动表、缓冲区队列</td><td>第 9 讲（I/O 与设备）、第 10 讲（磁盘调度）</td></tr>
+    </table></div>
+
+    <p>你会发现后面每一讲最后都会落到一张「表」上：进程管理落到 PCB，内存管理落到页表，文件管理落到 inode。<b>操作系统这个学科的很大一部分，就是在研究「这些表怎么设计、怎么查、怎么改」。</b></p>
+  </section>
+
+  <!-- ============================================================ 4 -->
+  <section class="glass" id="feat">
+    <h2><span class="num">4</span>四大特征：并发、共享、虚拟、异步</h2>
+
+    <p class="lead">这四个词几乎每本教材都会列，但很少有人讲清它们之间的关系。真实的关系是：<b>并发是原因，共享是结果，虚拟是手段，异步是表现</b>。而且它们不是天生就有的——单道批处理系统就一条也不具备。</p>
+
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:12%">特征</th><th style="width:34%">准确含义</th><th style="width:26%">常见误解</th><th style="width:28%">靠什么实现</th></tr>
+      <tr><td><b>并发</b><br><span style="font-size:11px;color:#a0a6b8">Concurrency</span></td><td><b>两个或多个事件在同一时间间隔内</b>发生。宏观上「同时」，微观上「交替」</td><td>把「并发」当成「并行」。<b>并行</b>是同一时刻真的在做两件事，需要多核/多处理器</td><td>时间片轮转 + 上下文切换（第 3 讲）</td></tr>
+      <tr><td><b>共享</b><br><span style="font-size:11px;color:#a0a6b8">Sharing</span></td><td>系统中的资源可供多个并发进程共同使用。分两种：<b>互斥共享</b>（打印机，一次一个）与<b>同时访问</b>（磁盘文件，可同时读）</td><td>以为「共享 = 同时用」。互斥共享的资源同一时刻只能给一个人</td><td>同步机制（锁、信号量，第 4 讲）</td></tr>
+      <tr><td><b>虚拟</b><br><span style="font-size:11px;color:#a0a6b8">Virtual</span></td><td>把一个物理实体变成多个逻辑对应物。分<b>时分复用</b>（CPU → 多进程）与<b>空分复用</b>（内存 → 多地址空间）</td><td>以为虚拟只是「假的、骗人的」。它必须建立在实际资源之上，只是重新划分了「谁看到哪一部分」</td><td>上下文切换（时分）/ 页表（空分）</td></tr>
+      <tr><td><b>异步</b><br><span style="font-size:11px;color:#a0a6b8">Asynchrony</span></td><td>进程以「不可预知的速度」走走停停，什么时候停、停多久都不确定</td><td>以为异步是 bug。它是并发的必然结果，OS 要保证「无论怎么停，结果都对」</td><td>中断驱动 + 调度（第 3、4 讲）</td></tr>
+    </table></div>
+
+    <div class="note">
+      <b>为什么说「异步」是四者里最难对付的？</b><br>
+      因为它让「程序按写的顺序执行」这个直觉失效了。你的代码里 <span class="os-mono">x = 1; y = x + 1;</span> 中间完全可能被切走、另一个进程改了 <span class="os-mono">x</span>，回来再算就错了。第 4 讲整讲都在解决这个问题（临界区、互斥、信号量）。<br>
+      <b>一句话：并发带来了异步，异步带来了「必须同步」。</b>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">问：单核 CPU 上跑两个程序，到底算不算「同时」？</div>
+      <div class="a"><b>宏观算，微观不算。</b>单核在一个瞬间只能执行一条指令，所以微观上是严格交替的；但因为切换极快（毫秒级），人眼和大部分外部设备看起来就是「同时在跑」。<br>这也解释了一个常见现象：单核机器上同时开两个 CPU 密集型程序，总耗时<b>不会</b>变短（甚至是原来两倍），因为它们是抢同一个核；而双核机器上就会接近各跑各的。</div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 5 -->
+  <section class="glass" id="history">
+    <h2><span class="num">5</span>发展史：每一代都在解决上一代的浪费</h2>
+
+    <p class="lead">操作系统的历史不是「功能越堆越多」，而是<b>一路在解决「机器闲着」和「人等着」这两件事</b>。看懂这条主线，你就能自己推出为什么会有「多道」「分时」「实时」这些设计。</p>
+
+    <div class="os-fig">
+      <svg viewBox="0 0 680 216" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="单道与多道程序运行时间线对比">
+        <text x="16" y="20" font-size="12" font-weight="700" fill="#3a3f60">单道：一次只放一个程序</text>
+        <!-- 单道时间线 -->
+        <rect x="16" y="30" width="648" height="26" rx="6" fill="#f4f6fb" stroke="#e3e8f2"/>
+        <rect x="16" y="30" width="150" height="26" fill="#12B7F5" opacity=".85" rx="6"/>
+        <text x="91" y="47" font-size="10.5" text-anchor="middle" fill="#fff">CPU 计算</text>
+        <rect x="166" y="30" width="230" height="26" fill="#ffd9e6"/>
+        <text x="281" y="47" font-size="10.5" text-anchor="middle" fill="#b02a5b">I/O 等待（CPU 空闲）</text>
+        <rect x="396" y="30" width="110" height="26" fill="#12B7F5" opacity=".85"/>
+        <text x="451" y="47" font-size="10.5" text-anchor="middle" fill="#fff">CPU</text>
+        <rect x="506" y="30" width="158" height="26" fill="#ffd9e6"/>
+        <text x="585" y="47" font-size="10.5" text-anchor="middle" fill="#b02a5b">I/O 等待</text>
+        <text x="16" y="72" font-size="10.5" fill="#a0a6b8">CPU 利用率 ≈ 计算时间 / 总时间，大量时间在空转等磁盘</text>
+
+        <text x="16" y="102" font-size="12" font-weight="700" fill="#3a3f60">多道：内存里同时放 3 道，一道等 I/O 就切下一道</text>
+        <rect x="16" y="112" width="648" height="26" rx="6" fill="#f4f6fb" stroke="#e3e8f2"/>
+        <!-- 三行交替 -->
+        <rect x="16" y="112" width="150" height="8" fill="#12B7F5" opacity=".85" rx="4"/>
+        <rect x="166" y="112" width="230" height="8" fill="#8B7CF6" opacity=".85"/>
+        <rect x="396" y="112" width="110" height="8" fill="#36C6A0" opacity=".85" rx="4"/>
+        <rect x="506" y="112" width="158" height="8" fill="#F4B942" opacity=".9" rx="4"/>
+
+        <rect x="16" y="122" width="230" height="8" fill="#36C6A0" opacity=".7" rx="4"/>
+        <rect x="246" y="122" width="150" height="8" fill="#F4B942" opacity=".8"/>
+        <rect x="396" y="122" width="268" height="8" fill="#12B7F5" opacity=".6" rx="4"/>
+
+        <rect x="16" y="132" width="110" height="8" fill="#F4B942" opacity=".55" rx="4"/>
+        <rect x="126" y="132" width="230" height="8" fill="#8B7CF6" opacity=".6"/>
+        <rect x="356" y="132" width="308" height="8" fill="#36C6A0" opacity=".5" rx="4"/>
+
+        <text x="16" y="158" font-size="10.5" fill="#a0a6b8">几乎每一刻都有人在用 CPU —— 但每个程序都要等更久才拿到结果</text>
+
+        <line x1="16" y1="172" x2="664" y2="172" stroke="#e6eaf3" stroke-width="1"/>
+        <text x="16" y="192" font-size="11.5" fill="#5a6088" font-weight="700">主线矛盾：</text>
+        <text x="96" y="192" font-size="11.5" fill="#0b6a8f">吞吐量（单位时间做完多少活）</text>
+        <text x="290" y="192" font-size="11.5" fill="#b02a5b">⟷</text>
+        <text x="310" y="192" font-size="11.5" fill="#b02a5b">响应时间（一个任务多久回来）</text>
+        <text x="490" y="192" font-size="11.5" fill="#8a90a8">两者常常互相牺牲</text>
+      </svg>
+    </div>
+
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:16%">阶段</th><th style="width:26%">怎么干活的</th><th style="width:24%">解决了什么</th><th style="width:34%">留下了什么问题</th></tr>
+      <tr><td><b>手工操作</b><br><span style="font-size:11px;color:#a0a6b8">1940s</span></td><td>插线板 / 纸带，一个人独占整台机器，上机要预约</td><td>能算东西了</td><td>人机串行：人准备的时间远大于机器算的时间，机器 90% 时间闲置</td></tr>
+      <tr><td><b>单道批处理</b></td><td>把一批作业串成一条「作业流」，由监控程序自动一个个装入执行</td><td>消除了人工干预的等待</td><td><b>CPU 等 I/O 时仍然空转</b>；一道程序有 bug 就卡住整批</td></tr>
+      <tr><td><b>多道批处理</b><br><span style="font-size:11px;color:#a0a6b8">关键一步</span></td><td>内存里同时放多道程序，一道发起 I/O 就让出 CPU，切下一道</td><td>CPU 利用率大幅提升，吞吐量高</td><td><b>没有交互</b>：提交后只能等，平均周转时间长；要解决「保护」和「调度」两个新问题</td></tr>
+      <tr><td><b>分时系统</b></td><td>把 CPU 时间切成很小的时间片，轮流分给每个终端用户</td><td><b>响应快、可交互</b>，每个人觉得自己独占一台机器</td><td>切换本身有开销；实时性没法保证</td></tr>
+      <tr><td><b>实时系统</b></td><td>按 deadline 调度，最坏情况必须可预测（硬实时 / 软实时）</td><td>在确定时间内一定响应</td><td>吞吐量低（为了确定性牺牲效率）；开发难度高</td></tr>
+      <tr><td><b>现代 OS</b></td><td>个人机（重交互）、服务器（重吞吐+可靠）、移动（重省电）、嵌入式、云/容器</td><td>按场景做不同取舍</td><td>安全、隔离、能耗、可观测性</td></tr>
+    </table></div>
+
+    <div class="note">
+      <b>两个必须分清的概念：</b><br>
+      · <b>多道</b>解决的是「CPU 别闲着」——所以追求<b>吞吐量</b>，典型是批处理。<br>
+      · <b>分时</b>解决的是「人别等着」——所以追求<b>响应时间</b>，典型是 Unix / Windows / Linux。<br>
+      你今天用的 Windows、macOS、Linux <b>都是分时系统</b>，只是顺手把多道那套也继承了。
+    </div>
+  </section>
+
+  <!-- ============================================================ 6 -->
+  <section class="glass" id="util">
+    <h2><span class="num">6</span>算一算：多道到底能救回多少 CPU</h2>
+
+    <p class="lead">这是本章最经典的一个估算公式，也是理解「为什么多道能提高利用率」最直观的办法。假设每个程序有 <span class="os-mono">p</span> 的比例时间在等 I/O（此时不占 CPU），那么：</p>
+
+    <div class="note" style="text-align:center;font-size:15px">
+      <b>CPU 利用率 = 1 − p<sup>n</sup></b>　　（p = 单个进程等 I/O 的时间占比，n = 同时驻留内存的进程数）
+    </div>
+
+    <p>道理很简单：<b>所有 n 个进程「同时都在等 I/O」的概率是 p<sup>n</sup></b>，只有在这种时刻 CPU 才真的闲着，其余时刻至少有一个能跑。</p>
+
+    <div class="os-calc">
+      <div class="row">
+        <label>I/O 等待占比 p =</label><input id="pVal" type="number" value="0.8" min="0" max="0.99" step="0.05">
+        <label>同时驻留进程数 n =</label><input id="nVal" type="number" value="3" min="1" max="32" step="1">
+      </div>
+      <div class="out" id="uOut">80.0% <small>CPU 利用率</small></div>
+      <div class="barwrap"><div class="barfill" id="uBar" style="width:80%"></div></div>
+      <div class="hint" id="uHint"></div>
+    </div>
+
+    <p>把 p 固定成 0.8（典型 I/O 密集型程序），改 n 看趋势：</p>
+
+    <div class="tbl-scroll"><table>
+      <tr><th>n（道数）</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>10</th><th>20</th></tr>
+      <tr><td>利用率 1−0.8<sup>n</sup></td><td>20.0%</td><td>36.0%</td><td>48.8%</td><td>59.0%</td><td>67.2%</td><td>89.3%</td><td>98.8%</td></tr>
+      <tr><td>比上一列多</td><td>—</td><td>+16.0</td><td>+12.8</td><td>+10.2</td><td>+8.2</td><td>—</td><td>—</td></tr>
+    </table></div>
+
+    <div class="note">
+      <b>这张表要读出两件事：</b><br>
+      ① <b>多道确实救命</b>：n=1 时 CPU 只有 20% 在用，加到 3 道就接近一半。<br>
+      ② <b>但收益急剧递减</b>：从 1 道到 2 道涨了 16 点，从 19 道到 20 道只涨了 0.1 点。<b>所以内存里塞太多进程并不划算</b>——它们要抢内存、抢页框、频繁换入换出，反而更慢。这就是「多道程序度」不能无限大的原因。
+    </div>
+
+    <div class="cn-q">
+      <div class="q">问：这个公式是精确的吗？考试要背吗？</div>
+      <div class="a">它是个<b>概率模型</b>，前提假设是「各进程的 I/O 等待相互独立」，现实中并不严格成立（比如大家都在抢同一块磁盘就会互相影响）。所以它算出来的是<b>数量级估算</b>，不是精确值。<br>考试里它是标准的计算题模型，需要会算；但答题时最好写一句「在 I/O 等待相互独立的前提下」。</div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 7 -->
+  <section class="glass" id="mode">
+    <h2><span class="num">7</span>两种状态：用户态与内核态</h2>
+
+    <p class="lead">前面说「操作系统管住硬件」，可是它凭什么管得住？答案是 CPU 里有一个<b>模式位</b>（放在程序状态字 PSW 里），它决定了「当前这段代码能执行哪些指令」。这就是<b>用户态</b>（目态）和<b>内核态</b>（管态、核心态）。</p>
+
+    <p>为什么要分？反过来想：如果用户程序能执行下面任何一条指令，整个保护体系立刻崩塌——</p>
+
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:34%">特权指令（只能在内核态执行）</th><th style="width:40%">如果用户程序能执行它会怎样</th><th style="width:26%">典型后果</th></tr>
+      <tr><td><b>关中断 / 开中断</b></td><td>程序把自己切成「永不被打断」，从此独占 CPU</td><td>整个系统卡死，只能强制关机</td></tr>
+      <tr><td><b>修改页表基址寄存器</b></td><td>把自己的虚拟地址映射到别人的物理内存上</td><td>想读谁的密码就读谁的</td></tr>
+      <tr><td><b>直接访问 I/O 端口 / 设备寄存器</b></td><td>绕过文件系统直接改磁盘扇区</td><td>把整个磁盘格式化掉</td></tr>
+      <tr><td><b>设置时钟中断</b></td><td>把时间片改成「永远」，调度器永远收不回 CPU</td><td>该系统被一个进程霸占</td></tr>
+      <tr><td><b>停机 / 修改 PSW 的模式位</b></td><td>直接给自己升到内核态</td><td>所有保护形同虚设</td></tr>
+    </table></div>
+
+    <p>反过来，用户态能做的只有「普通运算 + 访存 + 跳转 + 一条特殊的陷入指令」。<b>这条陷入指令就是整座大坝上唯一的闸门</b>。</p>
+
+    <div class="os-fig">
+      <svg viewBox="0 0 680 280" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="用户态与内核态的切换通道">
+        <defs>
+          <marker id="ar" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+            <path d="M0,0 L8,4.5 L0,9 z" fill="#8B7CF6"/>
+          </marker>
+          <marker id="ar2" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+            <path d="M0,0 L8,4.5 L0,9 z" fill="#12B7F5"/>
+          </marker>
+        </defs>
+
+        <rect x="40" y="24" width="600" height="96" rx="12" fill="#f5fbff" stroke="#bfe3f7"/>
+        <text x="60" y="46" font-size="12.5" font-weight="700" fill="#0b6a8f">用户态（目态）· 模式位 = 0</text>
+        <text x="60" y="68" font-size="11" fill="#5a7d90">你的程序跑在这里：只能做普通运算、访存、跳转</text>
+        <rect x="60" y="78" width="120" height="26" rx="6" fill="#fff" stroke="#c8d4f0"/>
+        <text x="120" y="95" font-size="10.5" text-anchor="middle" fill="#3a3f60">printf / malloc</text>
+        <rect x="192" y="78" width="140" height="26" rx="6" fill="#fff" stroke="#c8d4f0"/>
+        <text x="262" y="95" font-size="10.5" text-anchor="middle" fill="#3a3f60">标准库（用户态代码）</text>
+        <rect x="344" y="78" width="130" height="26" rx="6" fill="#fff" stroke="#f7c9dc"/>
+        <text x="409" y="95" font-size="10.5" text-anchor="middle" fill="#b02a5b">syscall 陷入指令</text>
+
+        <!-- 通道 -->
+        <line x1="240" y1="120" x2="240" y2="168" stroke="#8B7CF6" stroke-width="2" marker-end="url(#ar)"/>
+        <text x="248" y="140" font-size="10.5" fill="#5b46c9" font-weight="700">① 陷入（唯一入口）</text>
+        <text x="248" y="155" font-size="9.5" fill="#a0a6b8">硬件自动切栈 + 改模式位 + 跳向量表</text>
+
+        <line x1="450" y1="168" x2="450" y2="120" stroke="#12B7F5" stroke-width="2" marker-end="url(#ar2)"/>
+        <text x="458" y="140" font-size="10.5" fill="#0b6a8f" font-weight="700">② 返回（iret / sysret）</text>
+        <text x="458" y="155" font-size="9.5" fill="#a0a6b8">恢复用户栈与寄存器，模式位归 0</text>
+
+        <rect x="40" y="170" width="600" height="96" rx="12" fill="#f9f6ff" stroke="#ded4ff"/>
+        <text x="60" y="192" font-size="12.5" font-weight="700" fill="#5b46c9">内核态（管态）· 模式位 = 1</text>
+        <text x="60" y="214" font-size="11" fill="#7a6bb8">操作系统的代码跑在这里：能执行所有特权指令</text>
+        <rect x="60" y="224" width="128" height="26" rx="6" fill="#fff" stroke="#ded4ff"/>
+        <text x="124" y="241" font-size="10.5" text-anchor="middle" fill="#5b46c9">系统调用处理程序</text>
+        <rect x="200" y="224" width="120" height="26" rx="6" fill="#fff" stroke="#ded4ff"/>
+        <text x="260" y="241" font-size="10.5" text-anchor="middle" fill="#5b46c9">中断 / 异常处理</text>
+        <rect x="332" y="224" width="120" height="26" rx="6" fill="#fff" stroke="#ded4ff"/>
+        <text x="392" y="241" font-size="10.5" text-anchor="middle" fill="#5b46c9">调度器 / 驱动</text>
+        <rect x="464" y="224" width="150" height="26" rx="6" fill="#fff" stroke="#ded4ff"/>
+        <text x="539" y="241" font-size="10.5" text-anchor="middle" fill="#5b46c9">页表 / 文件系统</text>
+      </svg>
+    </div>
+
+    <p>关于这两种状态，有四句话必须记准：</p>
+
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:30%">说法</th><th style="width:70%">为什么</th></tr>
+      <tr><td><b>用户态 → 内核态</b>：只能由<b>中断、异常、陷入</b>三类事件触发</td><td>这三类事件都由<b>硬件</b>接管跳转目标（查中断向量表），用户程序无法伪造跳转地址。这是保护的关键</td></tr>
+      <tr><td><b>内核态 → 用户态</b>：由一条特权指令（iret / sysret）完成</td><td>因为「降权」是安全的，随便降；「升权」才必须严格把关</td></tr>
+      <tr><td>「用户态调用内核函数」是<b>不存在的</b></td><td>不是一个函数调用，而是「请求内核代你去做」。所以系统调用又有「软中断」的叫法</td></tr>
+      <tr><td>状态切换<b>不等于</b>进程切换</td><td>状态切换只是「换了个特权级」，同一个进程还在跑；进程切换要换页表、换栈、刷新 TLB，贵得多</td></tr>
+    </table></div>
+
+    <div class="cn-q">
+      <div class="q">问：那「陷入」和「中断」到底什么区别？不都是跳进内核吗？</div>
+      <div class="a">跳的目的地一样（都是内核的入口），但<b>起因</b>不同：<br>
+      · <b>中断（外中断）</b>是<b>异步</b>的，来自 CPU 外部：时钟、键盘、网卡。它和当前执行的指令毫无关系，「随时可能来」。<br>
+      · <b>异常（内中断）</b>是<b>同步</b>的，由<b>正在执行的这条指令</b>引起：除零、缺页、非法指令、断点。<br>
+      · <b>陷入（trap）</b>是异常里的一种，但它是<b>程序故意制造</b>的——系统调用就是这么实现的。<br>
+      下一节专门讲这个分类。</div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 8 -->
+  <section class="glass" id="syscall">
+    <h2><span class="num">8</span>系统调用：一次 read() 到底发生了什么</h2>
+
+    <p class="lead">系统调用是<b>「函数调用的形式，特权级切换的实质」</b>。它看起来跟普通函数一模一样（有参数、有返回值），但底下发生了九件普通函数调用绝不会发生的事。下面这十步，是这一讲最该看仔细的地方。</p>
+
+    <div class="note">
+      <b>先记住三条：</b><br>
+      ① 系统调用是<b>用户程序进入内核的唯一合法通道</b>，没有第二条路。<br>
+      ② 它<b>必然</b>伴随一次模式切换（用户态 → 内核态 → 用户态），所以比普通函数调用贵一到两个数量级。<br>
+      ③ 内核在动手之前<b>必须检查参数</b>（这个 fd 是不是你的、这块缓冲区是不是在你的地址空间里）——这是安全的第一道闸门。
+    </div>
+
+    <div class="os-call">
+      <div class="os-call-stage">
+        <div class="os-box u" id="uBox">
+          <div class="hd">用户态</div>
+          <div class="bd" id="uBd">// 等着你点「下一步」</div>
+        </div>
+        <div class="os-gate" id="gate">
+          <div class="pill2">syscall</div>
+          <div class="arrow">▼ ▲</div>
+          <div class="pill2" style="font-size:9.5px">模式位</div>
+        </div>
+        <div class="os-box k" id="kBox">
+          <div class="hd">内核态</div>
+          <div class="bd" id="kBd">// 内核还没被唤醒</div>
+        </div>
+      </div>
+      <div class="os-call-msg" id="callMsg">点「下一步」，跟着一次 <b>read(fd, buf, 100)</b> 走完整个流程。</div>
+      <div class="os-call-ctrl">
+        <button id="callPrev" class="ghost" disabled>上一步</button>
+        <button id="callNext">下一步</button>
+        <button id="callReset" class="ghost">重来</button>
+        <span class="cnt" id="callStep">0 / 10</span>
+      </div>
+    </div>
+
+    <p>走完这十步，你会发现<b>真正"跨界"的动作只有第 3 步那一瞬间</b>，其余九步都是在各自的世界里做准备或收尾。这就是为什么安全审计只看「陷入指令」：它是唯一的门。</p>
+
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:20%">系统调用类别</th><th style="width:44%">典型调用（Linux）</th><th style="width:36%">背后的子系统</th></tr>
+      <tr><td><b>进程控制</b></td><td><span class="os-mono">fork</span> <span class="os-mono">execve</span> <span class="os-mono">exit</span> <span class="os-mono">wait</span></td><td>进程管理（第 2 讲）</td></tr>
+      <tr><td><b>文件操作</b></td><td><span class="os-mono">open</span> <span class="os-mono">read</span> <span class="os-mono">write</span> <span class="os-mono">close</span> <span class="os-mono">stat</span></td><td>文件管理（第 8 讲）</td></tr>
+      <tr><td><b>设备管理</b></td><td><span class="os-mono">ioctl</span> <span class="os-mono">mmap</span>（设备部分）</td><td>设备管理（第 9 讲）</td></tr>
+      <tr><td><b>内存管理</b></td><td><span class="os-mono">brk</span> <span class="os-mono">mmap</span> <span class="os-mono">munmap</span></td><td>内存管理（第 6、7 讲）</td></tr>
+      <tr><td><b>进程间通信</b></td><td><span class="os-mono">pipe</span> <span class="os-mono">shmget</span> <span class="os-mono">socket</span></td><td>进程同步与通信（第 4 讲）</td></tr>
+      <tr><td><b>信息维护</b></td><td><span class="os-mono">getpid</span> <span class="os-mono">time</span> <span class="os-mono">getuid</span></td><td>全局记账</td></tr>
+    </table></div>
+
+    <div class="cn-q">
+      <div class="q">问：那 <span class="os-mono">printf</span> 是系统调用吗？<span class="os-mono">malloc</span> 呢？</div>
+      <div class="a"><b>都不是。</b><br>
+      · <span class="os-mono">printf</span> 是 C 标准库函数（用户态）。它先把格式化的结果拼进一块缓冲区，缓冲区满了（或遇到换行且是行缓冲）才调一次 <span class="os-mono">write</span>。<b>所以「printf 输出没显示出来」最常见的两个原因是：程序崩了没刷新缓冲区、或者输出被重定向到了文件（变成全缓冲）。</b><br>
+      · <span class="os-mono">malloc</span> 也是库函数，它向内核要内存一般是批量要（用 <span class="os-mono">brk</span> 或 <span class="os-mono">mmap</span>），然后自己切块分给你。<b>所以 free 了内存，进程的常驻内存不一定马上降</b>——只是还给了 malloc 的空闲链表。<br>
+      判断一个函数是不是系统调用，最简单的办法是「它的名字在 <span class="os-mono">&lt;unistd.h&gt;</span> 里、而且文档里会写它属于第 2 节（man 2）而不是第 3 节（man 3）」。</div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 9 -->
+  <section class="glass" id="intr">
+    <h2><span class="num">9</span>中断与异常：操作系统是「被叫醒」的</h2>
+
+    <p class="lead">这一节要建立一个非常重要的直觉：<b>操作系统不是一个一直在后台运行的守护程序，它是被事件叫醒的。</b>没有事件发生，内核就安静地待在那儿（空闲进程里执行一条「等待中断」的指令），一个字节的代码也不跑。</p>
+
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:14%">类型</th><th style="width:12%">来源</th><th style="width:12%">同步性</th><th style="width:32%">典型例子</th><th style="width:30%">内核要做什么</th></tr>
+      <tr><td><b>外中断</b><br><span style="font-size:11px;color:#a0a6b8">中断</span></td><td>CPU 外部</td><td><b>异步</b>（和当前指令无关）</td><td>时钟中断、键盘、鼠标、网卡收包、磁盘读完</td><td>保存现场 → 处理设备 → 唤醒等待的进程 → 可能触发调度</td></tr>
+      <tr><td><b>异常</b><br><span style="font-size:11px;color:#a0a6b8">内中断</span></td><td>正在执行的指令</td><td><b>同步</b>（一条指令必然触发）</td><td>除零、缺页、非法指令、访问越权、断点</td><td>能修就修（缺页），修不了就杀进程（除零）</td></tr>
+      <tr><td><b>陷入</b><br><span style="font-size:11px;color:#a0a6b8">trap</span></td><td>程序故意</td><td>同步</td><td><span class="os-mono">syscall</span> / <span class="os-mono">int 0x80</span></td><td>按系统调用号执行对应服务（第 8 节）</td></tr>
+    </table></div>
+
+    <p>这三者在 CPU 眼里是同一套机制：<b>收到一个编号 → 查中断向量表 → 跳到内核登记的入口</b>。区别只在「编号从哪来」。</p>
+
+    <div class="note">
+      <b>时钟中断是操作系统的心跳。</b><br>
+      没有它，一个死循环的程序就能永久霸占 CPU —— 因为内核再也没有机会拿回控制权。正是每隔几毫秒来的那一次时钟中断，让内核可以：① 检查当前进程的时间片用完没；② 更新系统时间；③ 触发调度。<br>
+      <b>所以「抢占式调度」的物理基础就是一个硬件定时器。</b>（第 3 讲会用到这句话。）
+    </div>
+
+    <p>再看一个例子，把「异常」和别的讲次连起来 —— <b>缺页</b>：</p>
+
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:6%">步</th><th style="width:44%">发生什么</th><th style="width:50%">为什么这么设计</th></tr>
+      <tr><td>1</td><td>CPU 执行到一条访存指令，MMU 查页表，发现「这一页不在内存」</td><td>页表项里有一个「存在位」，由内核维护</td></tr>
+      <tr><td>2</td><td>MMU 触发<b>缺页异常</b>，控制权跳到内核</td><td>这是硬件行为，程序无法阻止也无法伪造</td></tr>
+      <tr><td>3</td><td>内核看这个地址合不合法：不合法 → 段错误杀进程</td><td><b>所以「缺页」和「非法访问」走的是同一个入口，靠内核判断</b></td></tr>
+      <tr><td>4</td><td>合法但不在内存 → 找一个空闲页框，从磁盘把这一页读进来</td><td>此时当前进程阻塞，CPU 去跑别人（又是并发）</td></tr>
+      <tr><td>5</td><td>改页表项，把「存在位」置 1</td><td>下次再访问就不用再缺页了</td></tr>
+      <tr><td>6</td><td><b>重新执行刚才那条指令</b></td><td>关键：不是「跳过」，是「重来」。因为指令当初没有完成，寄存器状态被完整保存了</td></tr>
+    </table></div>
+
+    <div class="cn-q">
+      <div class="q">问：所以「缺页」是错误吗？程序里出现缺页是不是就说明有 bug？</div>
+      <div class="a"><b>完全不是，缺页是正常流程。</b>你程序启动时访问的绝大部分内存都是「首次访问」——每一页第一次被碰到都会缺页一次。一个正常跑的程序每秒缺页几十到几百次都是常态。<br>
+      这背后是<b>按需调页</b>的策略：程序启动时并不把整个可执行文件读进内存，只建立页表、标成「不在内存」，用到哪页再读哪页。好处是启动快、省内存；代价就是缺页。<br>
+      （只有当缺页频率高到「刚换出去又要换回来」时，才叫<b>抖动</b>，那才是性能问题。第 7 讲讲。）</div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 10 -->
+  <section class="glass" id="kernel">
+    <h2><span class="num">10</span>内核结构：所有代码放一个屋子，还是分房间</h2>
+
+    <p class="lead">「内核态」是一块权限很高的地盘，那内核自己的代码该怎么组织？这是操作系统设计里最经典的一次取舍：<b>把所有服务塞进内核（跑得快、但一崩全崩），还是拆成独立进程（稳、但通信贵）。</b></p>
+
+    <div class="os-fig">
+      <svg viewBox="0 0 680 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="宏内核与微内核结构对比">
+        <!-- 宏内核 -->
+        <text x="20" y="22" font-size="12.5" font-weight="700" fill="#3a3f60">宏内核（Linux）</text>
+        <rect x="20" y="32" width="300" height="150" rx="12" fill="#f9f6ff" stroke="#ded4ff"/>
+        <text x="32" y="50" font-size="10" text-anchor="start" fill="#8b7cf6" font-weight="700">内核态（一个地址空间）</text>
+        <rect x="34" y="58" width="128" height="30" rx="7" fill="#fff" stroke="#ded4ff"/><text x="98" y="77" font-size="10.5" text-anchor="middle" fill="#5b46c9">调度器</text>
+        <rect x="176" y="58" width="128" height="30" rx="7" fill="#fff" stroke="#ded4ff"/><text x="240" y="77" font-size="10.5" text-anchor="middle" fill="#5b46c9">内存管理</text>
+        <rect x="34" y="96" width="128" height="30" rx="7" fill="#fff" stroke="#ded4ff"/><text x="98" y="115" font-size="10.5" text-anchor="middle" fill="#5b46c9">文件系统</text>
+        <rect x="176" y="96" width="128" height="30" rx="7" fill="#fff" stroke="#ded4ff"/><text x="240" y="115" font-size="10.5" text-anchor="middle" fill="#5b46c9">网络协议栈</text>
+        <rect x="34" y="134" width="270" height="30" rx="7" fill="#fdeef4" stroke="#f7c9dc"/><text x="169" y="153" font-size="10.5" text-anchor="middle" fill="#b02a5b">所有设备驱动（最容易出 bug 的地方）</text>
+        <text x="20" y="204" font-size="10.5" fill="#a0a6b8">互相之间直接函数调用 → 快；但一个驱动越界写 → 整机崩</text>
+        <text x="20" y="222" font-size="10.5" fill="#8a90a8">现实：Linux 内核约 3000 万行，驱动占了大头</text>
+
+        <line x1="340" y1="16" x2="340" y2="234" stroke="#e6eaf3" stroke-width="1.5" stroke-dasharray="3 4"/>
+
+        <!-- 微内核 -->
+        <text x="370" y="22" font-size="12.5" font-weight="700" fill="#3a3f60">微内核（Minix / QNX）</text>
+        <rect x="370" y="32" width="290" height="60" rx="12" fill="#f9f6ff" stroke="#ded4ff"/>
+        <text x="382" y="50" font-size="10" fill="#8b7cf6" font-weight="700">内核态（只剩最小的东西）</text>
+        <rect x="384" y="58" width="80" height="26" rx="7" fill="#fff" stroke="#ded4ff"/><text x="424" y="75" font-size="10" text-anchor="middle" fill="#5b46c9">调度</text>
+        <rect x="474" y="58" width="80" height="26" rx="7" fill="#fff" stroke="#ded4ff"/><text x="514" y="75" font-size="10" text-anchor="middle" fill="#5b46c9">IPC</text>
+        <rect x="564" y="58" width="80" height="26" rx="7" fill="#fff" stroke="#ded4ff"/><text x="604" y="75" font-size="10" text-anchor="middle" fill="#5b46c9">基本内存</text>
+
+        <rect x="370" y="104" width="290" height="78" rx="12" fill="#f5fbff" stroke="#bfe3f7"/>
+        <text x="382" y="122" font-size="10" fill="#0b6a8f" font-weight="700">用户态（每个都是独立进程）</text>
+        <rect x="384" y="130" width="82" height="26" rx="7" fill="#fff" stroke="#bfe3f7"/><text x="425" y="147" font-size="10" text-anchor="middle" fill="#0b6a8f">文件服务</text>
+        <rect x="474" y="130" width="82" height="26" rx="7" fill="#fff" stroke="#bfe3f7"/><text x="515" y="147" font-size="10" text-anchor="middle" fill="#0b6a8f">设备驱动</text>
+        <rect x="564" y="130" width="82" height="26" rx="7" fill="#fff" stroke="#bfe3f7"/><text x="605" y="147" font-size="10" text-anchor="middle" fill="#0b6a8f">网络服务</text>
+        <text x="382" y="172" font-size="9.5" fill="#8a90a8">驱动蹦了只死它自己，重启这个服务就行</text>
+        <text x="370" y="204" font-size="10.5" fill="#a0a6b8">服务之间只能靠消息传递 → 安全但慢（多次拷贝 + 多次切换）</text>
+        <text x="370" y="222" font-size="10.5" fill="#8a90a8">现实：QNX 用在汽车/医疗，Minix 曾跑在 Intel ME 里</text>
+      </svg>
+    </div>
+
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:14%">结构</th><th style="width:26%">怎么做</th><th style="width:20%">优点</th><th style="width:20%">缺点</th><th style="width:20%">代表</th></tr>
+      <tr><td><b>宏内核</b><br>(单内核)</td><td>所有子系统 + 驱动都编进内核，共享一个地址空间，直接函数调用</td><td>性能最好（调用就是 call 指令）</td><td>一处越界 → 整机崩；内核越来越大</td><td>Linux、FreeBSD</td></tr>
+      <tr><td><b>微内核</b></td><td>内核只留调度、IPC、基本内存管理；文件系统、驱动都是用户态服务</td><td>可靠、易扩展、易移植（服务挂了重启就行）</td><td><b>IPC 开销大</b>（一次文件读要多次消息往返）</td><td>Minix 3、QNX、seL4</td></tr>
+      <tr><td><b>混合内核</b></td><td>本质是宏内核，但把一部分服务做成「内核里的独立模块」</td><td>折中：性能接近宏内核，结构比它清楚</td><td>仍然是单一地址空间，崩了照样完</td><td>Windows NT、macOS（XNU）</td></tr>
+      <tr><td><b>外核 / unikernel</b></td><td>内核只负责「安全地分配硬件」，剩下全交给应用自己写的库</td><td>极轻、极快（云场景）</td><td>生态差、每应用一套</td><td>研究项目 / 部分云函数</td></tr>
+    </table></div>
+
+    <div class="note">
+      <b>那张表里藏着一个现实世界的答案。</b>理论上微内核更优雅，但 1992 年 Linus 和 Tanenbaum 那场著名论战之后，Linux（宏内核）赢了市场。原因不是「宏内核更好」，而是<b>「跑得快」在当年比「结构漂亮」重要得多</b>。<br>
+      不过微内核的思想没死：今天 Android 把 HAL、媒体服务拆成独立进程，Windows 把部分驱动放到用户态（UMDF），本质都是在宏内核里「挖出」一些微内核式的隔离。<b>这是工程上最常见的答案——不做纯粹的选择，而是分场景折中。</b>
+    </div>
+
+    <p>还有一个 Linux 特有的折中：<b>可加载内核模块（LKM）</b>。驱动平时不编进内核镜像，需要时 <span class="os-mono">insmod</span> 装进去。注意它<b>不是微内核</b>——模块装进去以后还是跑在内核态、共享同一个地址空间，所以驱动写错照样崩（这就是「蓝屏 / kernel panic」的来源）。</p>
+  </section>
+
+  <!-- ============================================================ 11 -->
+  <section class="glass" id="boot">
+    <h2><span class="num">11</span>开机全过程：内核自己也是被「加载」的</h2>
+
+    <p class="lead">这一段能把前面所有概念串起来：<b>一台机器从通电到你能敲命令，特权级一路从固件交给内核、再交给用户态的第一个进程。</b>每一步「谁能干什么」都受前面说的模式位约束。</p>
+
+    <div class="os-chain">
+      <div class="node"><div class="n">STEP 1</div><div class="t">上电复位</div><div class="d">CPU 把 PC 设成固定地址（如 0xFFFFFFF0），跳到固件</div><div class="lv">固件态</div></div>
+      <div class="node"><div class="n">STEP 2</div><div class="t">POST 自检</div><div class="d">BIOS/UEFI 检查 CPU、内存、显卡，枚举设备</div><div class="lv">固件态</div></div>
+      <div class="node"><div class="n">STEP 3</div><div class="t">找启动设备</div><div class="d">按启动顺序找到硬盘/U 盘，读第一个扇区（MBR 512B）或 EFI 分区</div><div class="lv">固件态</div></div>
+      <div class="node"><div class="n">STEP 4</div><div class="t">bootloader</div><div class="d">GRUB / Windows Boot Manager：显示菜单、把内核镜像和 initramfs 读进内存</div><div class="lv">固件态</div></div>
+      <div class="node"><div class="n">STEP 5</div><div class="t">跳进内核</div><div class="d">解压内核、建页表、初始化中断与调度器、探测设备驱动</div><div class="lv">内核态</div></div>
+      <div class="node"><div class="n">STEP 6</div><div class="t">挂根文件系统</div><div class="d">先用 initramfs 里的驱动把真正的根分区挂上</div><div class="lv">内核态</div></div>
+      <div class="node"><div class="n">STEP 7</div><div class="t">启动 1 号进程</div><div class="d">init / systemd（PID = 1），所有用户进程的祖先</div><div class="lv u">用户态</div></div>
+      <div class="node"><div class="n">STEP 8</div><div class="t">拉起服务</div><div class="d">按依赖顺序启动网络、显示管理器，最后到登录界面</div><div class="lv u">用户态</div></div>
+    </div>
+
+    <p>几个值得停下来看一眼的细节：</p>
+
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:26%">细节</th><th style="width:74%">为什么是这样</th></tr>
+      <tr><td>为什么 CPU 一上电就跳到<b>固定地址</b>？</td><td>因为这时候内存里什么都没有，PC 只能有一个「写死的」初值。那个地址映射到主板上的 Flash 芯片（存固件的地方）</td></tr>
+      <tr><td>为什么需要 <b>bootloader</b>，固件不能直接启动内核？</td><td>固件只会「读一个扇区然后跳过去」，而内核镜像在文件系统里、还是压缩的、大小几 MB。bootloader 才懂文件系统、会解压、会传启动参数</td></tr>
+      <tr><td><b>initramfs</b> 是干嘛的？</td><td>鸡生蛋问题：要挂根分区需要磁盘驱动，而驱动在内核模块里、放在根分区上。所以先塞一个内存里的小文件系统，里面的驱动负责把真正的根挂上</td></tr>
+      <tr><td>为什么 <b>PID 1</b> 这么特殊？</td><td>它是所有进程的祖先（孤儿进程都托给它）；它挂了系统就完了。它还要负责回收僵尸进程</td></tr>
+      <tr><td>开机为什么<b>越用越慢</b>（Windows）？</td><td>因为开机时启动的服务越来越多、还有一堆自启动程序在抢 I/O 和 CPU。这正好是第 3 讲「调度」要面对的现实</td></tr>
+    </table></div>
+
+    <div class="cn-q">
+      <div class="q">问：Linux 是不是「内核 + 一堆软件」？那 Ubuntu 和 Linux 什么关系？</div>
+      <div class="a"><b>Linux 严格来说只是内核</b>（1991 年 Linus 发布的那 1 万行代码）。你现在用的 Ubuntu / CentOS / Debian 叫<b>发行版</b>，等于：<br>
+      <b>Linux 内核 + GNU 工具（bash、ls、gcc…）+ 包管理器 + 桌面环境 + 一堆预装软件</b>。<br>
+      所以「Linux 系统」这个说法其实不准确，准确说是「GNU/Linux 发行版」。而 Android 也是 Linux 内核 + 完全另一套用户态（不是 GNU）。</div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 12 -->
+  <section class="glass" id="family">
+    <h2><span class="num">12</span>常见家族：同一个问题的不同答案</h2>
+
+    <p class="lead">不需要背，但要知道「它们各自为什么长这样」——每个家族的选择都由它的使用场景决定。</p>
+
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:16%">家族</th><th style="width:12%">内核类型</th><th style="width:22%">典型文件系统</th><th style="width:20%">优化目标</th><th style="width:30%">你会在哪见到它</th></tr>
+      <tr><td><b>Windows NT</b><br><span style="font-size:11px;color:#a0a6b8">10/11/Server</span></td><td>混合内核</td><td>NTFS</td><td>兼容性、图形与游戏、企业管控</td><td>个人电脑、办公、游戏、企业域</td></tr>
+      <tr><td><b>Linux</b></td><td>宏内核</td><td>ext4 / XFS / Btrfs</td><td>可定制、吞吐、稳定</td><td>服务器（绝大多数网站后端）、Android、超算、嵌入式</td></tr>
+      <tr><td><b>macOS</b><br><span style="font-size:11px;color:#a0a6b8">XNU</span></td><td>混合内核<br>(Mach + BSD)</td><td>APFS</td><td>能效、体验、生态封闭带来的可控性</td><td>苹果电脑</td></tr>
+      <tr><td><b>Android</b></td><td>Linux 内核 + 用户态框架</td><td>ext4 / F2FS</td><td>省电、应用沙箱、权限</td><td>手机、平板、电视</td></tr>
+      <tr><td><b>iOS / iPadOS</b></td><td>XNU</td><td>APFS</td><td>省电、安全（强沙箱）</td><td>iPhone / iPad</td></tr>
+      <tr><td><b>FreeRTOS / VxWorks / QNX</b></td><td>微内核或极小内核</td><td>通常无（或极简）</td><td><b>确定性</b>：最坏响应时间可预测</td><td>汽车 ECU、工业控制、航天、医疗设备</td></tr>
+    </table></div>
+
+    <div class="note">
+      <b>「实时」不是「快」，是「准时」。</b>普通 OS 追求平均快，偶尔卡 200ms 无所谓；硬实时 OS 追求最坏情况也不超过 deadline（比如 100μs），平均慢一点没关系。<br>
+      <b>这就是为什么汽车刹车控制绝不能用普通 Linux 跑</b>——不是 Linux 慢，是它没法保证「一定在 100μs 内响应」。
+    </div>
+  </section>
+
+  <!-- ============================================================ 13 -->
+  <section class="glass" id="hands">
+    <h2><span class="num">13</span>动手 10 分钟：亲眼看见这一讲说的东西</h2>
+
+    <p class="lead">这一讲的概念很抽象，但下面四条命令能让你直接看到「进程」「系统调用」「上下文切换」的真身。</p>
+
+    <p><b>① 看进程：一台机器上到底有多少个程序在跑</b></p>
+    <pre># Windows PowerShell
+Get-Process | Measure-Object | Select-Object Count
+Get-Process | Sort-Object CPU -Descending | Select-Object -First 8 Name, CPU, WS
+
+# Linux / macOS
+ps aux | wc -l
+ps aux --sort=-%cpu | head -8</pre>
+    <p>你会看到几十到几百个进程。注意 <b>「进程数」远大于「核数」</b>——这就是「并发」的字面意思：它们不可能真的同时在跑。</p>
+
+    <p><b>② 看内核态占了多少 CPU</b></p>
+    <pre># Windows：任务管理器 → 性能 → 资源监视器，看「系统中断」和「System」进程
+# Linux
+top          # 看 %sy（system，内核态）和 %us（user，用户态）
+vmstat 1 5   # 看 cs 列 = 每秒上下文切换次数</pre>
+    <p>如果 <span class="os-mono">%sy</span> 很高（比如超过 30%），说明你的程序在<b>频繁进内核</b>——通常是小块读写、或者系统调用太密。<b>这就是「系统调用很贵」的现场证据。</b></p>
+
+    <p><b>③ 数一数一次 <span class="os-mono">ls</span> 到底用了多少次系统调用</b></p>
+    <pre># Linux
+strace -c ls          # 末尾会给出每个系统调用的次数汇总
+strace -c -f ls       # -f 连子进程一起统计
+
+# Windows（需要 Sysinternals 的 Process Monitor）
+# 过滤 Operation 为 "CreateFile" / "ReadFile" 的项，看一次目录浏览刷了多少条</pre>
+    <p>正常的 <span class="os-mono">ls</span> 大约几百次系统调用。<b>把它和「一个空循环」比一比，你就明白为什么「减少系统调用」是性能优化的常用手段。</b></p>
+
+    <p><b>④ 看一个进程被切走了多少次</b></p>
+    <pre># Linux：看当前 shell 自己
+cat /proc/self/status | grep ctxt
+#   voluntary_ctxt_switches    主动让出（比如等 I/O）
+#   nonvoluntary_ctxt_switches 被动抢占（时间片到了 / 被更高优先级的挤掉）
+
+# Windows：任务管理器 → 详细信息 → 右键列标题 → 勾选「上下文切换」</pre>
+    <p><b>「主动」和「被动」这两个数字，正好对应第 3 讲要讲的两种调度时机。</b></p>
+
+    <div class="cn-q">
+      <div class="q">问：我在 Windows 上，这些命令都能用吗？</div>
+      <div class="a">PowerShell 里 <span class="os-mono">Get-Process</span> 可用，但没有 <span class="os-mono">strace</span> 的等价物（要用 Process Monitor 图形工具）。<br>
+      最省事的办法：装个 <b>WSL2</b>（<span class="os-mono">wsl --install</span>），然后在里面跑上面所有 Linux 命令。WSL2 跑的是真正的 Linux 内核（在一个轻量虚拟机里），所以结果和服务器上一致——这也顺便让你体验了「虚拟机」这个概念。</div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 14 -->
+  <section class="glass" id="map">
+    <h2><span class="num">14</span>十二讲地图：我们接下来往哪走</h2>
+
+    <p class="lead">这一讲是全系列的「全景图」。后面每一讲都是把这张图上的某一块放大。顺序是按「一个程序从生到死会遇到什么」排的。</p>
+
+    <div class="cn-map">
+      <div class="m now"><span class="tag-now">本讲</span><b>01</b>操作系统是什么<br>两个身份 · 四大特征 · 用户态内核态 · 系统调用</div>
+      <div class="m"><b>02</b>进程与线程<br>PCB 里有什么 · 创建与终止 · 线程为什么更轻</div>
+      <div class="m"><b>03</b>CPU 调度<br>时间片 · 优先级 · 多级反馈队列 · 上下文切换</div>
+      <div class="m"><b>04</b>同步与互斥<br>临界区 · 信号量 · 管程 · 生产者消费者</div>
+      <div class="m"><b>05</b>死锁<br>四个必要条件 · 银行家算法 · 检测与恢复</div>
+      <div class="m"><b>06</b>内存管理<br>连续分配 · 分页 · 分段 · 地址翻译</div>
+      <div class="m"><b>07</b>虚拟内存<br>缺页 · 页面置换（LRU/Clock）· 抖动 · 工作集</div>
+      <div class="m"><b>08</b>文件系统<br>inode · 目录 · 空闲空间管理 · 日志</div>
+      <div class="m"><b>09</b>I/O 与设备管理<br>中断 / DMA · 缓冲 · 假脱机 · 驱动模型</div>
+      <div class="m"><b>10</b>磁盘调度<br>FCFS / SSTF / SCAN / LOOK · 寻道计算</div>
+      <div class="m"><b>11</b>系统调用与内核结构<br>一次调用全链路 · 宏/微内核 · 模块</div>
+      <div class="m"><b>12</b>综合复盘<br>一道大题串起全部 · 典型题型与答题模板</div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 15 -->
+  <section class="glass" id="recap">
+    <h2><span class="num">15</span>小结：这一讲要记住的 8 句话</h2>
+
+    <div class="mnemo">
+      <div class="card">
+        <h4>1 · 操作系统是「程序的程序」</h4>
+        <p>它不是用户程序，而是<b>给程序提供运行环境、并管理硬件资源</b>的系统软件。图形界面是它的用户，不是它本身。</p>
+      </div>
+      <div class="card">
+        <h4>2 · 两个身份：管理者 + 抽象者</h4>
+        <p>向下分配回收仲裁记账，向上把硬件包装成进程、地址空间、文件、设备。<b>管得住才抽象得干净。</b></p>
+      </div>
+      <div class="card">
+        <h4>3 · 四类资源 → 四大子系统</h4>
+        <p>CPU / 内存 / 外设 / 文件，对应进程管理、内存管理、设备管理、文件管理。后面十一讲就是这四块的展开。</p>
+      </div>
+      <div class="card">
+        <h4>4 · 并发是原因，异步是代价</h4>
+        <p>并发 → 需要共享 → 需要虚拟（时分/空分）→ 导致异步 → 所以<b>必须同步</b>。四者是因果链，不是四个并列词。</p>
+      </div>
+      <div class="card">
+        <h4>5 · 多道救 CPU，分时救人</h4>
+        <p>多道批处理追求<b>吞吐量</b>，分时系统追求<b>响应时间</b>。今天的 Windows/Linux 都是分时系统。</p>
+      </div>
+      <div class="card">
+        <h4>6 · 用户态与内核态靠「模式位」区分</h4>
+        <p>升权只有三条路：<b>中断、异常、陷入</b>——都由硬件接管跳转目标，用户程序伪造不了。降权随便降。</p>
+      </div>
+      <div class="card">
+        <h4>7 · 系统调用是唯一合法通道</h4>
+        <p>形式是函数调用，实质是特权级切换。<b>内核必须检查所有参数</b>，因为用户传进来的东西一律不可信。</p>
+      </div>
+      <div class="card">
+        <h4>8 · 内核是被事件叫醒的</h4>
+        <p>没有中断它就在等。时钟中断是心跳（抢占式调度的物理基础），缺页是<b>正常流程</b>而非常错误。</p>
+      </div>
+    </div>
+
+    <p style="margin-top:18px">自测：下面 8 个问题，能不看上面直接答上来，这一讲就算过了。</p>
+    <details class="cn-ans">
+      <summary>点开看答案（先自己答一遍）</summary>
+      <ol>
+        <li><b>操作系统存在的根本理由是什么？</b>——把「让程序直接操作硬件」变成「让程序调用一组抽象接口」。它同时完成资源管理（分配/回收/仲裁/记账）与硬件抽象（进程、地址空间、文件、设备）。</li>
+        <li><b>并发和并行的区别？</b>——并发是<b>同一时间间隔内</b>多个事件发生（宏观同时、微观交替），单核也能有；并行是<b>同一时刻</b>真正同时执行，必须多核/多处理器。</li>
+        <li><b>「虚拟」的两种技术分别是什么，各举一例？</b>——时分复用（CPU 分时间片给多进程）、空分复用（内存分页给多地址空间）。</li>
+        <li><b>为什么用户程序不能直接调用内核函数？</b>——因为那需要「跳到一个高权限地址去执行」，而用户程序若能任意跳转，就能绕过所有保护。所以只能通过<b>陷入指令</b>，由硬件按中断向量表跳到内核登记好的入口。</li>
+        <li><b>用户态 → 内核态的三种途径？</b>——中断（外，异步）、异常（内，同步，如缺页/除零）、陷入（程序故意，即系统调用）。</li>
+        <li><b>系统调用为什么比普通函数调用慢？</b>——要保存/恢复现场、切换栈、改模式位、可能刷新 TLB 与缓存；而且内核还要做参数合法性检查。一次大约几十到几百纳秒，是普通函数调用的几十倍。</li>
+        <li><b>「缺页」是不是程序有 bug？</b>——不是。按需调页下每页首次访问都会缺页，是正常流程。只有缺页率高到频繁换入换出（抖动）才是性能问题。</li>
+        <li><b>宏内核和微内核各自的核心代价？</b>——宏内核：一处（尤其驱动）越界就整机崩；微内核：服务间只能靠 IPC，多次拷贝 + 多次切换，性能开销大。</li>
+      </ol>
+    </details>
+  </section>
+
+  <!-- ============================================================ FAQ -->
+  <section class="glass" id="faq">
+    <h2><span class="num">❓</span>你可能会想问的 10 个问题</h2>
+
+    <div class="cn-q">
+      <div class="q">1. 所以操作系统 = 那个能看见的桌面？</div>
+      <div class="a">不是。桌面（explorer.exe / GNOME / Dock）只是<b>跑在操作系统之上的一个普通程序</b>。判断标准很简单：<b>它崩了，机器还活着吗？</b>桌面崩了 → 还能 Ctrl+Alt+F3 切到命令行；内核崩了（panic / 蓝屏）→ 只能重启。</div>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">2. 单片机没有操作系统，不也跑得挺好？</div>
+      <div class="a">对，因为<b>它的场景不需要操作系统</b>：只有一个程序、资源固定、不需要隔离、不需要调度、要求确定性。这时引入 OS 反而增加不确定性和开销。<br>
+      反过来说：<b>当你需要「同时跑多个互不信任的程序」时，OS 才成为必需品。</b>这就是为什么「隔离」是 OS 的第一价值。</div>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">3. 系统调用这么贵，能不能干脆不用？</div>
+      <div class="a">不能完全避开（不然你没法碰任何硬件），但可以<b>减少次数</b>，这是性能优化的常规手段：<br>
+      · 用缓冲：一次 <span class="os-mono">read</span> 读 64 KB，而不是 64 次读 1 KB；<br>
+      · 用 <span class="os-mono">mmap</span> 把文件映射进地址空间，之后访问内存就行（只在缺页时进内核）；<br>
+      · 批量提交：<span class="os-mono">io_uring</span> 一次提交上千个 I/O 请求；<br>
+      · 让内核少拷贝：零拷贝（<span class="os-mono">sendfile</span>）。<br>
+      <b>记住一个数量级：普通函数调用约 1~5 ns，系统调用约 100~1000 ns。</b></div>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">4. 内核态和用户态是硬件概念还是软件概念？</div>
+      <div class="a"><b>硬件提供机制，内核规定规则。</b><br>
+      硬件提供：一个模式位（在 PSW 里）+ 一组特权指令 + 中断/异常机制。没有这些，软件层面的"保护"根本无从谈起。<br>
+      软件（内核）规定：哪些操作要走系统调用、每个调用做什么检查。<b>所以「保护」是软硬配合的结果。</b></div>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">5. 那为什么 Linux 不做成微内核？不是更安全吗？</div>
+      <div class="a">1992 年 Tanenbaum 就是这么批评 Linux 的，Linus 回了一句著名的「你的 Minix 有设计缺陷」。现实结果是 Linux 赢了，原因不在理论而在工程：<br>
+      ① <b>性能</b>：当年一次文件读在微内核上要走好几次 IPC，慢得不能接受；<br>
+      ② <b>生态</b>：宏内核让驱动可以直接调内层函数，写起来简单，于是驱动多 → 硬件支持好 → 用户多；<br>
+      ③ <b>路径依赖</b>：一旦形成生态，重构成本极高。<br>
+      但微内核的思想以别的方式回来了：用户态驱动、沙箱、微服务、unikernel 都是它的后代。</div>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">6. 一个程序在跑的时候，操作系统到底在干什么？</div>
+      <div class="a">大部分时间<b>什么都不干</b>——它没有"常驻循环"。它在等中断：<br>
+      · 时钟中断来了 → 看时间片用完没，用完就换人；<br>
+      · 你的程序发系统调用 → 替它干活（读文件、分配内存）；<br>
+      · 你的程序缺页 → 给它读一页进来；<br>
+      · 网卡来包了 → 交给协议栈处理。<br>
+      所以「OS 占 5% CPU」这个说法，指的是<b>它被叫醒后干活的时间总和</b>，不是它一直在跑。</div>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">7. 为什么驱动出问题这么容易蓝屏 / 内核崩溃？</div>
+      <div class="a">因为驱动跑在<b>内核态、共享内核的地址空间</b>，而且没有任何语言层面的保护（C 语言，裸指针）。它一次越界写就可能改掉别的内核数据结构，一次野指针就可能写到页表。<br>
+      用户程序越界只会被 MMU 拦住、杀掉自己；驱动越界，MMU 拦不住（它在高权限、访问的是同一片空间），于是整机崩。<br>
+      <b>这也正是微内核/用户态驱动的动机</b>：把驱动挪到用户态，它就只有"自己"可以搞坏。</div>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">8. 虚拟机、容器、和这一讲的「虚拟」是同一个词吗？</div>
+      <div class="a">是同一个词根，但<b>三个层次</b>：<br>
+      · <b>OS 的虚拟</b>（本讲）：把一台物理机虚拟成多个「进程视角的假机器」——每个进程都以为自己独占 CPU 和内存。<br>
+      · <b>虚拟机</b>：把一台物理机虚拟成多台「硬件视角的假机器」，每个里跑一个完整 OS（VMware / KVM）。<br>
+      · <b>容器</b>：不虚拟硬件，只借用同一个内核，用 namespace 隔离「看得见什么」、cgroup 限制「能用多少」。所以容器里不能跑 Windows 内核，启动也快得多。</div>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">9. 实时系统和普通系统到底差在哪？</div>
+      <div class="a">差在<b>「最坏情况」而不是「平均情况」</b>。普通 OS 说「平均响应 5ms」，实时 OS 说「<b>最坏</b>响应 80μs，绝不超」。<br>
+      为此要放弃很多东西：不用虚拟内存（避免缺页的不确定延迟）、不用公平调度（用优先级/时间轮）、关掉缓存带来的不确定性（有的硬实时系统甚至禁用 Cache）。<br>
+      <b>所以「实时」的代价是吞吐量和通用性。</b></div>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">10. 这一讲有哪些是必考的？</div>
+      <div class="a">按频率排：① <b>OS 的四个特征</b>（尤其并发 vs 并行、虚拟的两种）；② <b>用户态/内核态与特权指令</b>；③ <b>系统调用的过程与三类事件</b>；④ <b>中断 vs 异常 vs 陷入</b>；⑤ <b>多道 vs 分时的目标差异</b>；⑥ <b>CPU 利用率 1−pⁿ 的计算</b>；⑦ <b>宏内核 vs 微内核的优缺点</b>。这一讲的 8 道自测正好覆盖前六项。</div>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">11. 下一讲讲什么？</div>
+      <div class="a">下一讲是 <b>② 进程与线程</b>：<br>
+      · 进程到底是什么——它不是"程序"，而是<b>程序的一次执行 + 它占用的全部资源</b>；<br>
+      · PCB 这张表里到底存了什么（为什么它能"记住"一个进程的全部状态）；<br>
+      · 进程的五状态与转换（就绪/运行/阻塞/创建/终止），以及每次转换的触发条件；<br>
+      · 线程为什么比进程轻——同一进程的线程共享什么、独享什么；<br>
+      · 一次 <span class="os-mono">fork()</span> 到底复制了什么（以及为什么它那么贵）。<br>
+      <b>一句话预告：这一讲会把「并发」这个词从一个感觉，变成一个可以画在纸上的状态机。</b></div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* ==================== 1. 系统调用全过程 ==================== */
+  var STEPS = [
+    {
+      who: 'u',
+      u: 'read(fd, buf, 100);\n   /* 你的 C 代码 */',
+      k: '// 内核还没被唤醒',
+      tag: 'u', t: '用户态',
+      msg: '<b>① 调用库函数。</b>注意：这一步还<b>完全在用户态</b>，内核毫不知情——它只是一次普通的函数跳转。'
+    },
+    {
+      who: 'u',
+      u: '/* glibc 的 read 只是薄壳 */\nrax = 0;        /* read 的编号 */\nrdi = fd;  rsi = buf;  rdx = 100;',
+      k: '// 内核还没被唤醒',
+      tag: 'u', t: '用户态',
+      msg: '<b>② 准备参数。</b>Linux 的约定：系统调用号放 <b>rax</b>，前三个参数放 <b>rdi / rsi / rdx</b>。<br>这一层几乎没逻辑，所以 <span class="os-mono">read</span> 的库函数和自己写汇编差不多快。'
+    },
+    {
+      who: 'gate',
+      u: 'syscall        /* 陷入指令 */\n   ↓ 目标地址来自中断向量表',
+      k: '// 硬件即将接管',
+      tag: 'g', t: '跨界',
+      msg: '<b>③ 执行 <span class="os-mono">syscall</span> 指令。</b>这是全程<b>唯一真正「跨界」的一瞬间</b>。它只能跳到内核启动时登记好的地址，你的程序伪造不了。'
+    },
+    {
+      who: 'k',
+      u: 'syscall        /* 陷入指令 */',
+      k: '/* 硬件自动完成 */\n① 保存用户 PC 与标志\n② 切到内核栈\n③ 模式位 ← 1\n④ 跳到向量表入口',
+      tag: 'k', t: '内核态',
+      msg: '<b>④ 这一步是硬件做的，不是软件。</b>之所以安全，全靠「跳转地址来自中断向量表」——用户程序改不了那张表。'
+    },
+    {
+      who: 'k',
+      u: 'syscall        /* 陷入指令 */',
+      k: '/* 内核入口 */\npush 通用寄存器\n/* 按 rax 查系统调用表 */\n→ sys_read()',
+      tag: 'k', t: '内核态',
+      msg: '<b>⑤ 保存现场 + 查表分发。</b>把寄存器压栈（因为回去还要用），然后用 rax 里的编号去系统调用表里查真正的处理函数。'
+    },
+    {
+      who: 'k',
+      u: 'syscall        /* 陷入指令 */',
+      k: '/* 参数检查 —— 安全的关键 */\n· fd 在你的 fd 表里吗？\n· buf 在你的地址空间、可写吗？\n· count 会越界吗？',
+      tag: 'k', t: '内核态',
+      msg: '<b>⑥ 内核绝不相信用户传进来的任何东西。</b>忘了这一步，就是各种提权漏洞的源头（把内核地址当 buf 传进来，就能读内核内存）。'
+    },
+    {
+      who: 'k',
+      u: 'syscall        /* 陷入指令 */',
+      k: '/* 干正事 */\n① 查页表：buf 那页在内存吗？\n② 文件系统：偏移量 → 磁盘块\n③ 发起磁盘 I/O',
+      tag: 'k', t: '内核态',
+      msg: '<b>⑦ 开始真正干活。</b>这里可能触发<b>缺页异常</b>——注意是「内核态里再嵌套一次异常处理」，第 9 节讲的就是这件事。'
+    },
+    {
+      who: 'k',
+      u: '/* 你的程序在这里停住了 */\n……等……',
+      k: '/* 等磁盘 */\n当前进程 → 阻塞态\n调度器：选下一个上 CPU',
+      tag: 'k', t: '内核态',
+      msg: '<b>⑧ 进程在这里被挂起。</b>CPU 转去跑别人了——这就是「虚拟」和「异步」的现场。你的程序对「自己被挂起了多久」毫无感知。'
+    },
+    {
+      who: 'k',
+      u: '/* 你的程序在这里停住了 */\n……等……',
+      k: '/* 磁盘好了（中断叫醒它） */\n数据 → 拷到 buf\n返回值 = 实际字节数 → rax\n恢复现场',
+      tag: 'k', t: '内核态',
+      msg: '<b>⑨ 数据拷回用户缓冲区。</b>这一次「内核缓冲区 → 你的 buf」的拷贝，也是系统调用开销的主要来源之一（零拷贝技术就是为了省掉它）。'
+    },
+    {
+      who: 'u',
+      u: '/* 回到 read 的下一行 */\nif (n &lt; 0) perror("read");',
+      k: 'sysret  /* 恢复用户上下文 */\n模式位 ← 0',
+      tag: 'u', t: '用户态',
+      msg: '<b>⑩ 返回用户态。</b>恢复用户栈和寄存器、模式位归 0、跳回你的下一行代码。<br><b>整个过程中，你的程序对「内核替它跑了多少行」一无所知。</b>'
+    }
+  ];
+
+  var ci = 0;
+
+  function paintCall() {
+    var uBox = $('uBox'), kBox = $('kBox'), gate = $('gate'), msg = $('callMsg');
+    var uBd = $('uBd'), kBd = $('kBd');
+
+    uBox.classList.remove('on');
+    kBox.classList.remove('on');
+    gate.classList.remove('on');
+
+    if (ci === 0) {
+      uBd.textContent = '// 等着你点「下一步」';
+      kBd.textContent = '// 内核还没被唤醒';
+      msg.innerHTML = '点「下一步」，跟着一次 <b>read(fd, buf, 100)</b> 走完整个流程。';
+      $('callStep').textContent = '0 / ' + STEPS.length;
+      $('callPrev').disabled = true;
+      $('callNext').disabled = false;
+      return;
+    }
+
+    var s = STEPS[ci - 1];
+    uBd.textContent = s.u;
+    kBd.textContent = s.k;
+    if (s.who === 'u') uBox.classList.add('on');
+    if (s.who === 'k') kBox.classList.add('on');
+    if (s.who === 'gate') gate.classList.add('on');
+
+    msg.innerHTML = '<span class="tagx ' + s.tag + '">' + s.t + '</span>' + s.msg;
+    $('callStep').textContent = ci + ' / ' + STEPS.length;
+    $('callPrev').disabled = ci === 0;
+    $('callNext').disabled = ci === STEPS.length;
+    $('callNext').textContent = ci === STEPS.length ? '已走完' : '下一步';
+  }
+
+  $('callNext').addEventListener('click', function () {
+    if (ci < STEPS.length) { ci++; paintCall(); }
+  });
+  $('callPrev').addEventListener('click', function () {
+    if (ci > 0) { ci--; paintCall(); }
+  });
+  $('callReset').addEventListener('click', function () {
+    ci = 0;
+    $('callNext').textContent = '下一步';
+    paintCall();
+  });
+
+  paintCall();
+
+  /* ==================== 2. CPU 利用率计算器 ==================== */
+  function calcUtil() {
+    var p = parseFloat($('pVal').value);
+    var n = parseInt($('nVal').value, 10);
+
+    if (!isFinite(p)) p = 0.8;
+    if (p < 0) p = 0;
+    if (p > 0.99) p = 0.99;
+    if (!isFinite(n)) n = 1;
+    if (n < 1) n = 1;
+    if (n > 32) n = 32;
+
+    var u = 1 - Math.pow(p, n);
+    // 别显示成 "100.0%"：那会让人以为「完全不会空转」，实际只是四舍五入
+    var pct = u >= 0.9995 ? '99.9+' : (u * 100).toFixed(1);
+
+    $('uOut').innerHTML = pct + '% <small>CPU 利用率</small>';
+    $('uBar').style.width = Math.min(100, u * 100).toFixed(1) + '%';
+
+    var lines = [];
+
+    if (n === 1) {
+      lines.push('单道：CPU 只有 <b>' + pct + '%</b> 的时间在算东西，其余 ' + ((1 - u) * 100).toFixed(1) + '% 全在空转等 I/O。');
+      lines.push('这就是「多道」要解决的问题。');
+    } else {
+      var prev = 1 - Math.pow(p, n - 1);
+      var gain = (u - prev) * 100;
+      lines.push('比 ' + (n - 1) + ' 道时多利用了 <b>' + gain.toFixed(1) + '</b> 个百分点。');
+
+      if (gain < 1) {
+        lines.push('⚠️ <b>收益已经很小了</b>——再加进程只会增加内存压力和切换开销，不划算。');
+      } else if (gain < 5) {
+        lines.push('收益开始递减，实际系统里通常就停在这个量级。');
+      }
+      if (p < 0.25) {
+        lines.push('注意：p 很小时（程序几乎不等 I/O），加道数的意义不大——因为 CPU 本来就没闲着。');
+      }
+      if (p > 0.85) {
+        lines.push('p 很大说明这是典型的 <b>I/O 密集型</b>程序，多道收益特别明显。');
+      }
+    }
+
+    $('uHint').innerHTML = lines.join('<br>');
+  }
+
+  $('pVal').addEventListener('input', calcUtil);
+  $('nVal').addEventListener('input', calcUtil);
+  calcUtil();
+})();
+</script>
+</body>
+</html>
+

@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第 3 讲 · 物理层与数据链路层 · 从电信号到帧</title>
+<link rel="stylesheet" href="../shared/ds-common.css">
+<link rel="stylesheet" href="../shared/course.css">
+<style>
+  /* ===== 编码波形演示 ===== */
+  .cn-code{background:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.9);border-radius:16px;padding:18px;margin:16px 0}
+  .cn-code .ctrl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+  .cn-code input{width:180px;padding:8px 11px;border-radius:9px;border:1.5px solid rgba(180,190,230,.7);
+    font-family:Consolas,monospace;font-size:15px;letter-spacing:3px;color:#1f2447;background:#fff}
+  .cn-code input:focus{outline:none;border-color:#12B7F5}
+  .cn-code button{padding:7px 14px;border-radius:9px;border:none;cursor:pointer;font-size:12.5px;
+    font-weight:600;font-family:inherit;background:linear-gradient(135deg,#12B7F5,#8B7CF6);color:#fff}
+  .cn-code button:active{transform:scale(.96)}
+  .cn-code .lbl{font-size:12.5px;color:#7a80a8}
+  .cn-wave{background:rgba(255,255,255,.6);border-radius:12px;padding:6px;margin-top:10px}
+  .cn-wave svg{display:block;width:100%;height:auto}
+  .cn-wave .cap{font-size:12px;color:#7a80a8;text-align:center;margin-top:2px}
+  .cn-alert{margin-top:10px;font-size:13.5px;color:#1f2447;background:linear-gradient(135deg,rgba(255,107,157,.1),rgba(244,185,66,.1));
+    border-left:4px solid #FF6B9D;padding:10px 14px;border-radius:10px}
+  .cn-alert b{color:#c2185b}
+
+  /* ===== 帧解剖 ===== */
+  .cn-frame{display:flex;margin:14px 0;border-radius:10px;overflow:hidden;border:1px solid rgba(180,190,230,.5)}
+  .cn-frame div{padding:10px 4px;text-align:center;font-size:11px;color:#1f2447;line-height:1.5;
+    border-right:1px solid rgba(255,255,255,.7);overflow:hidden}
+  .cn-frame div:last-child{border-right:none}
+  .cn-frame .n{font-family:Consolas,monospace;font-weight:700;font-size:11.5px}
+  .cn-frame .s{font-size:10px;color:#5a6088;margin-top:2px}
+
+  @media(max-width:620px){
+    .cn-frame{flex-wrap:wrap}
+    .cn-frame div{flex:1 1 33% !important;border-bottom:1px solid rgba(255,255,255,.7)}
+    .cn-code input{width:140px;letter-spacing:2px}
+  }
+</style>
+<script src="../shared/ds-core.js" defer></script>
+</head>
+<body data-ds-home="/cn" data-ds-lecture="3" data-ds-total="4" data-ds-prev="02-性能指标.html" data-ds-prev-name="性能指标" data-ds-next="04-以太网与交换机.html" data-ds-next-name="以太网">
+
+<div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+
+<div class="wrap">
+
+  <div class="hero glass">
+    <span class="tag">第 3 讲 · 计算机网络 · 最底下两层</span>
+    <h1>从电信号到帧 <span class="hl">—— 物理层与数据链路层</span></h1>
+    <p>前两讲一直在说"数据被一层层包起来"。这一讲我们真的下去看看：<b>0 和 1 在网线里长什么样</b>？为什么会数错？<b>帧</b>到底是什么形状？那个 12 位的 <b>MAC 地址</b>又是从哪来的？这一讲讲完，你就知道"网线里到底发生了什么"。</p>
+    <div class="meta">
+      <span>⚡ 电压 / 光 / 电磁波</span>
+      <span>🌊 编码波形（可交互）</span>
+      <span>📦 帧的解剖图</span>
+      <span>🔍 CRC 差错检测</span>
+    </div>
+  </div>
+
+  <nav class="glass">
+    <a href="#phy">物理层管什么</a>
+    <a href="#coding">编码·可交互</a>
+    <a href="#mux">信道复用</a>
+    <a href="#limit">极限速率</a>
+    <a href="#frame">帧的解剖</a>
+    <a href="#transparent">透明传输</a>
+    <a href="#error">差错检测</a>
+    <a href="#mac">MAC 地址</a>
+    <a href="#try">动手看帧</a>
+    <a href="#map">课程地图</a>
+    <a href="#recap">小结</a>
+    <a href="#faq">你可能想问</a>
+  </nav>
+
+  <!-- ============ 1 ============ -->
+  <section class="glass" id="phy">
+    <h2><span class="num">1</span>物理层：把 0 和 1 变成能传出去的东西</h2>
+    <p class="lead">物理层是五层里唯一"真的碰到硬件"的一层。它不关心你传的是网页还是视频，只干一件事：<b>把比特变成信号送出去，再把信号还原成比特</b>。</p>
+
+    <h3>同样是 1，三种介质里的样子完全不同</h3>
+    <div class="viz">
+      <svg viewBox="0 0 860 250" width="100%" height="250" font-family="Consolas,monospace">
+        <g font-size="11.5">
+          <!-- 双绞线 -->
+          <rect x="20" y="24" width="250" height="88" rx="10" fill="#dfefff" stroke="#12B7F5" stroke-width="2"/>
+          <text x="145" y="46" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#1f2447">双绞线（网线）</text>
+          <text x="145" y="66" text-anchor="middle" fill="#0b7ea8">用<b>电压</b>表示：高=1，低=0</text>
+          <path d="M 60 92 L 80 82 L 100 98 L 120 82 L 140 98 L 160 82 L 180 98 L 200 82 L 220 92"
+                fill="none" stroke="#12B7F5" stroke-width="2"/>
+
+          <!-- 光纤 -->
+          <rect x="300" y="24" width="250" height="88" rx="10" fill="#e3fbf0" stroke="#6ad9a6" stroke-width="2"/>
+          <text x="425" y="46" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#1f2447">光纤</text>
+          <text x="425" y="66" text-anchor="middle" fill="#1e7e4f">用<b>光</b>表示：亮=1，灭=0</text>
+          <circle cx="340" cy="90" r="5" fill="#6ad9a6"/><circle cx="370" cy="90" r="5" fill="#dfefff" stroke="#6ad9a6" stroke-width="1.4"/>
+          <circle cx="400" cy="90" r="5" fill="#6ad9a6"/><circle cx="430" cy="90" r="5" fill="#6ad9a6"/>
+          <circle cx="460" cy="90" r="5" fill="#dfefff" stroke="#6ad9a6" stroke-width="1.4"/>
+          <circle cx="490" cy="90" r="5" fill="#6ad9a6"/><circle cx="520" cy="90" r="5" fill="#dfefff" stroke="#6ad9a6" stroke-width="1.4"/>
+
+          <!-- 无线 -->
+          <rect x="580" y="24" width="260" height="88" rx="10" fill="#f3e9ff" stroke="#8B7CF6" stroke-width="2"/>
+          <text x="710" y="46" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#1f2447">Wi-Fi（无线电）</text>
+          <text x="710" y="66" text-anchor="middle" fill="#5b4bd6">用<b>电磁波</b>表示：不同频率/相位</text>
+          <path d="M 640 92 Q 660 72 680 92 T 720 92 T 760 92" fill="none" stroke="#8B7CF6" stroke-width="2"/>
+          <path d="M 640 100 Q 660 82 680 100 T 720 100 T 760 100" fill="none" stroke="#8B7CF6" stroke-width="1.4" opacity=".5"/>
+
+          <!-- 四特性 -->
+          <text x="20" y="152" font-size="12.5" font-weight="bold" fill="#1f2447">教材说物理层有四个特性（考点，背这四个词）</text>
+          <g font-size="11.5">
+            <rect x="20" y="164" width="196" height="58" rx="8" fill="rgba(18,183,245,.1)" stroke="rgba(18,183,245,.45)"/>
+            <text x="34" y="184" font-weight="bold" fill="#0b7ea8">机械特性</text>
+            <text x="34" y="204" fill="#3a3f60">接口长什么样、几个针脚</text>
+
+            <rect x="228" y="164" width="196" height="58" rx="8" fill="rgba(139,124,246,.1)" stroke="rgba(139,124,246,.45)"/>
+            <text x="242" y="184" font-weight="bold" fill="#5b4bd6">电气特性</text>
+            <text x="242" y="204" fill="#3a3f60">多大电压算 1、算 0</text>
+
+            <rect x="436" y="164" width="196" height="58" rx="8" fill="rgba(106,217,166,.14)" stroke="rgba(106,217,166,.5)"/>
+            <text x="450" y="184" font-weight="bold" fill="#1e7e4f">功能特性</text>
+            <text x="450" y="204" fill="#3a3f60">某根线是干什么用的</text>
+
+            <rect x="644" y="164" width="196" height="58" rx="8" fill="rgba(244,185,66,.14)" stroke="rgba(244,185,66,.5)"/>
+            <text x="658" y="184" font-weight="bold" fill="#8a6d00">规程特性</text>
+            <text x="658" y="204" fill="#3a3f60">先干什么后干什么（时序）</text>
+          </g>
+        </g>
+      </svg>
+      <div class="cap">同一串比特，换个介质就换个"物理形态"</div>
+    </div>
+
+    <h3>还有两个基础概念</h3>
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:22%">概念</th><th>含义</th><th style="width:30%">例子</th></tr>
+      <tr><td><b>单工</b></td><td>只能一个方向传</td><td>收音机（电台→你）、电视广播</td></tr>
+      <tr><td><b>半双工</b></td><td>两个方向都能传，但<b>不能同时</b></td><td>对讲机：你说的时候我不能说</td></tr>
+      <tr><td><b>全双工</b></td><td>两个方向<b>同时</b>传</td><td>打电话、现在的网线（8 根线里 4 根收 4 根发）</td></tr>
+    </table></div>
+    <p class="lead">顺带：网线里传的是<b>串行</b>信号（一位一位传），不是并行。因为并行线一多，线间干扰和"到达时间不一致"就成了大问题，所以高速传输反而都走串行。</p>
+  </section>
+
+  <!-- ============ 2 ============ -->
+  <section class="glass" id="coding">
+    <h2><span class="num">2</span>编码：为什么不能直接发 11111111</h2>
+    <p class="lead">这是物理层最反直觉的地方。假设规定"高电压=1，低电压=0"，那我发 <code>11111111</code>，线上就是<b>一直高电平</b>。问题来了：接收方靠什么知道这是 8 个 1，还是 7 个、9 个？</p>
+
+    <div class="note warn">
+      <b>核心问题：时钟不同步。</b>发送方和接收方的"节拍"是各自独立的，会有一点点偏差。<b>只要电平一直不变，接收方就没有任何"边界"可以对齐</b>，数着数着就错位了（这叫"时钟漂移"）。
+    </div>
+
+    <h3>解决办法：让信号自己带"节拍"</h3>
+    <p>思路很朴素：<b>每个比特都保证有一次电平跳变</b>。这样接收方只要看到跳变，就知道"新的一个比特开始了"，不需要额外的时钟线。最经典的实现就是<b>曼彻斯特编码</b>。</p>
+
+    <div class="cn-code">
+      <div class="ctrl">
+        <span class="lbl">输入 8 位比特（只能填 0/1）</span>
+        <input id="bits" value="11110000" maxlength="12">
+        <button id="btnRand">随机一串</button>
+      </div>
+
+      <div class="cn-wave">
+        <svg id="sv" viewBox="0 0 760 260" preserveAspectRatio="xMidYMid meet">
+          <g id="grid"></g>
+          <g id="labels"></g>
+          <path id="nr" fill="none" stroke="#12B7F5" stroke-width="2.4"/>
+          <path id="mh" fill="none" stroke="#8B7CF6" stroke-width="2.4"/>
+        </svg>
+        <div class="cap">上：不归零（NRZ）编码　|　下：曼彻斯特编码（IEEE 802.3：0 = 高→低，1 = 低→高）</div>
+      </div>
+
+      <div class="cn-alert" id="alert"></div>
+    </div>
+
+    <h3>两种编码对比</h3>
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:18%">编码</th><th style="width:34%">怎么表示</th><th>问题 / 优点</th></tr>
+      <tr><td><b>不归零 NRZ</b></td><td>1 = 高电平，0 = 低电平</td><td><b>长串相同比特时没有跳变</b>，接收方无法对齐时钟</td></tr>
+      <tr><td><b>曼彻斯特</b></td><td>每个比特<b>中间必有一次跳变</b>：0 = 高→低，1 = 低→高</td><td>自带时钟、好实现；<b>代价是波特率变成数据率的 2 倍</b>（效率只有 50%）</td></tr>
+      <tr><td><b>4B/5B、8B/10B</b></td><td>把 4 位映射成 5 位（或 8→10），保证不出现长串 0/1</td><td>效率高（80%），100M 以太网及以后都用这类</td></tr>
+    </table></div>
+
+    <div class="note good">
+      <b>为什么 10M 以太网用曼彻斯特，100M 就不用了？</b>因为 10M 时带宽富裕，浪费一半也无所谓；到了 100M，效率 50% 意味着要 200M 的波特率，太贵——于是换成 4B/5B 这类"少浪费一点"的编码。<b>编码方式永远是在"可靠性"和"效率"之间取平衡。</b>
+    </div>
+  </section>
+
+  <!-- ============ 3 ============ -->
+  <section class="glass" id="mux">
+    <h2><span class="num">3</span>信道复用：一条线怎么让很多人同时用</h2>
+    <p class="lead">一根光纤、一段同轴电缆，凭什么能同时跑几百个频道的电视、上千个用户的上网？靠的是"复用"——把一条物理信道<b>切</b>成多份。</p>
+
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:16%">方式</th><th style="width:30%">怎么切</th><th style="width:26%">类比</th><th>用在哪</th></tr>
+      <tr><td><b>频分 FDM</b></td><td>切成不同<b>频率段</b>，各自同时传</td><td>一条高速公路划出多条车道，各走各的</td><td>广播电视、早期宽带、ADSL</td></tr>
+      <tr><td><b>时分 TDM</b></td><td>切成不同<b>时间片</b>，轮流用</td><td>只有一条车道，大家按红绿灯轮流过</td><td>电话网骨干、SDH</td></tr>
+      <tr><td><b>波分 WDM</b></td><td>光纤里用不同<b>波长</b>（颜色）的光</td><td>同一根管子里跑多种颜色的光，互不干扰</td><td>光纤骨干（一根纤几十 Tbps）</td></tr>
+      <tr><td><b>码分 CDM</b></td><td>用不同<b>码型</b>区分，同一时间同一频率</td><td>一屋子人用不同语言同时说话，各听各的</td><td>3G（CDMA）、卫星</td></tr>
+    </table></div>
+
+    <div class="viz">
+      <svg viewBox="0 0 860 210" width="100%" height="210" font-family="Consolas,monospace">
+        <g font-size="11">
+          <!-- FDM -->
+          <text x="20" y="22" font-size="12" font-weight="bold" fill="#1f2447">频分 FDM：按频率切</text>
+          <g>
+            <rect x="20" y="34" width="180" height="14" fill="#12B7F5" opacity=".85"/>
+            <rect x="20" y="52" width="180" height="14" fill="#6ad9a6" opacity=".85"/>
+            <rect x="20" y="70" width="180" height="14" fill="#8B7CF6" opacity=".85"/>
+            <rect x="20" y="88" width="180" height="14" fill="#FF6B9D" opacity=".85"/>
+          </g>
+          <text x="20" y="122" font-size="10.5" fill="#7a80a8">四路同时在传，各占一个频段</text>
+
+          <!-- TDM -->
+          <text x="230" y="22" font-size="12" font-weight="bold" fill="#1f2447">时分 TDM：按时间切</text>
+          <g>
+            <rect x="230" y="34" width="46" height="68" fill="#12B7F5" opacity=".85"/>
+            <rect x="278" y="34" width="46" height="68" fill="#6ad9a6" opacity=".85"/>
+            <rect x="326" y="34" width="46" height="68" fill="#8B7CF6" opacity=".85"/>
+            <rect x="374" y="34" width="46" height="68" fill="#FF6B9D" opacity=".85"/>
+            <rect x="422" y="34" width="46" height="68" fill="#12B7F5" opacity=".85"/>
+            <rect x="470" y="34" width="46" height="68" fill="#6ad9a6" opacity=".85"/>
+          </g>
+          <text x="230" y="122" font-size="10.5" fill="#7a80a8">轮流占用整条线，每人一小片时间</text>
+
+          <!-- WDM -->
+          <text x="560" y="22" font-size="12" font-weight="bold" fill="#1f2447">波分 WDM：按"颜色"切</text>
+          <path d="M 570 80 L 800 80" stroke="#c8d4f0" stroke-width="18"/>
+          <path d="M 570 72 L 800 72" stroke="#12B7F5" stroke-width="3"/>
+          <path d="M 570 80 L 800 80" stroke="#6ad9a6" stroke-width="3"/>
+          <path d="M 570 88 L 800 88" stroke="#FF6B9D" stroke-width="3"/>
+          <text x="570" y="122" font-size="10.5" fill="#7a80a8">同一根纤，多种波长各走各的</text>
+
+          <line x1="20" y1="146" x2="840" y2="146" stroke="rgba(180,190,230,.6)"/>
+          <text x="20" y="170" font-size="11.5" fill="#5a6088">考试常问"某方式用在哪里"，答题时把它和"切频率 / 切时间 / 切波长 / 切码型"对应起来就行。</text>
+          <text x="20" y="192" font-size="11.5" fill="#5a6088">顺带记：CDM 是"同一时间、同一频率、靠码型区分"，3G 手机用的就是它。</text>
+        </g>
+      </svg>
+      <div class="cap">复用 = 把一条物理线路"切"成多条逻辑线路</div>
+    </div>
+  </section>
+
+  <!-- ============ 4 ============ -->
+  <section class="glass" id="limit">
+    <h2><span class="num">4</span>一条线最快能传多少？两个"天花板"</h2>
+    <p class="lead">这是物理层唯一的公式考点，名字吓人，其实只讲一件事：<b>速率有上限，上限由"带宽"和"噪声"决定。</b></p>
+
+    <h3>① 奈氏准则（Nyquist）：理想无噪声时</h3>
+    <div class="note soft" style="text-align:center;font-size:15.5px">
+      最高数据率 = <b>2W · log₂V</b>（bit/s）
+    </div>
+    <ul>
+      <li><b>W</b>：带宽（Hz）</li>
+      <li><b>V</b>：一个码元能表示几种离散状态（比如 4 种电平 → V=4，每个码元带 2 bit）</li>
+      <li>含义：<b>带宽越宽、一个码元携带的比特越多，速率越高</b>；但码元速率上限是 2W（波特）。</li>
+    </ul>
+
+    <h3>② 香农定理（Shannon）：有噪声时</h3>
+    <div class="note good" style="text-align:center;font-size:15.5px">
+      最高数据率 = <b>W · log₂(1 + S/N)</b>（bit/s）
+    </div>
+    <ul>
+      <li><b>S/N</b>：信噪比（信号功率 ÷ 噪声功率），题目常给"dB"，换算：<code>dB = 10·log₁₀(S/N)</code></li>
+      <li>含义：<b>噪声越大，能传的上限越低</b>；即使带宽无限，信噪比有限也传不快。</li>
+    </ul>
+
+    <h3>一道经典例题（电话线）</h3>
+    <div class="note soft">
+      <b>题：</b>电话线带宽 3 kHz，信噪比 30 dB，求理论上限。<br>
+      <b>解：</b>① 30 dB → S/N = 10³ = 1000；<br>
+      ② C = 3000 × log₂(1 + 1000) = 3000 × log₂1001 ≈ 3000 × 9.97 ≈ <b>29.9 kbps</b>。<br>
+      <b>这正好解释了</b>为什么当年电话拨号上网最快就是 33.6 kbps 左右——不是厂家不努力，是香农定理按住了天花板。
+    </div>
+
+    <div class="note warn">
+      <b>两个定理怎么分工：</b>理想无噪声用<b>奈氏</b>（算码元速率和电平数），有噪声用<b>香农</b>（算信噪比限制）。题目同时给带宽和信噪比时，<b>取两者算出来的较小值</b>。
+    </div>
+  </section>
+
+  <!-- ============ 5 ============ -->
+  <section class="glass" id="frame">
+    <h2><span class="num">5</span>帧：链路层把比特"框"起来</h2>
+    <p class="lead">物理层只会一位一位地传，它不知道"哪里是一段数据的开头"。数据链路层的工作就是<b>给数据加上首尾，框成一个个"帧"</b>——像把散装货物装进一个个标准箱子。</p>
+
+    <h3>一个以太网帧长什么样</h3>
+    <div class="cn-frame">
+      <div style="flex:7;background:#dfefff"><div class="n">前导码</div><div class="s">7 B</div></div>
+      <div style="flex:2;background:#cfe8ff"><div class="n">SFD</div><div class="s">1 B</div></div>
+      <div style="flex:8;background:#ffe9f2"><div class="n">目的 MAC</div><div class="s">6 B</div></div>
+      <div style="flex:8;background:#ffd9e8"><div class="n">源 MAC</div><div class="s">6 B</div></div>
+      <div style="flex:4;background:#f3e9ff"><div class="n">类型</div><div class="s">2 B</div></div>
+      <div style="flex:26;background:#e3fbf0"><div class="n">数据（载荷）</div><div class="s">46 ~ 1500 B</div></div>
+      <div style="flex:6;background:#fff8e6"><div class="n">FCS</div><div class="s">4 B</div></div>
+    </div>
+    <p class="lead">从左到右：<b>前导码 + SFD</b> 用来"对齐时钟、告诉对方帧要开始了"；<b>目的/源 MAC</b> 说明这帧给谁、谁发的；<b>类型</b>说明里面装的是 IP 还是 ARP；<b>数据</b>是上层交下来的东西；<b>FCS</b> 是校验码。</p>
+
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:20%">字段</th><th style="width:16%">长度</th><th>作用 / 为什么必须有</th></tr>
+      <tr><td>前导码 + SFD</td><td>7 + 1 B</td><td>一串固定规律的比特，让接收方<b>把时钟对齐</b>，SFD 标记"真正的帧从下一字节开始"</td></tr>
+      <tr><td>目的 MAC</td><td>6 B</td><td>这帧交给谁。交换机就是靠它转发的</td></tr>
+      <tr><td>源 MAC</td><td>6 B</td><td>谁发的（交换机用来学习"哪个口连着谁"）</td></tr>
+      <tr><td>类型</td><td>2 B</td><td><code>0x0800</code> = IPv4，<code>0x0806</code> = ARP，<code>0x86DD</code> = IPv6</td></tr>
+      <tr><td>数据</td><td>46 ~ 1500 B</td><td>上层交下来的包。<b>不足 46 要填充</b>，超过 1500 要分片</td></tr>
+      <tr><td>FCS</td><td>4 B</td><td>CRC-32 算出的校验码，收方重算一遍，不一样就<b>丢弃</b></td></tr>
+    </table></div>
+
+    <h3>为什么数据最少 46、最多 1500？</h3>
+    <div class="note soft">
+      <b>最多 1500</b>（叫 <b>MTU</b>，最大传输单元）：这是历史与工程的折中。帧太长，一个比特出错就要重传整帧，浪费大；而且早期共享式以太网里，长帧会长时间占住线路，别人没法发。<br>
+      <b>最少 46</b>：为了让整个帧不小于 <b>64 字节</b>（6+6+2+46+4）。太短的帧在共享线路上可能被误当成"冲突信号"，所以不足就填充。
+    </div>
+    <p>算一下：<b>最小帧 64 字节</b>（不含前导码），<b>最大帧 1518 字节</b>（6+6+2+1500+4）。这两个数字考试常考。</p>
+
+    <div class="note warn">
+      <b>一个坑：</b>1500 是<b>帧里的数据部分</b>的大小，不是整个帧。IP 层的"MTU 1500"说的就是"我这个 IP 包最多 1500 字节，装上帧头帧尾后到 1518"。别把这两个数搞混。
+    </div>
+  </section>
+
+  <!-- ============ 6 ============ -->
+  <section class="glass" id="transparent">
+    <h2><span class="num">6</span>透明传输：数据里也有"帧尾"怎么办？</h2>
+    <p class="lead">帧要靠"首尾标记"来定界。可如果<b>数据里正好出现了和标记一样的字节</b>，接收方就会提前收工——数据被截断了。这个问题叫"透明传输"。</p>
+
+    <h3>两种经典解法</h3>
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:18%">方法</th><th style="width:34%">做法</th><th>用在</th></tr>
+      <tr><td><b>字节填充</b></td><td>用 <code>0x7E</code> 当帧界；数据里出现 <code>0x7E</code> 就改写成 <code>0x7D 0x5E</code>，出现 <code>0x7D</code> 就写成 <code>0x7D 0x5D</code></td><td>PPP（拨号上网）</td></tr>
+      <tr><td><b>比特填充</b></td><td>用 <code>01111110</code> 当帧界；数据里每出现<b>连续 5 个 1</b> 就自动插一个 0</td><td>HDLC 协议</td></tr>
+    </table></div>
+
+    <div class="viz">
+      <svg viewBox="0 0 860 250" width="100%" height="250" font-family="Consolas,monospace">
+        <g font-size="11.5">
+          <text x="20" y="24" font-size="12" font-weight="bold" fill="#1f2447">比特填充：连续 5 个 1 之后插一个 0</text>
+
+          <text x="20" y="56" fill="#7a80a8">原始数据：</text>
+          <text x="120" y="56" font-family="Consolas,monospace" font-size="13" fill="#1f2447">0 1 1 1 1 1 1 1 0 0 1</text>
+          <text x="360" y="56" fill="#c2185b">← 这里有 7 个连续的 1</text>
+
+          <text x="20" y="86" fill="#7a80a8">填充后：</text>
+          <text x="120" y="86" font-family="Consolas,monospace" font-size="13" fill="#0b7ea8">0 1 1 1 1 1 <tspan fill="#e84393" font-weight="bold">0</tspan> 1 1 0 0 1</text>
+          <text x="430" y="86" fill="#1e7e4f">插了一个 0，就不会出现 6 个 1</text>
+
+          <text x="20" y="116" font-size="11" fill="#7a80a8">接收方：看到连续 5 个 1 后面的那个 0，就自动删掉，还原成原始数据</text>
+
+          <line x1="20" y1="136" x2="840" y2="136" stroke="rgba(180,190,230,.6)"/>
+
+          <text x="20" y="162" font-size="12" font-weight="bold" fill="#1f2447">字节填充：把"帧界字节"转义掉</text>
+          <text x="20" y="188" fill="#7a80a8">数据里出现 7E：</text>
+          <text x="150" y="188" font-family="Consolas,monospace" font-size="13" fill="#1f2447">7E  8A  7E</text>
+          <text x="300" y="188" fill="#c2185b">→ 两个 7E 会被误当成帧尾</text>
+
+          <text x="20" y="214" fill="#7a80a8">填充后：</text>
+          <text x="150" y="214" font-family="Consolas,monospace" font-size="13" fill="#0b7ea8">7D 5E  8A  7D 5E</text>
+          <text x="380" y="214" fill="#1e7e4f">→ 帧界只有真正的 7E</text>
+        </g>
+      </svg>
+      <div class="cap">"透明"的意思是：数据里出现任何字节，都不会影响帧的边界</div>
+    </div>
+
+    <div class="note good">
+      <b>一句话理解"透明传输"：</b>不管我往里塞什么内容（哪怕正好是帧界标记），你都要能完整地交到对端——<b>数据本身对链路层是"透明"的，它不该被内容影响</b>。
+    </div>
+  </section>
+
+  <!-- ============ 7 ============ -->
+  <section class="glass" id="error">
+    <h2><span class="num">7</span>差错检测：FCS 到底在检什么</h2>
+    <p class="lead">电信号会受干扰，<code>0</code> 可能变成 <code>1</code>。链路层的责任是：<b>发现这一帧坏了，然后丢掉</b>——注意，只是"发现并丢掉"，不是"修好"。</p>
+
+    <h3>两种校验，从弱到强</h3>
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:18%">方法</th><th style="width:34%">怎么做</th><th>能力</th></tr>
+      <tr><td><b>奇偶校验</b></td><td>数 1 的个数，补一位让它凑成奇数（或偶数）</td><td>只能发现<b>奇数个</b>错误；偶数个错误完全看不出来</td></tr>
+      <tr><td><b>CRC 循环冗余校验</b></td><td>把数据当成一个大数，除以一个约定的"生成多项式"，<b>余数</b>就是校验码</td><td>能力很强，以太网用 CRC-32（4 字节），能发现绝大多数错误</td></tr>
+    </table></div>
+
+    <div class="note soft">
+      <b>为什么 CRC 管用？</b>直观理解：把整帧数据除以一个固定的数，余数写在帧尾。收方再除一次，<b>余数一样就认为没出错</b>。任何一位发生变化，余数几乎一定会变——变不回来的概率低到工程上可以忽略。
+    </div>
+
+    <h3>三个必须记住的结论</h3>
+    <ul>
+      <li><b>FCS 只检错，不纠错</b>：发现错就丢弃，让上层（TCP）去重传。</li>
+      <li><b>链路层不负责"可靠传输"</b>：以太网是"尽最大努力"，丢了不管。可靠是 TCP 的事——这也解释了第 1 讲里"分层各管一段"。</li>
+      <li><b>CRC 只能保证"大概率没出错"</b>，不是数学上的绝对。理论上存在"错误刚好除尽"的情况，概率极低。</li>
+    </ul>
+
+    <div class="note warn">
+      <b>常见混淆：</b>"FCS 校验通过" ≠ "数据一定对"。它只说明<b>传输过程中没有检出比特错误</b>；如果上层本来就发错了、或者被恶意改过再重算 FCS，CRC 是拦不住的（安全要靠 TLS 那些）。
+    </div>
+  </section>
+
+  <!-- ============ 8 ============ -->
+  <section class="glass" id="mac">
+    <h2><span class="num">8</span>MAC 地址：网卡的身份证</h2>
+    <p class="lead">帧要送给"某一块具体的网卡"，靠的就是 MAC 地址。它和第 1 讲提到的 IP 是两套完全不同的地址。</p>
+
+    <h3>48 位，写成 12 个十六进制</h3>
+    <div class="viz">
+      <svg viewBox="0 0 860 170" width="100%" height="170" font-family="Consolas,monospace">
+        <g font-size="12">
+          <text x="20" y="26" font-size="12.5" font-weight="bold" fill="#1f2447">A4 : 5E : 60 : 1B : 2C : 3D</text>
+
+          <rect x="20" y="42" width="330" height="34" rx="6" fill="#ffe9f2" stroke="#FF6B9D" stroke-width="2"/>
+          <text x="185" y="64" text-anchor="middle" font-size="12" fill="#c2185b">前 24 位 = 厂商编号（OUI）</text>
+
+          <rect x="350" y="42" width="330" height="34" rx="6" fill="#dfefff" stroke="#12B7F5" stroke-width="2"/>
+          <text x="515" y="64" text-anchor="middle" font-size="12" fill="#0b7ea8">后 24 位 = 厂商自己分配的序列号</text>
+
+          <text x="20" y="108" font-size="11.5" fill="#5a6088">所以看到 A4:5E:60 就能查出是哪家厂商生产的网卡——但查不到"是哪台电脑"，也查不到位置。</text>
+          <text x="20" y="132" font-size="11.5" fill="#5a6088">和 IP 的区别：MAC 烧在网卡上（换网络也不变），IP 是"当前所在网络的编号"（换网络就变）。</text>
+          <text x="20" y="156" font-size="11.5" fill="#c2185b">类比：MAC 是身份证号（跟人走），IP 是"你现在住哪"（会搬家）。</text>
+        </g>
+      </svg>
+      <div class="cap">前 3 字节厂商，后 3 字节序列号；理论全球唯一</div>
+    </div>
+
+    <h3>三种"收件人"</h3>
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:18%">类型</th><th style="width:30%">长什么样</th><th>谁能收到</th></tr>
+      <tr><td><b>单播</b></td><td>第一字节最低位 = <b>0</b>（如 A4:5E:60:...）</td><td>只有那一块网卡</td></tr>
+      <tr><td><b>广播</b></td><td><code>FF:FF:FF:FF:FF:FF</code></td><td>同一局域网里<b>所有</b>设备（ARP 就靠它找人）</td></tr>
+      <tr><td><b>多播</b></td><td>第一字节最低位 = <b>1</b>（如 01:00:5E:...）</td><td>加入了那个组的一批设备</td></tr>
+    </table></div>
+
+    <div class="note soft">
+      <b>为什么交换机不用 IP 也能转发？</b>因为它工作在链路层，只看帧里的目的 MAC，在自己的"MAC 地址表"里查"这个地址在哪个口"，然后从那个口发出去。<b>它完全不关心 IP。</b>（第 4 讲讲它怎么学这张表。）
+    </div>
+  </section>
+
+  <!-- ============ 9 ============ -->
+  <section class="glass" id="try">
+    <h2><span class="num">9</span>动手：看见你自己的 MAC 和帧</h2>
+
+    <h3>① 查自己的 MAC</h3>
+    <pre>getmac /v                      <span class="cm">// Windows：列出所有网卡的 MAC 和名称</span>
+ipconfig /all                  <span class="cm">// 找"物理地址"，形如 A4-5E-60-1B-2C-3D</span>
+ifconfig en0 | grep ether      <span class="cm">// macOS / Linux</span></pre>
+    <p>拿到自己 MAC 的前 6 位（如 <code>A4-5E-60</code>），搜一下它属于哪个厂商——你会发现很多是 Intel、Realtek、Broadcom 之类。</p>
+
+    <h3>② 看自己网卡的"链路速度"</h3>
+    <pre># Windows
+wmic nic where "NetEnabled=true" get Name,Speed</pre>
+    <p>如果显示 1000000000（1 Gbps），说明网卡是千兆；显示 100000000 就是百兆——这正好能验证第 2 讲里的"瓶颈链路"。</p>
+
+    <h3>③ 真正看到一帧（进阶，可选）</h3>
+    <p>装一个 <b>Wireshark</b>，选你的网卡开始抓包，随便打开一个网页，然后点开任意一个包：</p>
+    <ul>
+      <li>最外层是 <b>Ethernet II</b>：能看到 <code>Destination</code> / <code>Source</code>（MAC）、<code>Type</code></li>
+      <li>往里一层是 <b>IPv4</b>：源/目的 IP、TTL、协议号</li>
+      <li>再往里是 <b>TCP</b>：端口、序号、标志位</li>
+      <li>最里面才是 <b>HTTP</b></li>
+    </ul>
+    <p class="lead">这一层层展开的样子，就是第 1 讲那张"封装"图在真实世界里的长相。<b>看到这个，前面三讲就串起来了。</b></p>
+
+    <div class="note good">
+      <b>不用 Wireshark 也行：</b>浏览器 F12 → Network 只能看到应用层，但你已经能在"某一帧的 Ethernet 头"和"HTTP 请求"之间建立联系了——<b>它们本来就是同一个数据的不同外衣</b>。
+    </div>
+  </section>
+
+  <!-- ============ 10 ============ -->
+  <section class="glass" id="map">
+    <h2><span class="num">10</span>课程地图：你在第 3 格</h2>
+    <div class="cn-map">
+      <div class="m"><b>第 1 讲</b>网络是什么：介质 / 地址 / 协议 + 分层思想</div>
+      <div class="m"><b>第 2 讲</b>性能指标：带宽、时延、吞吐量、RTT</div>
+      <div class="m now"><span class="tag-now">本讲</span><b>第 3 讲</b>物理层与数据链路层：信号、编码、复用、帧、MAC</div>
+      <div class="m"><b>第 4 讲</b>以太网与交换机：MAC 地址表怎么学、ARP 怎么找门牌</div>
+      <div class="m"><b>第 5 讲</b>IP 地址与子网划分：掩码、网段、为什么要有子网</div>
+      <div class="m"><b>第 6 讲</b>路由与转发：数据包怎么一跳跳找到目的地</div>
+      <div class="m"><b>第 7 讲</b>TCP（上）：三次握手、四次挥手、为什么可靠</div>
+      <div class="m"><b>第 8 讲</b>TCP（下）：滑动窗口、拥塞控制、超时重传</div>
+      <div class="m"><b>第 9 讲</b>UDP 与实时传输：为什么直播、游戏用它</div>
+      <div class="m"><b>第 10 讲</b>应用层：HTTP / HTTPS、DNS 解析全过程</div>
+      <div class="m"><b>第 11 讲</b>网络安全入门：加密、证书、中间人攻击</div>
+      <div class="m"><b>第 12 讲</b>综合实战：一次访问的完整抓包复盘</div>
+    </div>
+  </section>
+
+  <!-- ============ 11 ============ -->
+  <section class="glass" id="recap">
+    <h2><span class="num">11</span>本讲小结：七句话</h2>
+    <div class="note good" style="font-size:15px">
+      <b>①</b> 物理层只干一件事：<b>把比特变成信号</b>（电压 / 光 / 电磁波），四个特性：机械、电气、功能、规程。<br>
+      <b>②</b> 直接发一串 1 会"数不清"，因为<b>没有跳变就无法对齐时钟</b>；曼彻斯特编码让每个比特中间必跳变，代价是效率 50%。<br>
+      <b>③</b> 复用是把一条线切多份：<b>FDM 切频率 / TDM 切时间 / WDM 切波长 / CDM 切码型</b>。<br>
+      <b>④</b> 速率上限：理想用<b>奈氏 2W·log₂V</b>，有噪声用<b>香农 W·log₂(1+S/N)</b>。<br>
+      <b>⑤</b> 帧 = 前导码 + 目的 MAC + 源 MAC + 类型 + 数据(46~1500) + FCS；<b>最小 64 字节，最大 1518 字节</b>。<br>
+      <b>⑥</b> 透明传输解决"数据里出现帧界"的问题：字节填充（PPP）/ 比特填充（HDLC 连 5 个 1 插 0）。<br>
+      <b>⑦</b> FCS 用 CRC 检错，<b>只丢不修</b>；链路层不保证可靠，可靠靠 TCP。MAC 是 48 位、烧在网卡上的地址。
+    </div>
+
+    <h3>自测：能答上来就算过</h3>
+    <ol style="padding-left:22px;font-size:14.5px;color:#3a3f60">
+      <li>为什么不能直接用电平高低表示 0/1，还要搞编码？</li>
+      <li>曼彻斯特编码的"效率"为什么只有 50%？</li>
+      <li>一条 4 kHz 带宽、无噪声的信道，每个码元有 4 种电平，最高数据率是多少？</li>
+      <li>以太网帧的数据部分为什么最少 46 字节？最多 1500 字节？</li>
+      <li>比特填充是怎么做的？为什么接收方能还原？</li>
+      <li>FCS 校验失败时，网卡会重传吗？为什么？</li>
+    </ol>
+
+    <details class="cn-ans">
+      <summary>对答案（先自己答完再点开）</summary>
+      <ol>
+        <li>因为长串相同电平时<b>没有跳变</b>，收发双方时钟有微小偏差，接收方无法判断比特边界，会数错。编码（如曼彻斯特）强制每个比特中间跳变一次，用跳变来"对齐节拍"。</li>
+        <li>一个比特要占<b>两个信号周期</b>（前半段一个电平、后半段一个电平），所以波特率是数据率的 2 倍，效率 = 1/2。</li>
+        <li>用奈氏：<b>2W·log₂V = 2×4000×log₂4 = 8000×2 = 16000 bit/s = 16 kbps</b>。</li>
+        <li>最少 46：为了让整个帧不小于 <b>64 字节</b>（6+6+2+46+4），太短的帧在共享介质上可能被误判成冲突。最多 1500：就是 <b>MTU</b>，帧太长则出错重传代价大、且会长时间占用线路。</li>
+        <li>发送方在数据里<b>每遇到连续 5 个 1 就插入一个 0</b>；接收方看到连续 5 个 1 后面的那个 0 就删掉，从而永远不会把数据误认成帧界 <code>01111110</code>。</li>
+        <li><b>不会。</b>以太网只负责"发现错误就丢弃"，不负责重传；可靠性由上层 TCP 通过确认与超时重传来保证。<b>这就是分层的分工。</b></li>
+      </ol>
+    </details>
+  </section>
+
+  <!-- ============ 12 ============ -->
+  <section class="glass" id="faq">
+    <h2><span class="num">❓</span>你可能想问</h2>
+
+    <div class="cn-q">
+      <div class="q">Q1：物理层和数据链路层，一句话区分？</div>
+      <div class="a"><b>物理层管"信号怎么传"，链路层管"数据怎么排队、怎么框成一帧、怎么发现出错"。</b>物理层不认识"帧"，它眼里只有连续的比特流。</div>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">Q2：为什么不直接用光纤，还要保留双绞线？</div>
+      <div class="a">成本和施工。光纤带宽高、抗干扰、传得远，但贵、怕折、接口贵（光电转换）。室内几米到一百米，双绞线（网线）十几块钱就能跑千兆甚至万兆，够用且好维护。<b>技术选型永远是"够用 + 便宜"。</b></div>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">Q3：MAC 地址会重复吗？能改吗？</div>
+      <div class="a">理论上全球唯一（厂商编号 + 序列号），但<b>实际能改</b>——网卡驱动允许软件改写（叫 MAC spoofing），所以它<b>不是可靠的身份凭证</b>。要认身份得靠账号、证书这些。</div>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">Q4：为什么有了 MAC 还要 IP？只用 MAC 不行吗？</div>
+      <div class="a">MAC 是<b>扁平</b>的：没有层次，全球几十亿块网卡，路由器没法靠它"分组找路"。IP 是<b>分层</b>的（网络号 + 主机号），可以按网段聚合，路由表才小得下来。<b>MAC 管"这一跳交给谁"，IP 管"最终去哪"。</b>第 5、6 讲会展开。</div>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">Q5：CRC 能纠错吗？为什么只检错不纠错？</div>
+      <div class="a">标准 CRC 只告诉你"错了"，不告诉你"哪一位错了"，所以没法纠正。要纠错得用<b>纠错码</b>（如海明码），开销更大。<b>工程上选择"错了就重传"更划算</b>——毕竟传输错误率很低，重传成本远小于每帧都带冗余纠错信息。</div>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">Q6：下一讲讲什么？</div>
+      <div class="a">第 4 讲把镜头拉近到<b>一个局域网内部</b>：交换机怎么靠"自学习"建出 MAC 地址表、ARP 怎么把 IP 变成 MAC、为什么同一个网段里发数据根本不需要路由器，以及 CSMA/CD 和 CSMA/CA 的区别。</div>
+    </div>
+  </section>
+
+  <div class="footer">第 3 讲 · 物理层与数据链路层 · 下一讲：以太网与交换机</div>
+
+</div>
+
+<script>
+/* ===== 编码波形演示：NRZ vs 曼彻斯特（IEEE 802.3） ===== */
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var W = 760, PAD = 30, TOP1 = 34, BOT1 = 96, TOP2 = 142, BOT2 = 204;
+
+  function build(bits) {
+    var n = bits.length;
+    var bw = (W - PAD * 2) / n;
+    var grid = [], labels = [];
+    var i;
+
+    for (i = 0; i <= n; i++) {
+      var x = PAD + i * bw;
+      grid.push('<line x1="' + x + '" y1="' + (TOP1 - 10) + '" x2="' + x + '" y2="' + (BOT2 + 10) +
+                '" stroke="rgba(180,190,230,.35)" stroke-width="1"/>');
+    }
+    for (i = 0; i < n; i++) {
+      var cx = PAD + i * bw + bw / 2;
+      labels.push('<text x="' + cx + '" y="' + (TOP1 - 16) + '" text-anchor="middle" font-size="12" ' +
+                  'font-family="Consolas,monospace" fill="#4a5080">' + bits[i] + '</text>');
+      labels.push('<text x="' + cx + '" y="' + (BOT2 + 26) + '" text-anchor="middle" font-size="11" ' +
+                  'font-family="Consolas,monospace" fill="#7a80a8">' + bits[i] + '</text>');
+    }
+    $('grid').innerHTML = grid.join('');
+    $('labels').innerHTML =
+      '<text x="6" y="' + (TOP1 + 4) + '" font-size="10.5" fill="#7a80a8" font-family="Consolas">NRZ</text>' +
+      '<text x="6" y="' + (TOP2 + 4) + '" font-size="10.5" fill="#7a80a8" font-family="Consolas">MCR</text>' +
+      labels.join('');
+
+    /* NRZ：1 高 0 低 */
+    var p1 = '', cur = bits[0] === '1' ? TOP1 : BOT1;
+    p1 = 'M ' + PAD + ',' + cur;
+    for (i = 0; i < n; i++) {
+      var y = bits[i] === '1' ? TOP1 : BOT1;
+      var x0 = PAD + i * bw, x1 = x0 + bw;
+      if (y !== cur) { p1 += ' L ' + x0 + ',' + y; cur = y; }
+      p1 += ' L ' + x1 + ',' + y;
+    }
+    $('nr').setAttribute('d', p1);
+
+    /* 曼彻斯特：0 = 高→低，1 = 低→高（中间必跳变） */
+    var p2 = '', prevEnd = null;
+    for (i = 0; i < n; i++) {
+      var xa = PAD + i * bw, xm = xa + bw / 2, xb = xa + bw;
+      var startY = bits[i] === '0' ? TOP2 : BOT2;
+      var endY = bits[i] === '0' ? BOT2 : TOP2;
+      if (prevEnd === null) p2 += 'M ' + xa + ',' + startY;
+      else if (prevEnd !== startY) p2 += ' L ' + xa + ',' + startY;
+      p2 += ' L ' + xm + ',' + startY;      /* 前半段 */
+      p2 += ' L ' + xm + ',' + endY;        /* 中间跳变 */
+      p2 += ' L ' + xb + ',' + endY;        /* 后半段 */
+      prevEnd = endY;
+    }
+    $('mh').setAttribute('d', p2);
+
+    /* 提示：最长连续相同比特 */
+    var run = 1, maxRun = 1;
+    for (i = 1; i < n; i++) {
+      if (bits[i] === bits[i - 1]) { run++; if (run > maxRun) maxRun = run; }
+      else run = 1;
+    }
+    var msg;
+    if (maxRun >= 3) {
+      msg = '这串里有 <b>' + maxRun + ' 个连续的相同比特</b>。看上面 NRZ：那一段电平<b>一直不变</b>，'
+          + '接收方没有任何"边界"可对齐，很容易多数或少数一个；曼彻斯特的每个比特中间都跳变，所以不受影响。';
+    } else {
+      msg = '这串比特比较"花"，NRZ 也能靠跳变对齐。但真实数据里难免长串相同比特，所以工程上不用裸 NRZ。';
+    }
+    $('alert').innerHTML = msg;
+  }
+
+  function current() {
+    var v = ($('bits').value || '').replace(/[^01]/g, '').slice(0, 12);
+    if (!v) v = '11110000';
+    return v;
+  }
+
+  $('bits').addEventListener('input', function () {
+    var clean = this.value.replace(/[^01]/g, '').slice(0, 12);
+    if (clean !== this.value) this.value = clean;
+    build(clean || '11110000');
+  });
+
+  $('btnRand').addEventListener('click', function () {
+    var s = '', i;
+    for (i = 0; i < 8; i++) s += Math.random() < 0.55 ? '1' : '0';
+    $('bits').value = s;
+    build(s);
+  });
+
+  build(current());
+})();
+</script>
+
+</body>
+</html>

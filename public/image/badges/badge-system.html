@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>十级等级徽章系统 · 设计说明</title>
+<style>
+:root{
+  --gold:#b08b52;
+  --gold-l:#d9bb8a;
+  --ink:#2b2721;
+  --ink-2:#5c554a;
+  --ink-3:#8b8377;
+  --line:rgba(160,140,105,.18);
+  --glass:rgba(255,255,255,.62);
+  --glass-b:rgba(255,255,255,.85);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{
+  font-family:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif;
+  color:var(--ink);
+  background:
+    radial-gradient(1100px 700px at 12% -8%, #fff9ee 0%, rgba(255,249,238,0) 62%),
+    radial-gradient(900px 600px at 92% 4%, #f0f5fb 0%, rgba(240,245,251,0) 58%),
+    radial-gradient(1000px 800px at 50% 100%, #fdf6ef 0%, rgba(253,246,239,0) 60%),
+    linear-gradient(170deg,#fbf9f5 0%,#f5f4f1 45%,#f3f4f6 100%);
+  min-height:100vh;
+  padding:0 0 90px;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1120px;margin:0 auto;padding:0 28px;}
+
+/* ---------- hero ---------- */
+.hero{padding:78px 0 44px;text-align:center;}
+.eyebrow{
+  display:inline-flex;align-items:center;gap:9px;
+  font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--gold);font-weight:600;
+  padding:7px 15px;border-radius:99px;
+  background:rgba(255,255,255,.55);
+  border:1px solid rgba(217,187,138,.45);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+}
+.eyebrow i{width:5px;height:5px;border-radius:50%;background:var(--gold);display:block;}
+h1{
+  font-size:clamp(30px,4.4vw,46px);font-weight:700;letter-spacing:-.01em;
+  margin:22px 0 16px;line-height:1.16;
+}
+h1 em{
+  font-style:normal;color:var(--gold);
+  background:linear-gradient(100deg,#c79a5f,#e2c69b 50%,#b3864c);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+}
+.sub{font-size:15px;color:var(--ink-2);line-height:1.85;max-width:600px;margin:0 auto;}
+.hero-meta{margin-top:26px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;}
+.chip{
+  font-size:12.5px;color:var(--ink-3);
+  background:rgba(255,255,255,.5);
+  border:1px solid rgba(255,255,255,.8);
+  padding:6px 13px;border-radius:9px;
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  box-shadow:0 2px 8px rgba(120,105,80,.05);
+}
+
+/* ---------- section ---------- */
+section{margin-top:64px;}
+.sec-head{display:flex;align-items:baseline;gap:14px;margin-bottom:26px;flex-wrap:wrap;}
+.sec-idx{
+  font-size:12px;font-weight:700;color:var(--gold);
+  letter-spacing:.1em;padding:3px 8px;border-radius:6px;
+  background:rgba(217,187,138,.16);
+}
+h2{font-size:20px;font-weight:700;letter-spacing:-.01em;}
+.sec-note{font-size:13px;color:var(--ink-3);margin-left:auto;}
+
+/* ---------- badge grid ---------- */
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:18px;}
+.card{
+  background:var(--glass);
+  border:1px solid var(--glass-b);
+  border-radius:20px;
+  padding:16px 12px 15px;
+  text-align:center;
+  backdrop-filter:blur(18px) saturate(1.1);-webkit-backdrop-filter:blur(18px) saturate(1.1);
+  box-shadow:0 10px 28px -14px rgba(120,100,70,.22),inset 0 1px 0 rgba(255,255,255,.9);
+  transition:transform .38s cubic-bezier(.2,.9,.3,1),box-shadow .38s;
+  position:relative;overflow:hidden;
+  opacity:0;transform:translateY(14px);
+}
+.card.in{opacity:1;transform:translateY(0);}
+.card:hover{transform:translateY(-6px);box-shadow:0 22px 44px -18px rgba(120,100,70,.34),inset 0 1px 0 #fff;}
+.card::after{
+  content:"";position:absolute;inset:0;border-radius:20px;pointer-events:none;
+  background:linear-gradient(150deg,rgba(255,255,255,.55),transparent 42%);
+}
+.bwrap{
+  position:relative;width:100%;aspect-ratio:1;
+  display:flex;align-items:center;justify-content:center;
+  container-type:inline-size;              /* 让数字字号跟着卡片宽度走 */
+}
+.bwrap img{width:100%;height:100%;object-fit:contain;transition:transform .45s cubic-bezier(.2,.9,.3,1);}
+.card:hover .bwrap img{transform:scale(1.06);}
+/* 等级数字：铺满中心圆盘并双向居中 */
+.lvnum{
+  position:absolute;inset:0;
+  display:flex;align-items:center;justify-content:center;
+  line-height:1;font-weight:800;
+  font-size:44px;font-size:22cqw;         /* 回退值 → 容器宽度的 22% */
+  letter-spacing:-.02em;
+  color:#3b3428;
+  font-variant-numeric:tabular-nums;
+  text-shadow:
+    0 1px 0 rgba(255,255,255,.92),
+    0 2px 4px rgba(80,62,34,.16);
+  pointer-events:none;
+  transition:transform .45s cubic-bezier(.2,.9,.3,1);
+}
+.card:hover .lvnum{transform:scale(1.06);}   /* 数字跟着徽章一起微放大，避免悬停时错位 */
+.lvnum.two{font-size:34px;font-size:16cqw;letter-spacing:-.045em;}
+
+/* 数字文字用一个内层元素承载：渐变才按字形尺寸铺，而不是铺满整块徽章 */
+.lvnum i,.sz .b span i,.mini b i{
+  font-style:normal;line-height:1;display:inline-block;
+}
+
+/* ===== 逐级数字材质：数字跟着该级徽章的金属走 ===== */
+/* Lv1 青铜：哑光铜色，唯一不带高光的朴素字 */
+.num-1 i{
+  color:#5A4839;
+  text-shadow:0 1px 0 rgba(255,255,255,.78);
+}
+/* Lv2 铁灰：冷钢灰，硬边无光晕 */
+.num-2 i{
+  color:#43454A;
+  text-shadow:0 1px 0 rgba(255,255,255,.88),0 2px 3px rgba(58,60,66,.15);
+}
+/* Lv3 白银：冷银灰 + 一道更硬的顶高光 */
+.num-3 i{
+  color:#4A4F56;
+  text-shadow:0 1px 0 #fff,0 3px 6px rgba(70,78,90,.2);
+}
+/* Lv4 黄金：双层金属金渐变 */
+.num-4 i{
+  background:linear-gradient(180deg,#B47C31 0%,#74491A 44%,#C89A50 100%);
+  -webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;color:transparent;
+  text-shadow:none;
+  filter:drop-shadow(0 1px 0 rgba(255,255,255,.86)) drop-shadow(0 2px 3px rgba(85,58,18,.2));
+}
+/* Lv5 翡翠：深绿金属渐变 */
+.num-5 i{
+  background:linear-gradient(180deg,#1F6B3F 0%,#0B3820 48%,#3C8B5D 100%);
+  -webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;color:transparent;
+  text-shadow:none;
+  filter:drop-shadow(0 1px 0 rgba(255,255,255,.9)) drop-shadow(0 2px 4px rgba(8,42,26,.22));
+}
+/* Lv6 铂金：冷蓝金属渐变 */
+.num-6 i{
+  background:linear-gradient(180deg,#7C97AC 0%,#4A5D6E 46%,#93AEC1 100%);
+  -webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;color:transparent;
+  text-shadow:none;
+  filter:drop-shadow(0 1px 0 rgba(255,255,255,.9)) drop-shadow(0 2px 4px rgba(42,60,76,.2));
+}
+/* Lv7 蓝宝石：深宝蓝金属渐变 */
+.num-7 i{
+  background:linear-gradient(180deg,#3A54A8 0%,#141D55 46%,#4C68BC 100%);
+  -webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;color:transparent;
+  text-shadow:none;
+  filter:drop-shadow(0 1px 0 rgba(255,255,255,.88)) drop-shadow(0 2px 4px rgba(18,28,68,.24));
+}
+/* Lv8 黑曜：近黑紫 + 一层冷煇 */
+.num-8 i{
+  background:linear-gradient(180deg,#3D3559 0%,#1D1929 46%,#605390 100%);
+  -webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;color:transparent;
+  text-shadow:none;
+  filter:drop-shadow(0 1px 0 rgba(255,255,255,.84)) drop-shadow(0 0 5px rgba(118,98,172,.3));
+}
+/* Lv9 白金：香槟白金，最亮但不发光 */
+.num-9 i{
+  background:linear-gradient(180deg,#8C7046 0%,#59432A 44%,#B3945F 100%);
+  -webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;color:transparent;
+  text-shadow:none;
+  filter:drop-shadow(0 1px 0 rgba(255,255,255,.94)) drop-shadow(0 2px 3px rgba(88,68,38,.2));
+}
+/* Lv10 紫曜：紫金渐变，全套唯一带外发光 */
+.num-10 i{
+  background:linear-gradient(180deg,#6B4894 0%,#382251 40%,#8A5FB4 76%,#A87FD0 100%);
+  -webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;color:transparent;
+  text-shadow:none;
+  filter:drop-shadow(0 1px 0 rgba(255,255,255,.94)) drop-shadow(0 0 7px rgba(148,108,198,.42));
+}
+.cname{font-size:13.5px;font-weight:700;margin-top:10px;letter-spacing:.01em;}
+.cmat{font-size:11.5px;color:var(--ink-3);margin-top:4px;line-height:1.5;}
+
+/* ---------- size spec ---------- */
+.sizebox{
+  display:flex;align-items:center;justify-content:center;gap:54px;flex-wrap:wrap;
+  background:var(--glass);border:1px solid var(--glass-b);border-radius:22px;
+  padding:34px 26px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  box-shadow:0 12px 32px -18px rgba(120,100,70,.24),inset 0 1px 0 #fff;
+}
+.sz{text-align:center;}
+.sz .b{display:flex;align-items:center;justify-content:center;position:relative;}
+.sz .b img{object-fit:contain;}
+.sz .b span{
+  position:absolute;inset:0;
+  display:flex;align-items:center;justify-content:center;
+  font-weight:800;line-height:1;
+  font-variant-numeric:tabular-nums;
+  pointer-events:none;
+}
+.sz-160 .b img{width:160px;height:160px;} .sz-160 .b span{font-size:38px;}
+.sz-160 .b span.two{font-size:32px;}
+.sz-96  .b img{width:96px;height:96px;}   .sz-96  .b span{font-size:23px;}
+.sz-48  .b img{width:48px;height:48px;}   .sz-48  .b span{font-size:14px;}
+.sz p{font-size:12px;color:var(--ink-3);margin-top:14px;line-height:1.7;}
+.sz p b{color:var(--ink);font-weight:600;}
+
+/* ---------- number styles ---------- */
+.numstyles{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+.ns{
+  background:var(--glass);border:1px solid var(--glass-b);border-radius:20px;
+  padding:22px 16px 20px;text-align:center;
+  backdrop-filter:blur(18px) saturate(1.1);-webkit-backdrop-filter:blur(18px) saturate(1.1);
+  box-shadow:0 12px 30px -20px rgba(120,100,70,.26),inset 0 1px 0 #fff;
+  transition:transform .38s cubic-bezier(.2,.9,.3,1),box-shadow .38s;
+}
+.ns:hover{transform:translateY(-5px);box-shadow:0 22px 44px -22px rgba(120,100,70,.36),inset 0 1px 0 #fff;}
+.ns-row{display:flex;align-items:center;justify-content:center;gap:10px;}
+.mini{position:relative;width:86px;height:86px;display:flex;align-items:center;justify-content:center;flex:none;}
+.mini img{width:100%;height:100%;object-fit:contain;}
+.mini b{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  line-height:1;font-weight:800;pointer-events:none;font-variant-numeric:tabular-nums;
+}
+.ns h4{font-size:13px;font-weight:700;margin-top:14px;}
+.ns p{font-size:11.5px;color:var(--ink-3);margin-top:6px;line-height:1.75;}
+.ns .tag{
+  display:inline-block;margin-top:12px;font-size:10.5px;letter-spacing:.06em;
+  color:var(--gold);background:rgba(217,187,138,.18);padding:3px 9px;border-radius:99px;
+}
+/* A 压印浮雕 */
+.mini b.st-a{font-size:24px;color:#3b3428;text-shadow:0 1px 0 rgba(255,255,255,.95),0 2px 4px rgba(80,62,34,.16);}
+.mini b.st-a.two{font-size:17px;}
+/* B 金属渐变 */
+.mini b.st-b{
+  font-size:25px;
+  background:linear-gradient(180deg,#8d7452 0%,#332d23 38%,#6d5735 72%,#c9a97a 100%);
+  -webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;color:transparent;
+  filter:drop-shadow(0 1px 0 rgba(255,255,255,.8));
+}
+.mini b.st-b.two{font-size:18px;}
+/* C 衬线古典 */
+.mini b.st-c{
+  font-family:"Georgia","Songti SC","STSong","Times New Roman",serif;
+  font-weight:600;font-size:26px;color:#4b4133;letter-spacing:.01em;
+  text-shadow:0 1px 0 rgba(255,255,255,.9),0 2px 3px rgba(70,55,30,.14);
+}
+.mini b.st-c.two{font-size:19px;}
+
+/* ---------- intensity ladder ---------- */
+.ladder{
+  display:flex;align-items:flex-end;gap:9px;
+  height:132px;padding:0 8px 26px;margin-bottom:26px;
+  background:var(--glass);border:1px solid var(--glass-b);border-radius:18px;
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  box-shadow:0 12px 30px -20px rgba(120,100,70,.24),inset 0 1px 0 #fff;
+}
+.ladder .bar{
+  flex:1;border-radius:7px 7px 3px 3px;position:relative;
+  box-shadow:inset 0 -3px 8px rgba(60,45,20,.18),inset 0 2px 0 rgba(255,255,255,.5);
+  transition:height .9s cubic-bezier(.2,.9,.3,1);
+}
+.ladder .bar i{
+  position:absolute;bottom:-21px;left:0;right:0;text-align:center;
+  font-size:10.5px;font-style:normal;color:var(--ink-3);
+}
+.ladder .bar em{
+  position:absolute;top:-17px;left:0;right:0;text-align:center;
+  font-size:10px;font-style:normal;color:var(--gold);font-weight:700;
+}
+
+/* ---------- table ---------- */
+.tbl{
+  width:100%;border-collapse:separate;border-spacing:0;font-size:13px;
+  background:var(--glass);border:1px solid var(--glass-b);border-radius:18px;overflow:hidden;
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  box-shadow:0 12px 32px -20px rgba(120,100,70,.26);
+}
+.tbl th{
+  text-align:left;font-size:11.5px;letter-spacing:.06em;color:var(--ink-3);
+  font-weight:600;padding:13px 14px;background:rgba(255,255,255,.5);
+  border-bottom:1px solid var(--line);white-space:nowrap;
+}
+.tbl td{padding:11px 14px;border-bottom:1px solid var(--line);color:var(--ink-2);vertical-align:middle;}
+.tbl tr:last-child td{border-bottom:none;}
+.tbl td:first-child{color:var(--ink);font-weight:700;white-space:nowrap;}
+.sw{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;}
+.dot{width:15px;height:15px;border-radius:5px;border:1px solid rgba(0,0,0,.10);display:block;flex:none;}
+.mono{font-family:"JetBrains Mono",Consolas,ui-monospace,monospace;font-size:11.5px;color:var(--ink-3);}
+
+/* ---------- code ---------- */
+pre{
+  background:rgba(255,255,255,.72);border:1px solid var(--glass-b);border-radius:16px;
+  padding:20px 22px;overflow-x:auto;font-size:12.5px;line-height:1.8;
+  font-family:"JetBrains Mono",Consolas,ui-monospace,monospace;color:#3b352c;
+  box-shadow:0 10px 28px -20px rgba(120,100,70,.3),inset 0 1px 0 #fff;
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+}
+pre .c{color:#9a9285;} pre .k{color:#a3743a;} pre .a{color:#5b7a5c;}
+.codewrap+.codewrap{margin-top:14px;}
+.codetitle{font-size:12px;color:var(--ink-3);margin-bottom:8px;letter-spacing:.04em;}
+
+/* ---------- 逐级数字展示 ---------- */
+.numstrip{
+  display:grid;grid-template-columns:repeat(5,1fr);gap:18px;
+  background:var(--glass);border:1px solid var(--glass-b);border-radius:20px;
+  padding:28px 16px 32px;
+  backdrop-filter:blur(18px) saturate(1.1);-webkit-backdrop-filter:blur(18px) saturate(1.1);
+  box-shadow:0 12px 30px -20px rgba(120,100,70,.26),inset 0 1px 0 #fff;
+}
+.numcell{text-align:center;}
+.numcell .mini{width:90px;height:90px;margin:0 auto;}
+.numcell .mini b{font-size:24px;}
+.numcell .mini b.two{font-size:18px;}
+.numcell .nlv{font-size:11.5px;font-weight:700;color:var(--ink);margin-top:8px;letter-spacing:.02em;}
+.numcell .nname{font-size:10.5px;color:var(--ink-3);margin-top:3px;}
+.numrule{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:14px;}
+.rule-item{
+  font-size:12px;color:var(--ink-3);line-height:1.7;
+  background:rgba(255,255,255,.5);border:1px solid rgba(255,255,255,.8);border-radius:12px;
+  padding:11px 13px;
+}
+.rule-item b{display:block;color:var(--gold);font-size:11.5px;margin-bottom:3px;letter-spacing:.04em;}
+
+/* ---------- notes ---------- */
+.notes{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.note{
+  background:var(--glass);border:1px solid var(--glass-b);border-radius:18px;padding:20px 22px;
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  box-shadow:0 10px 28px -20px rgba(120,100,70,.26),inset 0 1px 0 #fff;
+}
+.note h3{font-size:13.5px;font-weight:700;margin-bottom:9px;display:flex;gap:8px;align-items:center;}
+.note h3 .tick{
+  width:18px;height:18px;border-radius:6px;flex:none;
+  background:linear-gradient(140deg,#e7cfa6,#c39a63);
+  color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 2px 6px rgba(180,140,85,.35);
+}
+.note p{font-size:12.5px;color:var(--ink-2);line-height:1.85;}
+.note p code{font-family:inherit;background:rgba(217,187,138,.18);padding:1px 5px;border-radius:4px;font-size:12px;}
+
+footer{
+  margin-top:76px;text-align:center;font-size:12px;color:var(--ink-3);line-height:2;
+}
+footer b{color:var(--gold);font-weight:600;}
+
+@media (max-width:1000px){
+  .grid{grid-template-columns:repeat(3,1fr);}
+  .numstrip{grid-template-columns:repeat(3,1fr);}
+  .numrule{grid-template-columns:repeat(2,1fr);}
+}
+@media (max-width:760px){
+  .grid{grid-template-columns:repeat(2,1fr);}
+  .numstrip{grid-template-columns:repeat(2,1fr);}
+  .numrule{grid-template-columns:1fr;}
+  .notes{grid-template-columns:1fr;}
+  .sizebox{gap:30px;}
+  .wrap{padding:0 18px;}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div class="eyebrow"><i></i>Rank Badge System · v1.0</div>
+    <h1>十级等级徽章<em>设计说明</em></h1>
+    <p class="sub">
+      一套用于网站用户等级的圆形徽章。十级共用同一套骨架，升级只发生在材质、纹样与宝石上——
+      所以它们看起来是同族，又一眼能分出高低。中心一律留白，等级数字由你自己叠加。
+    </p>
+    <div class="hero-meta">
+      <span class="chip">10 级 · 1024×1024 PNG</span>
+      <span class="chip">四方位菱形节点</span>
+      <span class="chip">中心留白待叠加数字</span>
+      <span class="chip">同一参考图统一风格</span>
+    </div>
+  </header>
+
+  <section>
+    <div class="sec-head">
+      <span class="sec-idx">01</span>
+      <h2>十级全览</h2>
+      <span class="sec-note">数字为示意叠加，实际由你的系统渲染</span>
+    </div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <span class="sec-idx">02</span>
+      <h2>尺寸规范</h2>
+      <span class="sec-note">同一张图，三档实际观感</span>
+    </div>
+    <div class="sizebox">
+      <div class="sz sz-160"><div class="b"><img src="badges/lv10.png" alt=""><span class="two num-10"><i>10</i></span></div><p><b>160px</b><br>个人主页 / 详情页主徽章</p></div>
+      <div class="sz sz-96"><div class="b"><img src="badges/lv07.png" alt=""><span class="num-7"><i>7</i></span></div><p><b>96px</b><br>列表卡片 / 成就墙</p></div>
+      <div class="sz sz-48"><div class="b"><img src="badges/lv03.png" alt=""><span class="num-3"><i>3</i></span></div><p><b>48px</b><br>用户名旁 / 评论区角标</p></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <span class="sec-idx">03</span>
+      <h2>逐级数字样式</h2>
+      <span class="sec-note">每一级的数字材质都跟着该级徽章的金属走</span>
+    </div>
+    <div class="numstrip" id="numstrip"></div>
+    <div class="numrule">
+      <div class="rule-item"><b>Lv 1–2 · 哑光纯色</b>不加任何渐变，只有一层白高光，克制到底</div>
+      <div class="rule-item"><b>Lv 3 · 硬高光纯色</b>仍是纯色，但顶高光更硬、投影更深</div>
+      <div class="rule-item"><b>Lv 4–9 · 金属渐变</b>三段渐变，越往上金属感越贵</div>
+      <div class="rule-item"><b>Lv 10 · 紫金 + 外发光</b>全套唯一带发光的数字</div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <span class="sec-idx">04</span>
+      <h2>层级递进逻辑</h2>
+      <span class="sec-note">视觉强度必须单调递增，不能出现回落</span>
+    </div>
+    <div class="ladder" id="ladder"></div>
+    <table class="tbl">
+      <thead>
+        <tr><th>级</th><th>称号</th><th>环体 / 材质</th><th>饰带纹样</th><th>宝石节点</th><th>这一级在做什么</th></tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <span class="sec-idx">05</span>
+      <h2>色值参考</h2>
+      <span class="sec-note">从成图中实测采样，可直接用于光晕、描边、进度条</span>
+    </div>
+    <table class="tbl">
+      <thead>
+        <tr><th>级</th><th>主色</th><th>中心底色</th><th>数字文字色</th></tr>
+      </thead>
+      <tbody id="colorBody"></tbody>
+    </table>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <span class="sec-idx">06</span>
+      <h2>接入方式</h2>
+      <span class="sec-note">HTML + CSS，复制即用</span>
+    </div>
+
+    <div class="codewrap">
+      <p class="codetitle">结构：图片 + 叠加数字</p>
+      <pre><span class="c">&lt;!-- 等级数字由模板变量渲染，图片本身不带数字 --&gt;</span>
+&lt;div class="rank-badge" data-lv="7"&gt;
+  &lt;img src="/image/badges/lv07.png" alt="Lv7 蓝宝石·盾纹"&gt;
+  &lt;span class="rank-num"&gt;7&lt;/span&gt;
+&lt;/div&gt;</pre>
+    </div>
+
+    <div class="codewrap">
+      <p class="codetitle">样式：三档尺寸 + 数字定位</p>
+      <pre><span class="k">.rank-badge</span>{
+  position: relative; display: inline-flex;
+  align-items: center; justify-content: center;
+  width: <span class="a">96px</span>; height: <span class="a">96px</span>;
+}
+<span class="k">.rank-badge img</span>{
+  width: 100%; height: 100%; object-fit: contain;
+  <span class="c">/* 不要加 border-radius:50% —— 会切掉四个菱形尖角 */</span>
+}
+<span class="k">.rank-num</span>{
+  position: absolute;
+  inset: 0;                          <span class="c">/* 铺满容器，横向纵向都居中 */</span>
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  font-size: <span class="a">21px</span>;                     <span class="c">/* ≈ 徽章宽度的 22% */</span>
+  font-weight: 800;
+  color: <span class="a">#3b3428</span>;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 0 rgba(255,255,255,.92), 0 2px 4px rgba(80,62,34,.16);
+  pointer-events: none;
+}
+
+<span class="c">/* 两位数（第10级）降一档，避免顶到圆盘内侧 */</span>
+<span class="k">.rank-num.two</span>{ font-size: 16px; letter-spacing: -.045em; }
+
+<span class="c">/* 小尺寸档 */</span>
+<span class="k">.rank-badge.sm</span>{ width: 48px; height: 48px; }
+<span class="k">.rank-badge.sm .rank-num</span>{ font-size: 14px; }
+<span class="k">.rank-badge.sm .rank-num.two</span>{ font-size: 11px; }
+
+<span class="c">/* 大尺寸档 */</span>
+<span class="k">.rank-badge.lg</span>{ width: 160px; height: 160px; }
+<span class="k">.rank-badge.lg .rank-num</span>{ font-size: 35px; }
+<span class="k">.rank-badge.lg .rank-num.two</span>{ font-size: 30px; }</pre>
+    </div>
+
+    <div class="codewrap">
+      <p class="codetitle">逐级材质：给数字挂上 lv1 ~ lv10 的类</p>
+      <pre><span class="c">&lt;!-- 模板里按等级拼类名；渐变必须放在内层 &lt;i&gt; 上 --&gt;</span>
+&lt;span class="rank-num lv{{ n }}{% if n > 9 %} two{% endif %}"&gt;&lt;i&gt;{{ n }}&lt;/i&gt;&lt;/span&gt;
+
+<span class="c">/* Lv1 · 哑光铜，纯色不加渐变 */</span>
+<span class="k">.rank-num.lv1 i</span>{ color: <span class="a">#5A4839</span>; text-shadow: 0 1px 0 rgba(255,255,255,.78); }
+
+<span class="c">/* Lv3 · 纯色 + 硬顶高光 */</span>
+<span class="k">.rank-num.lv3 i</span>{ color: <span class="a">#4A4F56</span>; text-shadow: 0 1px 0 #fff, 0 3px 6px rgba(70,78,90,.2); }
+
+<span class="c">/* Lv4 ~ Lv9 · 金属渐变作用在内层 i 上，才按字形铺开 */</span>
+<span class="k">.rank-num.lv4 i</span>{
+  background: linear-gradient(180deg, <span class="a">#B47C31</span>, <span class="a">#74491A</span> 44%, <span class="a">#C89A50</span>);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: transparent;
+  text-shadow: none;
+  filter: drop-shadow(0 1px 0 rgba(255,255,255,.86));
+}
+
+<span class="c">/* Lv10 · 紫金渐变 + 全套唯一外发光 */</span>
+<span class="k">.rank-num.lv10 i</span>{
+  background: linear-gradient(180deg, <span class="a">#6B4894</span>, <span class="a">#382251</span> 40%, <span class="a">#8A5FB4</span> 76%, <span class="a">#A87FD0</span>);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: transparent;
+  text-shadow: none;
+  filter: drop-shadow(0 1px 0 rgba(255,255,255,.94))
+          drop-shadow(0 0 7px rgba(148,108,198,.42));
+}</pre>
+    </div>
+
+    <div class="codewrap">
+      <p class="codetitle">深色主题：一层混合模式即可去掉浅色底</p>
+      <pre><span class="c">/* 深色背景下白底会显脏，用 screen 混合比抠图更干净 */</span>
+<span class="k">.rank-badge img</span>{ mix-blend-mode: screen; }
+
+<span class="c">/* 亮色背景则保持原样，无需处理 */</span></pre>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <span class="sec-idx">07</span>
+      <h2>四条硬规矩</h2>
+    </div>
+    <div class="notes">
+      <div class="note">
+        <h3><span class="tick">1</span>不要圆形裁切</h3>
+        <p>四个菱形节点是故意伸出正圆之外的，加 <code>border-radius:50%</code> 或 <code>overflow:hidden</code> 会把尖角切掉，整套的识别特征就没了。</p>
+      </div>
+      <div class="note">
+        <h3><span class="tick">2</span>数字压在中心圆内</h3>
+        <p>中心圆直径约为图宽的 59%，数字用 flex 在中心圆内双向居中，字号取徽章宽度的 22% 左右；两位数（10 级）降到 16%，并收紧字距。</p>
+      </div>
+      <div class="note">
+        <h3><span class="tick">3</span>第 1 级有两版</h3>
+        <p><code>lv01</code> 中心带嫩芽，<code>lv01_alt-cleancenter</code> 中心纯净。要放大号数字用后者，要讲故事用前者。</p>
+      </div>
+      <div class="note">
+        <h3><span class="tick">4</span>48px 是及格线</h3>
+        <p>低于 48px 时，第 2、3 级这种纯金属档会糊成灰块。若必须更小，请改用只显示等级数字的色块替代。</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <span class="sec-idx">08</span>
+      <h2>如果以后要加第 11 级</h2>
+    </div>
+    <div class="note" style="max-width:none;">
+      <p>
+        沿用同一张参考图做风格参考，只改三处：① 金属换成比白金更极端的材质（例如熔融液态金、星尘镀层）；
+        ② 饰带纹样升级为环绕符文或羽化光芒；③ 在「四个菱形节点」之外新增一层外圈结构——这是唯一能压过第 10 级的做法，
+        因为第 10 级已经在花丝、光晕、钻石三项上拉满了。中心依旧留白。
+      </p>
+    </div>
+  </section>
+
+  <footer>
+    <b>十级等级徽章系统</b> · 设计说明 v1.0<br>
+    成图 1024×1024 PNG · 同源参考图生成 · 中心留白供叠加数字
+  </footer>
+</div>
+
+<script>
+const DATA = [
+  {lv:1,  name:"青铜·新芽", file:"lv01.png", mat:"哑光暗铜单环", band:"嫩芽浮雕", gem:"2 颗无光青铜", note:"唯一的入门档：单环、双节点、中心一株嫩芽。"},
+  {lv:2,  name:"铁灰·双叶", file:"lv02.png", mat:"拉丝钢双环", band:"双叶 V 形纹", gem:"4 颗纯金属菱锥", note:"第一次四节点齐备，但仍不镶石，克制。"},
+  {lv:3,  name:"白银·星芒", file:"lv03.png", mat:"抛光银双环", band:"八组刻度 + 四角星", gem:"4 颗白水晶", note:"首次出现晶体，开始有质感。"},
+  {lv:4,  name:"黄金·火焰", file:"lv04.png", mat:"暖金双环", band:"火舌浮雕", gem:"4 颗琥珀", note:"色温转暖，全系列暖感最强的一张。"},
+  {lv:5,  name:"翡翠·羽翼", file:"lv05.png", mat:"银环 + 深绿珐琅", band:"羽翼纹外展", gem:"4 颗祖母绿", note:"首次用珐琅填色，气质转向优雅。"},
+  {lv:6,  name:"铂金·水晶", file:"lv06.png", mat:"冷铂金 + 晶齿外缘", band:"冰晶棱面", gem:"4 颗冰蓝晶体", note:"色温拉到最冷，作为过渡档。"},
+  {lv:7,  name:"蓝宝石·盾纹", file:"lv07.png", mat:"金环 + 藏蓝珐琅", band:"纹章盾 + 小尖角", gem:"4 颗蓝宝石", note:"深色珐琅配金，权威与庄重。"},
+  {lv:8,  name:"黑曜·星轨", file:"lv08.png", mat:"黑曜 + 靛紫星尘", band:"星图刻度 + 三条轨道", gem:"4 颗紫蓝晶体", note:"暗而丰富：近黑底上叠靛紫光泽与金色星尘，不再是一片死黑。"},
+  {lv:9,  name:"白金·钻石", file:"lv09.png", mat:"白金双环 + 月桂花丝", band:"月桂叶 + 细金轨", gem:"4 颗小钻", note:"全套最亮，但刻意不加光环，把后缀留给顶级。"},
+  {lv:10, name:"紫曜·王冠", file:"lv10.png", mat:"白金三层环 + 冠饰", band:"冠纹 + 紫宝嵌点", gem:"4 颗大紫晶 + 钻环", note:"全套最高：紫金、冠饰、光环三件套齐上。"}
+];
+const COLOR = [
+  [1,"#5A4839","#F2E2C3","#3a342a"],
+  [2,"#9B9B9D","#EDEDED","#3a342a"],
+  [3,"#C6C6CA","#DFDEE2","#3a342a"],
+  [4,"#C08D52","#E7DACE","#3a342a"],
+  [5,"#083919","#DADAD7","#3a342a"],
+  [6,"#A5C0D5","#D2E1EE","#3a342a"],
+  [7,"#232F82","#E0E2EA","#3a342a"],
+  [8,"#373153","#E3E3E9","#3b3428"],
+  [9,"#B5976E","#E6E6E5","#3b3428"],
+  [10,"#A5836F","#E5E3E7","#3b3428"]
+];
+
+document.getElementById("grid").innerHTML = DATA.map((d,i)=>`
+  <div class="card" style="transition-delay:${i*45}ms">
+    <div class="bwrap">
+      <img src="badges/${d.file}" alt="Lv${d.lv} ${d.name}">
+      <span class="lvnum num-${d.lv}${d.lv > 9 ? ' two' : ''}"><i>${d.lv}</i></span>
+    </div>
+    <div class="cname">Lv.${d.lv} ${d.name}</div>
+    <div class="cmat">${d.mat}</div>
+  </div>`).join("");
+
+document.getElementById("tbody").innerHTML = DATA.map(d=>`
+  <tr>
+    <td>Lv.${d.lv}</td><td>${d.name}</td><td>${d.mat}</td>
+    <td>${d.band}</td><td>${d.gem}</td><td>${d.note}</td>
+  </tr>`).join("");
+
+/* 逐级数字展示：十个小徽章，各自的数字材质不同 */
+document.getElementById("numstrip").innerHTML = DATA.map(d=>`
+  <div class="numcell">
+    <div class="mini">
+      <img src="badges/${d.file}" alt="">
+      <b class="num-${d.lv}${d.lv > 9 ? ' two' : ''}"><i>${d.lv}</i></b>
+    </div>
+    <div class="nlv">Lv.${d.lv}</div>
+    <div class="nname">${d.name}</div>
+  </div>`).join("");
+
+/* 强度阶梯：每级一根柱，高度与颜色都随等级上升 */
+document.getElementById("ladder").innerHTML = COLOR.map((c,i)=>{
+  const h = 24 + i * 8.4;                    // 24% → 100%，单调递增
+  return `<div class="bar" style="height:${h}%;background:${c[1]}">
+    <em>Lv${c[0]}</em><i>${DATA[i].name.split("·")[1] || ""}</i>
+  </div>`;
+}).join("");
+
+document.getElementById("colorBody").innerHTML = COLOR.map(c=>`
+  <tr>
+    <td>Lv.${c[0]}</td>
+    <td><span class="sw"><span class="dot" style="background:${c[1]}"></span><span class="mono">${c[1]}</span></span></td>
+    <td><span class="sw"><span class="dot" style="background:${c[2]}"></span><span class="mono">${c[2]}</span></span></td>
+    <td><span class="mono">${c[3]}</span></td>
+  </tr>`).join("");
+
+const io = new IntersectionObserver(es=>{
+  es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target);} });
+},{threshold:.15});
+document.querySelectorAll(".card").forEach(c=>io.observe(c));
+</script>
+</body>
+</html>

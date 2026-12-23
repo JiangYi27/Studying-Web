@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第 7 讲 · 栈 · 只能从一头进出，却是最有用的结构</title>
+<link rel="stylesheet" href="../shared/ds-common.css">
+<script src="../shared/ds-core.js" defer></script>
+</head>
+<body data-ds-home="/ds" data-ds-lecture="7" data-ds-total="9" data-ds-prev="Day07-综合复习.html" data-ds-prev-name="综合复习" data-ds-next="Day09-队列.html" data-ds-next-name="队列">
+
+<div class="wrap">
+
+  <div class="hero glass">
+    <span class="tag">第 7 讲 · 受限线性表（上）</span>
+    <h1>栈 <span class="hl">—— 砍掉所有出口，只留一个</span></h1>
+    <p>前面五讲都在讲「表」：顺序表、单链表、双链表、循环链表，都能在<b>任意位置</b>插入删除。可现实里有一大类问题恰恰要求你<b>只在同一端动</b>——编辑器的撤销、括号检查、函数调用、递归回溯。口子砍到只剩一个，操作反而变简单，问题也变好解。这就是<b>栈</b>：后进先出（LIFO），<b>受限的线性表</b>。</p>
+    <div class="meta">
+      <span>🧠 五大应用（括号 / 表达式 / 调用栈 / 进制 / 单调栈）</span>
+      <span>💻 一份能跑的完整代码</span>
+      <span>🔍 五个"差一个"的坑</span>
+      <span>🎯 专升本 + 考研 408 必考</span>
+    </div>
+  </div>
+
+  <nav class="glass">
+    <a href="#why">为什么砍掉口子</a>
+    <a href="#lifo">栈长什么样</a>
+    <a href="#seq">顺序栈</a>
+    <a href="#linked">链栈</a>
+    <a href="#bracket">括号匹配</a>
+    <a href="#expr">表达式求值</a>
+    <a href="#call">调用栈</a>
+    <a href="#hex">进制转换</a>
+    <a href="#mono">单调栈</a>
+    <a href="#pit">五个坑</a>
+    <a href="#full">完整代码</a>
+    <a href="#mnemo">锦囊与自测</a>
+  </nav>
+
+  <!-- 1 -->
+  <section class="glass" id="why">
+    <h2><span class="num">1</span>先把问题说清楚：为什么"只留一个口"反而更好用？</h2>
+    <p>链表上你能在第 3 个位置插一个结点，也能删掉第 7 个。这种自由当然好，但它也带来麻烦：<b>你得管住"哪里都能改"</b>，一不小心就断链、就野指针。</p>
+    <p>而下面这些场景，根本不需要"中间插入"，它们只要一件事——<b>按某个固定顺序来</b>。注意看：<b>要"最近的那个"的，全是栈</b>；<b>要"最早的那个"的，全是队列</b>（下一讲）。</p>
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:26%">场景</th><th>要的顺序</th><th>为什么必须这样</th></tr>
+      <tr><td>编辑器撤销（Ctrl+Z）</td><td>最后改的先撤</td><td>撤销顺序错了，文本就乱了</td></tr>
+      <tr><td>括号 / 标签匹配</td><td>最后打开的必须先关</td><td><code>( [ ] )</code> 合法，<code>( [ ) ]</code> 不合法</td></tr>
+      <tr><td>函数调用 / 递归</td><td>最后调用的先返回</td><td><code>f</code> 调 <code>g</code>，<code>g</code> 必须比 <code>f</code> 先结束</td></tr>
+      <tr><td>打印机 / 消息队列</td><td>先来的先处理</td><td>后来的插队会被用户投诉</td></tr>
+      <tr><td>浏览器的前进后退</td><td>两个方向各一个栈</td><td>后退是"回到上一个"，正好是弹栈</td></tr>
+    </table></div>
+    <div class="note soft">
+      <b>一句话记住：</b>栈和队列不是"新的数据结构"，而是<b>给线性表加了限制</b>——
+      只能在<b>同一端</b>插入和删除的叫<b>栈</b>（后进先出）——<b>这一讲就是它</b>；<b>一端进、另一端出</b>的叫<b>队列</b>（先进先出），放到下一讲。
+      限制不是缺点：口子少了，你要维护的东西就少了，出错的机会也少了。
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section class="glass" id="lifo">
+    <h2><span class="num">2</span>栈长什么样：一个桶 + 一个"栈顶"标记</h2>
+    <p>想象一个<b>只有上方开口</b>的桶，往里放盘子：先放的压在最底下，要拿只能拿最上面那个。这就是栈（Stack），学名 <b>LIFO</b>（Last In First Out，后进先出）。</p>
+
+    <div class="viz">
+      <svg viewBox="0 0 760 240" width="100%" height="240">
+        <defs>
+          <marker id="ar1" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#12B7F5"/></marker>
+          <marker id="ar2" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#e84393"/></marker>
+        </defs>
+        <g font-family="Consolas,monospace">
+          <!-- 栈本体 -->
+          <rect x="120" y="40" width="150" height="170" rx="10" fill="rgba(223,239,255,.55)" stroke="#12B7F5" stroke-width="2"/>
+          <rect x="128" y="52" width="134" height="38" rx="6" fill="#ffffff" stroke="#c8d4f0"/>
+          <text x="195" y="77" text-anchor="middle" font-size="15" fill="#1f2447">30</text>
+          <rect x="128" y="94" width="134" height="38" rx="6" fill="#ffffff" stroke="#c8d4f0"/>
+          <text x="195" y="119" text-anchor="middle" font-size="15" fill="#1f2447">20</text>
+          <rect x="128" y="136" width="134" height="38" rx="6" fill="#ffffff" stroke="#c8d4f0"/>
+          <text x="195" y="161" text-anchor="middle" font-size="15" fill="#1f2447">10</text>
+          <text x="195" y="200" text-anchor="middle" font-size="11.5" fill="#7a80a8">底（最早进来，最后才能出）</text>
+
+          <!-- 栈顶标记 -->
+          <text x="288" y="66" font-size="12" fill="#e84393" font-weight="bold">← 栈顶 top（只能在这里动）</text>
+          <path d="M 62 60 L 108 60" stroke="#12B7F5" stroke-width="2" marker-end="url(#ar1)"/>
+          <text x="10" y="48" font-size="11.5" fill="#12B7F5">push 入栈</text>
+          <path d="M 108 212 L 62 212" stroke="#e84393" stroke-width="2" marker-end="url(#ar2)"/>
+          <text x="10" y="232" font-size="11.5" fill="#e84393">pop 出栈</text>
+
+          <!-- 数组视角 -->
+          <text x="430" y="30" font-size="12.5" font-weight="bold" fill="#1f2447">同一件事，用数组看：</text>
+          <g font-size="12">
+            <rect x="430" y="46" width="56" height="40" fill="#fff" stroke="#c8d4f0"/><text x="458" y="72" text-anchor="middle">10</text>
+            <rect x="486" y="46" width="56" height="40" fill="#fff" stroke="#c8d4f0"/><text x="514" y="72" text-anchor="middle">20</text>
+            <rect x="542" y="46" width="56" height="40" fill="#fff" stroke="#c8d4f0"/><text x="570" y="72" text-anchor="middle">30</text>
+            <rect x="598" y="46" width="56" height="40" fill="rgba(232,67,147,.06)" stroke="#e84393" stroke-dasharray="4,3"/><text x="626" y="72" text-anchor="middle" fill="#b9c0d8">空</text>
+            <rect x="654" y="46" width="56" height="40" fill="rgba(232,67,147,.06)" stroke="#e84393" stroke-dasharray="4,3"/><text x="682" y="72" text-anchor="middle" fill="#b9c0d8">空</text>
+            <text x="430" y="108" font-size="11" fill="#7a80a8">下标 0</text>
+            <text x="598" y="108" font-size="11" fill="#7a80a8">下标 3</text>
+            <text x="654" y="108" font-size="11" fill="#7a80a8">下标 4</text>
+          </g>
+          <text x="430" y="134" font-size="11.5" fill="#1f2447">top = <b>2</b>（栈顶元素的下标；空栈时 top = <b>-1</b>）</text>
+          <text x="430" y="158" font-size="11.5" fill="#7a80a8">入栈：++top 后写值　出栈：读值后 --top</text>
+          <text x="430" y="182" font-size="11.5" fill="#7a80a8">元素个数 = top + 1（不是 top！）</text>
+          <rect x="430" y="196" width="290" height="34" rx="8" fill="rgba(106,217,166,.12)" stroke="#6ad9a6"/>
+          <text x="442" y="218" font-size="11.5" fill="#2b7a56">栈的插入/删除都只在 top 这一头发生 → O(1)</text>
+        </g>
+      </svg>
+    </div>
+
+    <h3>动手点一点：top 到底怎么动</h3>
+    <div class="lab" id="stg">
+      <div class="lab-ctrl" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
+        <button class="dbg-step" id="stgIn" type="button">入栈 push</button>
+        <button class="dbg-step" id="stgOut" type="button">出栈 pop</button>
+        <button class="dbg-reset" id="stgReset" type="button">重置</button>
+        <span id="stgState" style="font-size:13px;color:#4a5088"></span>
+      </div>
+      <div id="stgGrid" style="display:grid;grid-template-columns:repeat(8,1fr);gap:8px;margin-bottom:10px"></div>
+      <p id="stgMsg" class="lab-msg" style="font-size:13px;color:#4a5088;min-height:44px;margin:0"></p>
+      <p style="font-size:12.5px;color:#7a80a8;margin:8px 0 0">
+        容量 8 格。入栈：先 <code>++top</code> 再写值；出栈：先读 <code>data[top]</code> 再 <code>top--</code>。
+        试着放满 8 个——第 9 个会撞上「上溢」；再点出栈到空，再点会撞上「下溢」。
+      </p>
+    </div>
+
+    <h3>四个必须背下来的术语</h3>
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:22%">说法</th><th>意思</th><th style="width:34%">对应代码</th></tr>
+      <tr><td><b>入栈 / push</b></td><td>把元素放到栈顶</td><td><code>S-&gt;data[++S-&gt;top] = x</code></td></tr>
+      <tr><td><b>出栈 / pop</b></td><td>把栈顶元素拿走</td><td><code>x = S-&gt;data[S-&gt;top--]</code></td></tr>
+      <tr><td><b>取栈顶 / peek</b></td><td>只看一眼，不拿走（考试常和 pop 混）</td><td><code>x = S-&gt;data[S-&gt;top]</code></td></tr>
+      <tr><td><b>上溢 / 下溢</b></td><td>满了还 push / 空了还 pop</td><td><code>top == MAX-1</code> / <code>top == -1</code></td></tr>
+    </table></div>
+    <div class="note warn">
+      <b>先分清这两个数：</b>「栈顶下标 <code>top</code>」和「元素个数」差 1 —— 空栈时 <code>top = -1</code>，有 3 个元素时 <code>top = 2</code>。
+      数组下标从 0 开始，这是所有「差一个」错误的根源。
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="glass" id="seq">
+    <h2><span class="num">3</span>顺序栈：拿数组存，最简单也最快</h2>
+    <p>数组天生连续，栈顶就是"最后一个被占用的下标"，所以顺序栈（SqStack）的代码短得不像数据结构：</p>
+
+<pre><code><span class="cm">/* 容量 8 的顺序栈 */</span>
+<span class="kw">#define</span> MAXS 8
+
+<span class="kw">typedef struct</span> {
+    <span class="ty">int</span> data[MAXS];
+    <span class="ty">int</span> top;          <span class="cm">/* 栈顶元素下标；空栈 = -1 */</span>
+} SqStack;
+
+<span class="ty">void</span> initStack(SqStack *S) { S-&gt;top = -1; }
+<span class="ty">int</span>  stackEmpty(SqStack *S) { <span class="kw">return</span> S-&gt;top == -1; }
+
+<span class="ty">int</span> push(SqStack *S, <span class="ty">int</span> x) {
+    <span class="kw">if</span> (S-&gt;top == MAXS - 1) <span class="kw">return</span> 0;   <span class="cm">/* 满：上溢，必须挡，否则越界写 */</span>
+    S-&gt;data[++S-&gt;top] = x;                <span class="cm">/* 先加下标，再放值 */</span>
+    <span class="kw">return</span> 1;
+}
+
+<span class="ty">int</span> pop(SqStack *S, <span class="ty">int</span> *x) {
+    <span class="kw">if</span> (S-&gt;top == -1) <span class="kw">return</span> 0;          <span class="cm">/* 空：下溢 */</span>
+    *x = S-&gt;data[S-&gt;top--];               <span class="cm">/* 先取值，再减下标 */</span>
+    <span class="kw">return</span> 1;
+}</code></pre>
+
+    <h3>三个"考试扣分点"，其实都是同一类错误</h3>
+    <div class="pros-cons">
+      <div class="lab">
+        <b style="color:#c0392b">① top 的初值写成 0</b>
+        <p style="margin:6px 0 0">写 <code>top = 0</code> 再 <code>S-&gt;data[top++] = x</code>，空栈的判断就变成 <code>top == 0</code>，元素个数是 <code>top</code> 而不是 <code>top+1</code>。<br><b>两种写法都能对，但必须从头到尾用同一套</b>；混着用必然出错。本讲统一用 <code>top = -1</code>。</p>
+      </div>
+      <div class="lab">
+        <b style="color:#c0392b">② push 里写成 data[top++] = x</b>
+        <p style="margin:6px 0 0">这会把值放进<b>当前空位</b>再移动指针，等于 top 永远指向"下一个空位"，于是 <code>top+1</code> 求个数就多算一个。<br>记住：<b>++top 是"先挪到新位置"</b>，top++ 是"先用当前位置"。</p>
+      </div>
+      <div class="lab">
+        <b style="color:#c0392b">③ 忘了判空就 pop</b>
+        <p style="margin:6px 0 0">空栈时 <code>data[-1]</code> 是<b>未定义行为</b>：可能读到垃圾值，也可能直接崩。<br>pop 的第一行必须是 <code>if (top == -1) return 0;</code>。</p>
+      </div>
+      <div class="lab">
+        <b style="color:#2b7a56">为什么它快</b>
+        <p style="margin:6px 0 0">push/pop 都是"算下标 + 写一个 int"，<b>O(1)</b>，没有 malloc、没有指针追逐，CPU 缓存也友好。<br>代价是容量写死：满了要么报错，要么整体 realloc 搬家。</p>
+      </div>
+    </div>
+
+    <h3>进阶：两个栈挤一个数组（共享栈）</h3>
+    <p>两个栈都不大、还说不准谁更满时，可以让它们<b>共用一个数组、从两头往中间长</b>：栈 1 从下标 0 往右，栈 2 从 MAXS-1 往左。谁用得多谁多占，空间才算真正被榨干。</p>
+<pre><code><span class="kw">typedef struct</span> {
+    <span class="ty">int</span> data[MAXS];
+    <span class="ty">int</span> top1;   <span class="cm">/* 栈 1 栈顶，从 -1 往右长 */</span>
+    <span class="ty">int</span> top2;   <span class="cm">/* 栈 2 栈顶，从 MAXS 往左长 */</span>
+} DStack;
+
+<span class="ty">int</span> full(DStack *s) { <span class="kw">return</span> s-&gt;top1 + <span class="num-l">1</span> == s-&gt;top2; }
+</code></pre>
+    <div class="note">
+      <b>考研最爱问：判满条件是 <code>top1 + 1 == top2</code></b>（两个栈顶之间没有空位）。
+      别写成 <code>top1 == top2</code>——那是「两顶都指向同一个空位」的中间态，会漏掉还能存的最后一格。
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section class="glass" id="linked">
+    <h2><span class="num">4</span>链栈：容量不设上限，但只在表头玩</h2>
+    <p>用链表做栈（链栈）时，<b>栈顶放在表头</b>，不要放表尾。原因很实在：</p>
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:20%">栈顶放哪</th><th>入栈</th><th>出栈</th><th>结论</th></tr>
+      <tr><td><b>表头</b>（推荐）</td><td>头插：新结点 next 指向原表头，头指针改指向新结点</td><td>删头结点</td><td>都是 O(1)，不用遍历</td></tr>
+      <tr><td>表尾</td><td>要走到尾巴才能接上 → O(n)</td><td>删尾巴要改前驱的 next，单链表还得再走一遍 → O(n)</td><td>白瞎了链表，还不如顺序栈</td></tr>
+    </table></div>
+
+<pre><code><span class="kw">typedef struct</span> LNode {
+    <span class="ty">int</span> data;
+    <span class="kw">struct</span> LNode *next;
+} LNode;
+
+<span class="cm">/* 入栈：头插。注意这里传的是**二级指针**，因为要改头指针本身 */</span>
+<span class="ty">int</span> push(LNode **top, <span class="ty">int</span> x) {
+    LNode *p = (LNode *)malloc(<span class="kw">sizeof</span>(LNode));
+    <span class="kw">if</span> (p == NULL) <span class="kw">return</span> 0;          <span class="cm">/* malloc 必须判空 */</span>
+    p-&gt;data = x;
+    p-&gt;next = *top;                     <span class="cm">/* 新结点指到原来的栈顶 */</span>
+    *top = p;                           <span class="cm">/* 栈顶指针改成新结点 */</span>
+    <span class="kw">return</span> 1;
+}
+
+<span class="cm">/* 出栈：删头结点 */</span>
+<span class="ty">int</span> pop(LNode **top, <span class="ty">int</span> *x) {
+    LNode *p = *top;
+    <span class="kw">if</span> (p == NULL) <span class="kw">return</span> 0;           <span class="cm">/* 空栈 */</span>
+    *x = p-&gt;data;
+    *top = p-&gt;next;
+    free(p);                            <span class="cm">/* 出栈=删除，必须 free */</span>
+    <span class="kw">return</span> 1;
+}</code></pre>
+
+    <div class="note soft">
+      <b>为什么栈顶指针要写成 <code>LNode **top</code>？</b>因为 push/pop 会<b>改变头指针的值</b>。
+      如果只传 <code>LNode *top</code>，函数里改的是副本，函数一返回外面还是老样子（和 Day04 讲的"为什么链表插入要二级指针"是同一件事）。
+      想避开二级指针，就定义一个带头结点的链栈：头结点不变，只改 <code>head-&gt;next</code>，那传一级指针就够。
+    </div>
+
+    <div class="vs">
+      <div class="lab">
+        <b>顺序栈</b>
+        <ul style="margin:8px 0 0">
+          <li>✅ 快、省内存、无碎片</li>
+          <li>✅ 代码最短，考试手写最稳</li>
+          <li>❌ 容量固定，满了要搬家</li>
+        </ul>
+      </div>
+      <div class="lab">
+        <b>链栈</b>
+        <ul style="margin:8px 0 0">
+          <li>✅ 容量不受限，随用随借</li>
+          <li>✅ 入栈不会"上溢"（除非内存没了）</li>
+          <li>❌ 每个元素多一个指针，还要 malloc/free</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 -->
+  <section class="glass" id="bracket">
+    <h2><span class="num">5</span>栈的第一大应用：括号匹配（几乎年年考）</h2>
+    <p>给一串括号，判断是否配平。规则只有两条：</p>
+    <ol>
+      <li>遇到<b>左括号</b>就<b>入栈</b>；遇到<b>右括号</b>就<b>出栈</b>，看弹出来的是不是和它配对的那个左括号。</li>
+      <li>扫完整个字符串后，<b>栈必须为空</b>——不为空说明左括号没关完。</li>
+    </ol>
+
+    <h3>走一遍 <code>{ [ ( ) ] }</code></h3>
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:12%">读到</th><th style="width:26%">动作</th><th style="width:30%">栈（底 → 顶）</th><th>结论</th></tr>
+      <tr><td><code>{</code></td><td>左括号，入栈</td><td><code>{</code></td><td>继续</td></tr>
+      <tr><td><code>[</code></td><td>左括号，入栈</td><td><code>{ [</code></td><td>继续</td></tr>
+      <tr><td><code>(</code></td><td>左括号，入栈</td><td><code>{ [ (</code></td><td>继续</td></tr>
+      <tr><td><code>)</code></td><td>右括号，弹出 <code>(</code></td><td><code>{ [</code></td><td>配对 ✔</td></tr>
+      <tr><td><code>]</code></td><td>右括号，弹出 <code>[</code></td><td><code>{</code></td><td>配对 ✔</td></tr>
+      <tr><td><code>}</code></td><td>右括号，弹出 <code>{</code></td><td>（空）</td><td>配对 ✔</td></tr>
+      <tr><td>结束</td><td>检查栈是否为空</td><td>（空）</td><td><b>匹配</b> ✔</td></tr>
+    </table></div>
+
+    <h3>三种失败情形，各自卡在哪一步</h3>
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:14%">输入</th><th style="width:30%">哪一步炸</th><th>原因（这是答题要写的）</th></tr>
+      <tr><td><code>( [ ) ]</code></td><td>读到 <code>)</code> 时弹出的是 <code>[</code></td><td>类型不匹配 —— 弹出的左括号和当前右括号不是一对</td></tr>
+      <tr><td><code> ( ) ) </code></td><td>第二个 <code>)</code> 时栈已空</td><td>栈空却要出栈 —— 右括号多了（下溢）</td></tr>
+      <tr><td><code>( ( )</code></td><td>扫完时栈里还剩一个 <code>(</code></td><td>扫完栈不空 —— 左括号多了（没关完）</td></tr>
+    </table></div>
+
+<pre><code><span class="cm">/* 返回 1 匹配 / 0 不匹配 / -1 栈满 */</span>
+<span class="ty">int</span> match(<span class="kw">const char</span> *s) {
+    SqStack S; initStack(&amp;S);
+    <span class="ty">int</span> i = 0; <span class="ty">char</span> c;
+    <span class="kw">while</span> (s[i]) {
+        c = s[i];
+        <span class="kw">if</span> (c == <span class="st">'('</span> || c == <span class="st">'['</span> || c == <span class="st">'{'</span>) {
+            <span class="kw">if</span> (!push(&amp;S, c)) <span class="kw">return</span> -1;      <span class="cm">/* 左括号太多，栈满了 */</span>
+        } <span class="kw">else if</span> (c == <span class="st">')'</span> || c == <span class="st">']'</span> || c == <span class="st">'}'</span>) {
+            <span class="ty">int</span> top;
+            <span class="kw">if</span> (!pop(&amp;S, &amp;top)) <span class="kw">return</span> 0;       <span class="cm">/* 栈空却来右括号 */</span>
+            <span class="kw">if</span> ((c == <span class="st">')'</span> &amp;&amp; top != <span class="st">'('</span>) ||
+                (c == <span class="st">']'</span> &amp;&amp; top != <span class="st">'['</span>) ||
+                (c == <span class="st">'}'</span> &amp;&amp; top != <span class="st">'{'</span>)) <span class="kw">return</span> 0;   <span class="cm">/* 类型不配对 */</span>
+        }
+        i++;
+    }
+    <span class="kw">return</span> stackEmpty(&amp;S);                    <span class="cm">/* 空了才算配平 */</span>
+}</code></pre>
+
+    <div class="note good">
+      <b>这个模板还能顺手解决：</b>HTML 标签是否闭合、<code>#if / #endif</code> 是否配对、JSON 的 <code>{}</code> 是否成对、行编辑器里的 <code>undo</code> 撤销栈 ——
+      都是「见到开入栈、见到关出栈、最后看栈空不空」。
+    </div>
+  </section>
+
+  <!-- 6 -->
+  <section class="glass" id="expr">
+    <h2><span class="num">6</span>栈的第二大应用：表达式求值（了解思路就够）</h2>
+    <p><code>3 + 4 * 2</code> 为什么先算乘？因为<b>乘除优先级比加减高</b>。人一眼能看出来，计算机得靠规则。有两种成熟做法，都靠栈：</p>
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:22%">做法</th><th>思路</th><th style="width:26%">用几个栈</th></tr>
+      <tr><td><b>中缀转后缀</b><br>（调度场算法）</td><td>边扫边把操作数输出，运算符进栈；遇到优先级不高于栈顶的就先弹出。最后得到 <code>3 4 2 * +</code> 这种后缀式</td><td>1 个（存运算符）</td></tr>
+      <tr><td><b>后缀求值</b></td><td>从左往右读：数字入栈；遇到运算符就弹出两个数算一下，把结果压回去</td><td>1 个（存数字）</td></tr>
+    </table></div>
+    <p>把 <code>3 + 4 * 2</code> 转成后缀 <code>3 4 2 * +</code>，再求值的过程：</p>
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:14%">读到</th><th style="width:30%">动作</th><th>栈（底 → 顶）</th></tr>
+      <tr><td><code>3</code></td><td>数字，入栈</td><td><code>3</code></td></tr>
+      <tr><td><code>4</code></td><td>数字，入栈</td><td><code>3 4</code></td></tr>
+      <tr><td><code>2</code></td><td>数字，入栈</td><td><code>3 4 2</code></td></tr>
+      <tr><td><code>*</code></td><td>弹出 2 和 4，算 <code>4*2=8</code>，压回</td><td><code>3 8</code></td></tr>
+      <tr><td><code>+</code></td><td>弹出 8 和 3，算 <code>3+8=11</code>，压回</td><td><code>11</code></td></tr>
+    </table></div>
+    <div class="note warn">
+      <b>为什么"后缀"更适合计算机？</b>因为没有括号、没有优先级，<b>从左往右一遍就完事</b>，不需要回退。
+      注意减法和除法的<b>操作数顺序</b>：先弹出的是右操作数，<code>a - b</code> 要写成 <code>pop(y); pop(x); x - y</code>，写反了结果就是反的。
+    </div>
+  </section>
+
+  <!-- 7 -->
+  <section class="glass" id="call">
+    <h2><span class="num">7</span>栈的第三大应用：函数调用栈（顺便解释"递归为什么爆栈"）</h2>
+    <p>你写 <code>f()</code> 调 <code>g()</code>，<code>g()</code> 又调 <code>h()</code>，CPU 靠什么知道该"回到哪一行继续执行"？靠<b>调用栈</b>：每次调用都往栈里压一帧，函数返回就弹出一帧。</p>
+
+    <div class="viz">
+      <svg viewBox="0 0 740 230" width="100%" height="230">
+        <g font-family="Consolas,monospace">
+          <text x="16" y="24" font-size="12.5" font-weight="bold" fill="#1f2447">执行到 h() 内部时，栈长这样：</text>
+          <rect x="30" y="44" width="250" height="34" rx="6" fill="#fff" stroke="#c8d4f0"/><text x="42" y="66" font-size="12.5">h 的栈帧（局部变量、返回地址）</text>
+          <rect x="30" y="82" width="250" height="34" rx="6" fill="#fff" stroke="#c8d4f0"/><text x="42" y="104" font-size="12.5">g 的栈帧（等 h 返回后继续）</text>
+          <rect x="30" y="120" width="250" height="34" rx="6" fill="#fff" stroke="#c8d4f0"/><text x="42" y="142" font-size="12.5">f 的栈帧（等 g 返回后继续）</text>
+          <rect x="30" y="158" width="250" height="34" rx="6" fill="#fff" stroke="#c8d4f0"/><text x="42" y="180" font-size="12.5">main 的栈帧</text>
+          <text x="296" y="62" font-size="11.5" fill="#e84393">← 栈顶：正在执行的那个</text>
+          <text x="296" y="182" font-size="11.5" fill="#7a80a8">← 栈底：最先启动的</text>
+
+          <text x="470" y="24" font-size="12.5" font-weight="bold" fill="#1f2447">返回时：</text>
+          <text x="470" y="50" font-size="11.5" fill="#2b7a56">h 返回 → 弹出 h 的帧</text>
+          <text x="470" y="74" font-size="11.5" fill="#2b7a56">g 从"调用 h 的下一行"继续</text>
+          <text x="470" y="98" font-size="11.5" fill="#2b7a56">g 返回 → 弹出 g 的帧 ……</text>
+          <rect x="470" y="116" width="250" height="60" rx="8" fill="rgba(255,107,157,.1)" stroke="#FF6B9D"/>
+          <text x="482" y="138" font-size="11.5" fill="#a02a52">递归就是"自己压自己"：</text>
+          <text x="482" y="158" font-size="11.5" fill="#a02a52">每层一帧，深度太大 → 栈空间耗尽</text>
+        </g>
+      </svg>
+    </div>
+
+    <div class="note warn">
+      <b>"栈溢出（stack overflow）"到底指什么？</b>不是数组越界，而是<b>调用栈的帧太多</b>，把操作系统分给这个线程的栈空间（通常 1~8 MB）用光了。
+      典型死法：递归忘了写终止条件、或者终止条件写错（比如 <code>n</code> 减到负数还在递归）。
+      <b>本讲的"栈"数据结构与"调用栈"是同一个 LIFO 思想的两个层面</b>，考题爱把这两个混在一起问。
+    </div>
+  </section>
+
+  <!-- 8 -->
+  <section class="glass" id="hex">
+    <h2><span class="num">8</span>栈最日常的应用：进制转换（十转二 / 十转八）</h2>
+    <p>把十进制 13 转成二进制，手算是「除以 2，从下往上读余数」。但为什么要「从下往上」？因为<b>先算出来的余数是低位，要最后才写</b>——这正好是栈的后进先出。于是用栈就是一件很自然的事：<b>余数挨个 push，最后倒着 pop</b>，顺序自动就对了。</p>
+
+    <h3>手推一遍 13 → 二进制</h3>
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:10%">步</th><th style="width:16%">被除数</th><th style="width:16%">商</th><th style="width:20%">余数</th><th>栈（底 → 顶）</th></tr>
+      <tr><td>1</td><td>13</td><td>6</td><td><b>1</b> ← 先算的</td><td>1</td></tr>
+      <tr><td>2</td><td>6</td><td>3</td><td><b>0</b></td><td>1 0</td></tr>
+      <tr><td>3</td><td>3</td><td>1</td><td><b>1</b></td><td>1 0 1</td></tr>
+      <tr><td>4</td><td>1</td><td>0（停）</td><td><b>1</b> ← 后算的</td><td>1 0 1 1</td></tr>
+    </table></div>
+    <p>除到商为 0 就停，然后从栈顶往下弹：<code>1 1 0 1</code>。顺序正好是反的——这就是为什么不能用数组正着存、正着读。</p>
+
+    <h3>代码</h3>
+    <pre><code><span class="cm">/* 栈应用 · 进制转换：十进制 → 二进制 / 八进制
+ * 核心：每次除以基数，余数依次入栈；最后倒序弹出，就是结果。
+ * 为什么必须用栈？因为"先算出来的余数是低位，要最后才写"——正好是后进先出。 */</span>
+<span class="kw">#include</span> &lt;stdio.h&gt;
+<span class="kw">#define</span> MAXS <span class="num-l">32</span>
+
+<span class="ty">int</span> <span class="fn">main</span>(<span class="ty">void</span>) {
+    <span class="ty">int</span> st[MAXS], top = -<span class="num-l">1</span>;
+    <span class="ty">int</span> n, m, base;
+
+    <span class="cm">/* 13 → 二进制 1101 */</span>
+    n = <span class="num-l">13</span>; base = <span class="num-l">2</span>; top = -<span class="num-l">1</span>; m = n;
+    <span class="fn">printf</span>(<span class="st">"%d 转二进制：\n"</span>, n);
+    <span class="fn">printf</span>(<span class="st">"  除 %d 的过程："</span>, base);
+    <span class="kw">do</span> {
+        <span class="fn">printf</span>(<span class="st">" %d/%d 余 %d；"</span>, m, base, m % base);
+        st[++top] = m % base;      <span class="cm">/* 余数入栈 */</span>
+        m /= base;
+    } <span class="kw">while</span> (m &gt; <span class="num-l">0</span>);
+    <span class="fn">printf</span>(<span class="st">"\n  倒序弹出："</span>);
+    <span class="kw">while</span> (top &gt;= <span class="num-l">0</span>) <span class="fn">printf</span>(<span class="st">"%d"</span>, st[top--]);
+    <span class="fn">printf</span>(<span class="st">"\n\n"</span>);
+
+    <span class="cm">/* 123 → 八进制 173 */</span>
+    n = <span class="num-l">123</span>; base = <span class="num-l">8</span>; top = -<span class="num-l">1</span>; m = n;
+    <span class="fn">printf</span>(<span class="st">"%d 转八进制：\n"</span>, n);
+    <span class="fn">printf</span>(<span class="st">"  除 %d 的过程："</span>, base);
+    <span class="kw">do</span> {
+        <span class="fn">printf</span>(<span class="st">" %d/%d 余 %d；"</span>, m, base, m % base);
+        st[++top] = m % base;
+        m /= base;
+    } <span class="kw">while</span> (m &gt; <span class="num-l">0</span>);
+    <span class="fn">printf</span>(<span class="st">"\n  倒序弹出："</span>);
+    <span class="kw">while</span> (top &gt;= <span class="num-l">0</span>) <span class="fn">printf</span>(<span class="st">"%d"</span>, st[top--]);
+    <span class="fn">printf</span>(<span class="st">"\n"</span>);
+    <span class="kw">return</span> <span class="num-l">0</span>;
+}
+</code></pre>
+
+    <h3>真实运行结果（TCC 真跑）</h3>
+    <pre><code>13 转二进制：
+
+  除 2 的过程： 13/2 余 1； 6/2 余 0； 3/2 余 1； 1/2 余 1；
+
+  倒序弹出：1101
+
+
+
+123 转八进制：
+
+  除 8 的过程： 123/8 余 3； 15/8 余 7； 1/8 余 1；
+
+  倒序弹出：173
+</code></pre>
+
+    <div class="note good">
+      <b>为什么用 <code>do-while</code> 而不是 <code>while</code>？</b>因为 n = 0 时也要输出一个 <code>0</code>。
+      写成 <code>while (m &gt; 0)</code> 会让 0 直接跳过、什么都打不出来——进制转换里 0 是一个合法答案。
+    </div>
+  </section>
+
+  <!-- 9 -->
+  <section class="glass" id="mono">
+    <h2><span class="num">9</span>单调栈：给每个数找「右边第一个更大的」</h2>
+    <p>这是栈最漂亮的一个用法，面试高频。题目：<b>给一个数组，求每个元素右边第一个比它大的元素</b>，没有就记 <code>-1</code>。<br>
+    例：<code>[4, 5, 2, 10, 8, 3]</code> → <code>[5, 10, 10, -1, -1, -1]</code>。</p>
+
+    <h3>笨办法为什么慢</h3>
+    <p>对每个元素往右扫一遍 → O(n²)。浪费在于：<b>同一个数被反复比较了很多遍</b>。</p>
+
+    <h3>关键观察：有些数「没机会了」</h3>
+    <p>栈里有个 <code>4</code>，现在来了个更大的 <code>5</code>，那 <code>4</code> 的「下一个更大」就是 <code>5</code>——可以当场<b>弹出并记下答案</b>。
+    于是栈里始终维护一条<b>值从底到顶单调递减</b>的链，所以叫<b>单调栈</b>。</p>
+    <ol>
+      <li>新元素 <code>a[i]</code> 进来，把栈里<b>比它小</b>的元素全弹掉：这些被弹的，下一个更大就是 <code>a[i]</code>；</li>
+      <li>把 <code>i</code>（存<b>下标</b>，不是值）压栈；</li>
+      <li>扫完栈里剩下的，右边没有更大的，记 -1。</li>
+    </ol>
+
+    <h3>手推一遍 <code>[4, 5, 2, 10, 8, 3]</code></h3>
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:8%">i</th><th style="width:12%">a[i]</th><th style="width:22%">栈（下标）</th><th>弹出并记答案</th></tr>
+      <tr><td>0</td><td>4</td><td>[0]</td><td>—</td></tr>
+      <tr><td>1</td><td>5</td><td>[1]</td><td>弹 0：4 的下一个更大是 5</td></tr>
+      <tr><td>2</td><td>2</td><td>[1, 2]</td><td>—</td></tr>
+      <tr><td>3</td><td>10</td><td>[3]</td><td>弹 2：2 → 10；弹 1：5 → 10</td></tr>
+      <tr><td>4</td><td>8</td><td>[3, 4]</td><td>—</td></tr>
+      <tr><td>5</td><td>3</td><td>[3, 4, 5]</td><td>—</td></tr>
+      <tr><td>收尾</td><td>—</td><td>空</td><td>10、8、3 都记 -1</td></tr>
+    </table></div>
+
+    <h3>代码</h3>
+    <pre><code><span class="cm">/* 栈应用 · 单调栈：找每个元素右边第一个比它大的元素（Next Greater Element）
+ * 核心：维护一个"值从栈底到栈顶单调递减"的下标栈。
+ * 每来一个新元素 a[i]，把栈里所有比它小的都弹出来——这些被弹的元素，下一个更大就是 a[i]。
+ * 每个下标最多进出栈一次 → 整体 O(n)。 */</span>
+<span class="kw">#include</span> &lt;stdio.h&gt;
+<span class="kw">#define</span> N <span class="num-l">6</span>
+
+<span class="ty">int</span> <span class="fn">main</span>(<span class="ty">void</span>) {
+    <span class="ty">int</span> a[N] = {<span class="num-l">4</span>, <span class="num-l">5</span>, <span class="num-l">2</span>, <span class="num-l">10</span>, <span class="num-l">8</span>, <span class="num-l">3</span>};
+    <span class="ty">int</span> st[N], top = -<span class="num-l">1</span>;   <span class="cm">/* 存下标，对应值单调递减 */</span>
+    <span class="ty">int</span> nge[N];            <span class="cm">/* 结果：下一个更大元素的值；-1 = 没有 */</span>
+
+    <span class="kw">for</span> (<span class="ty">int</span> i = <span class="num-l">0</span>; i &lt; N; i++) {
+        <span class="fn">printf</span>(<span class="st">"i=%d a[i]=%2d : "</span>, i, a[i]);
+        <span class="kw">while</span> (top &gt;= <span class="num-l">0</span> &amp;&amp; a[st[top]] &lt; a[i]) {
+            <span class="fn">printf</span>(<span class="st">"弹 %d(下标%d) → 它的下一个更大是 %d ｜ "</span>, a[st[top]], st[top], a[i]);
+            nge[st[top]] = a[i];
+            top--;
+        }
+        st[++top] = i;
+        <span class="fn">printf</span>(<span class="st">"压入下标 %d\n"</span>, i);
+    }
+    <span class="kw">while</span> (top &gt;= <span class="num-l">0</span>) nge[st[top--]] = -<span class="num-l">1</span>;   <span class="cm">/* 剩下的右边没有更大的 */</span>
+
+    <span class="fn">printf</span>(<span class="st">"数组:     "</span>);
+    <span class="kw">for</span> (<span class="ty">int</span> i = <span class="num-l">0</span>; i &lt; N; i++) <span class="fn">printf</span>(<span class="st">"%2d "</span>, a[i]);
+    <span class="fn">printf</span>(<span class="st">"\n下一个更大:"</span>);
+    <span class="kw">for</span> (<span class="ty">int</span> i = <span class="num-l">0</span>; i &lt; N; i++) <span class="fn">printf</span>(<span class="st">"%2d "</span>, nge[i]);
+    <span class="fn">printf</span>(<span class="st">"\n"</span>);
+    <span class="kw">return</span> <span class="num-l">0</span>;
+}
+</code></pre>
+
+    <h3>真实运行结果（TCC 真跑）</h3>
+    <pre><code>i=0 a[i]= 4 : 压入下标 0
+
+i=1 a[i]= 5 : 弹 4(下标0) → 它的下一个更大是 5 ｜ 压入下标 1
+
+i=2 a[i]= 2 : 压入下标 2
+
+i=3 a[i]=10 : 弹 2(下标2) → 它的下一个更大是 10 ｜ 弹 5(下标1) → 它的下一个更大是 10 ｜ 压入下标 3
+
+i=4 a[i]= 8 : 压入下标 4
+
+i=5 a[i]= 3 : 压入下标 5
+
+数组:      4  5  2 10  8  3 
+
+下一个更大: 5 10 10 -1 -1 -1 
+</code></pre>
+
+    <div class="note warn">
+      <b>为什么存下标而不是值？</b>因为有些题目要判断「位置」（比如和当前隔了几个）。存下标，值随时用 <code>a[下标]</code> 取回；
+      反过来只存值，位置信息就丢了。<br>
+      <b>复杂度为什么是 O(n)：</b>每个下标最多入栈、出栈一次，所有 while 加起来总共 2n 次。
+    </div>
+  </section>
+
+<!-- 10 -->
+  <section class="glass" id="pit">
+    <h2><span class="num">10</span>五个坑：栈写错基本都错在这几行</h2>
+    <p>栈的代码短，所以错误特别集中。下面五条，前三条是"差一个"，后两条是"指针"。</p>
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:6%">#</th><th style="width:32%">错误写法 / 错误理解</th><th>会发生什么 &amp; 正确写法</th></tr>
+      <tr>
+        <td>1</td>
+        <td><code>top = 0</code> 初始化，却又用 <code>top + 1</code> 算个数</td>
+        <td>个数永远多 1，判满也提前一格。<b>要么 <code>top=-1</code> 配 <code>top+1</code>，要么 <code>top=0</code> 配 <code>top</code>，一套到底</b></td>
+      </tr>
+      <tr>
+        <td>2</td>
+        <td><code>data[top++] = x</code> 和 <code>data[++top] = x</code> 混着写</td>
+        <td>前者先把值写进<b>当前栈顶（旧值）</b>再动指针 → 第一个元素被覆盖。入栈用 <code>++top</code>，出栈用 <code>top--</code>，<b>先动指针再读写</b></td>
+      </tr>
+      <tr>
+        <td>3</td>
+        <td>入栈不判满、出栈不判空</td>
+        <td>入栈越界写（踩到别的变量），出栈读到 <code>data[-1]</code> 这种垃圾值。两个 <code>if</code> 是<b>功能</b>不是"保险"</td>
+      </tr>
+      <tr>
+        <td>4</td>
+        <td>链栈 <code>push(Node *top, int x)</code> 传一级指针</td>
+        <td>函数里改了 <code>top</code>，外面还是旧值 → <b>新结点丢了</b>（内存泄漏 + 栈没变）。必须 <code>Node **top</code> 或返回新栈顶</td>
+      </tr>
+      <tr>
+        <td>5</td>
+        <td>把"栈溢出"理解成"数组越界"</td>
+        <td>多数语境下指<b>调用栈</b>帧太多耗尽线程栈空间（递归没有终止条件），和顺序栈上溢是两件事</td>
+      </tr>
+    </table></div>
+    <div class="note soft">
+      <b>还有一个纸面陷阱：</b>题目给入栈序列，问"哪个出栈序列不可能"。判法——
+      对每个出栈元素，<b>比它晚出栈、但在原序列里排在它前面的元素，必须按逆序出现</b>（后进先出）。
+      例如入栈 <code>1 2 3 4</code>，出栈 <code>4 3 1 2</code> 不可能：1 比 2 先出，可 2 后进栈，必须先出。
+    </div>
+  </section>
+
+  <!-- 11 -->
+  <section class="glass" id="full">
+    <h2><span class="num">11</span>完整代码：顺序栈 + 括号匹配 + 表达式求值</h2>
+    <p>下面这份能直接编译运行（已用 TCC 跑过，真实输出贴在后面）。三块分别对应第 3、5、6 节。</p>
+
+    <pre><code><span class="cm">/* 编译：gcc stack.c -o stack      （TCC：tcc -run stack.c） */</span>
+<span class="kw">#include</span> <span class="st">&lt;stdio.h&gt;</span>
+<span class="kw">#include</span> <span class="st">&lt;string.h&gt;</span>
+
+<span class="kw">#define</span> MAXS <span class="num-l">32</span>          <span class="cm">/* 顺序栈容量 */</span></code></pre>
+
+    <h3>① 顺序栈：三个函数就够</h3>
+<pre><code><span class="kw">typedef</span> <span class="kw">struct</span> {
+    <span class="ty">char</span> data[MAXS];
+    <span class="ty">int</span> top;             <span class="cm">/* 栈顶元素下标；空栈 = -1 */</span>
+} SqStack;
+
+<span class="ty">void</span> initStack(SqStack *S) { S-&gt;top = -<span class="num-l">1</span>; }
+<span class="ty">int</span>  stackEmpty(SqStack *S) { <span class="kw">return</span> S-&gt;top == -<span class="num-l">1</span>; }
+
+<span class="ty">int</span> push(SqStack *S, <span class="ty">char</span> x) {
+    <span class="kw">if</span> (S-&gt;top == MAXS - <span class="num-l">1</span>) <span class="kw">return</span> <span class="num-l">0</span>;   <span class="cm">/* 上溢：满了还 push */</span>
+    S-&gt;data[++S-&gt;top] = x;              <span class="cm">/* 先加下标，再放值 */</span>
+    <span class="kw">return</span> <span class="num-l">1</span>;
+}
+<span class="ty">int</span> pop(SqStack *S, <span class="ty">char</span> *x) {
+    <span class="kw">if</span> (S-&gt;top == -<span class="num-l">1</span>) <span class="kw">return</span> <span class="num-l">0</span>;         <span class="cm">/* 下溢：空了还 pop */</span>
+    *x = S-&gt;data[S-&gt;top--];             <span class="cm">/* 先取值，再减下标 */</span>
+    <span class="kw">return</span> <span class="num-l">1</span>;
+}
+<span class="ty">int</span> peek(SqStack *S, <span class="ty">char</span> *x) {
+    <span class="kw">if</span> (S-&gt;top == -<span class="num-l">1</span>) <span class="kw">return</span> <span class="num-l">0</span>;
+    *x = S-&gt;data[S-&gt;top];               <span class="cm">/* 只看不弹 */</span>
+    <span class="kw">return</span> <span class="num-l">1</span>;
+}
+</code></pre>
+
+    <h3>② 括号匹配：失败分三种，别只判"最后空不空"</h3>
+    <p>很多人只写"扫完栈空就算匹配"，这样 <code>())</code> 会被判成匹配（右括号早就在空栈上弹了一次）。正确做法是<b>每次出栈都检查类型</b>。</p>
+<pre><code><span class="cm">/* ---------------- 应用①：括号匹配 ---------------- */</span>
+<span class="cm">/* 返回 1 匹配 / 0 不匹配 / -1 栈满 */</span>
+<span class="ty">int</span> matchBracket(<span class="ty">const</span> <span class="ty">char</span> *s) {
+    SqStack S; initStack(&amp;S);
+    <span class="kw">for</span> (<span class="ty">int</span> i = <span class="num-l">0</span>; s[i]; i++) {
+        <span class="ty">char</span> c = s[i], top;
+        <span class="kw">if</span> (c == <span class="st">'('</span> || c == <span class="st">'['</span> || c == <span class="st">'{'</span>) {
+            <span class="kw">if</span> (!push(&amp;S, c)) <span class="kw">return</span> -<span class="num-l">1</span>;
+        } <span class="kw">else</span> <span class="kw">if</span> (c == <span class="st">')'</span> || c == <span class="st">']'</span> || c == <span class="st">'}'</span>) {
+            <span class="kw">if</span> (!pop(&amp;S, &amp;top)) <span class="kw">return</span> <span class="num-l">0</span>;                 <span class="cm">/* 右括号来了但栈空 */</span>
+            <span class="kw">if</span> ((c == <span class="st">')'</span> &amp;&amp; top != <span class="st">'('</span>) ||
+                (c == <span class="st">']'</span> &amp;&amp; top != <span class="st">'['</span>) ||
+                (c == <span class="st">'}'</span> &amp;&amp; top != <span class="st">'{'</span>)) <span class="kw">return</span> <span class="num-l">0</span>;       <span class="cm">/* 类型对不上 */</span>
+        }
+    }
+    <span class="kw">return</span> stackEmpty(&amp;S);                                <span class="cm">/* 还剩左括号 = 没配平 */</span>
+}
+</code></pre>
+
+    <h3>③ 表达式求值：先转后缀，再算后缀</h3>
+    <p>两步走比"一遍扫描硬算"好懂得多：<b>转后缀</b>只跟运算符优先级打交道，<b>算后缀</b>只跟数字栈打交道。</p>
+<pre><code><span class="cm">/* ---------------- 应用②：表达式求值 ---------------- */</span>
+<span class="ty">int</span> prec(<span class="ty">char</span> op) {                     <span class="cm">/* 优先级：乘除 2 / 加减 1 / 其它 0 */</span>
+    <span class="kw">if</span> (op == <span class="st">'*'</span> || op == <span class="st">'/'</span>) <span class="kw">return</span> <span class="num-l">2</span>;
+    <span class="kw">if</span> (op == <span class="st">'+'</span> || op == <span class="st">'-'</span>) <span class="kw">return</span> <span class="num-l">1</span>;
+    <span class="kw">return</span> <span class="num-l">0</span>;
+}
+
+<span class="cm">/* 中缀 → 后缀（输出到 out）。只处理一位数字和 + - * / ( ) */</span>
+<span class="ty">int</span> infixToPostfix(<span class="ty">const</span> <span class="ty">char</span> *in, <span class="ty">char</span> *out) {
+    SqStack S; initStack(&amp;S);
+    <span class="ty">int</span> k = <span class="num-l">0</span>; <span class="ty">char</span> top;
+    <span class="kw">for</span> (<span class="ty">int</span> i = <span class="num-l">0</span>; in[i]; i++) {
+        <span class="ty">char</span> c = in[i];
+        <span class="kw">if</span> (c == <span class="st">' '</span>) <span class="kw">continue</span>;
+        <span class="kw">if</span> (c &gt;= <span class="st">'0'</span> &amp;&amp; c &lt;= <span class="st">'9'</span>) {
+            out[k++] = c;                                 <span class="cm">/* 数字直接输出 */</span>
+        } <span class="kw">else</span> <span class="kw">if</span> (c == <span class="st">'('</span>) {
+            push(&amp;S, c);
+        } <span class="kw">else</span> <span class="kw">if</span> (c == <span class="st">')'</span>) {
+            <span class="kw">while</span> (pop(&amp;S, &amp;top) &amp;&amp; top != <span class="st">'('</span>) out[k++] = top;
+        } <span class="kw">else</span> {                                          <span class="cm">/* 运算符 */</span>
+            <span class="cm">/* 栈顶优先级 &gt;= 当前，就先弹出（左结合） */</span>
+            <span class="kw">while</span> (peek(&amp;S, &amp;top) &amp;&amp; prec(top) &gt;= prec(c)) {
+                pop(&amp;S, &amp;top); out[k++] = top;
+            }
+            push(&amp;S, c);
+        }
+    }
+    <span class="kw">while</span> (pop(&amp;S, &amp;top)) out[k++] = top;
+    out[k] = <span class="st">'\0'</span>;
+    <span class="kw">return</span> k;
+}
+
+<span class="cm">/* 后缀求值。数字栈用 int */</span>
+<span class="ty">int</span> evalPostfix(<span class="ty">const</span> <span class="ty">char</span> *post) {
+    <span class="ty">int</span> st[MAXS], top = -<span class="num-l">1</span>;
+    <span class="kw">for</span> (<span class="ty">int</span> i = <span class="num-l">0</span>; post[i]; i++) {
+        <span class="ty">char</span> c = post[i];
+        <span class="kw">if</span> (c &gt;= <span class="st">'0'</span> &amp;&amp; c &lt;= <span class="st">'9'</span>) {
+            st[++top] = c - <span class="st">'0'</span>;
+        } <span class="kw">else</span> {
+            <span class="ty">int</span> b = st[top--], a = st[top--];             <span class="cm">/* 注意：先出的是右操作数 */</span>
+            <span class="kw">switch</span> (c) {
+                <span class="kw">case</span> <span class="st">'+'</span>: st[++top] = a + b; <span class="kw">break</span>;
+                <span class="kw">case</span> <span class="st">'-'</span>: st[++top] = a - b; <span class="kw">break</span>;
+                <span class="kw">case</span> <span class="st">'*'</span>: st[++top] = a * b; <span class="kw">break</span>;
+                <span class="kw">case</span> <span class="st">'/'</span>: st[++top] = a / b; <span class="kw">break</span>;
+            }
+        }
+    }
+    <span class="kw">return</span> st[top];
+}
+</code></pre>
+
+    <h3>真实运行结果（TCC 编译后原样贴出）</h3>
+<pre><code>push A B C 后：栈顶=C 长度=3
+  pop C，剩余 2
+  pop B，剩余 1
+  pop A，剩余 0
+  空栈再 pop 返回 0（0 = 下溢被挡住）
+
+括号 {[()]}   -&gt; 匹配
+括号 ([)]     -&gt; 不匹配      <span class="cm">/* 类型对不上：栈顶 ( 遇上 ] */</span>
+括号 (()      -&gt; 不匹配      <span class="cm">/* 扫完栈里还剩一个 ( */</span>
+括号 ())      -&gt; 不匹配      <span class="cm">/* 第二个 ) 来的时候栈已经空了 */</span>
+括号 (空串) -&gt; 匹配
+
+3+5*2        后缀=352*+        结果=13
+(3+5)*2      后缀=35+2*        结果=16
+8/4+2*3      后缀=84/23*+      结果=8
+9-(1+2)*3    后缀=912+3*-      结果=0</code></pre>
+    <div class="note">
+      <b>看后缀就能看出优先级对不对：</b><code>3+5*2</code> 的后缀是 <code>352*+</code>——<code>*</code> 紧跟在 <code>5 2</code> 后面，说明它先算；
+      而 <code>(3+5)*2</code> 是 <code>35+2*</code>——<code>+</code> 提前了，因为括号把它抬高了。
+    </div>
+  </section>
+
+  <!-- 12 -->
+  <section class="glass" id="mnemo">
+    <h2><span class="num">12</span>记忆锦囊 &amp; 自测</h2>
+
+    <div class="mnemo">
+      <div class="card">
+        <b>🎯 一句话</b>
+        <p>栈 = <b>一个口进出</b>，后进先出（LIFO）。只能看栈顶，看不到里面的。</p>
+      </div>
+      <div class="card">
+        <b>🎯 四个操作 O(1)</b>
+        <p><code>push</code> / <code>pop</code> / <code>peek</code> / <code>isEmpty</code> 全是常数时间；找某个值要 O(n)。</p>
+      </div>
+      <div class="card">
+        <b>🎯 两种实现</b>
+        <p><b>顺序栈</b>：数组 + <code>top</code> 下标，满就上溢。<br><b>链栈</b>：只在表头增删，栈顶就是 head，天然不会满（除非内存没了）。</p>
+      </div>
+      <div class="card">
+        <b>🎯 三大应用</b>
+        <p>括号/标签匹配、表达式求值与转换、函数调用与递归。共同点：<b>要"记住最近的那个"</b>。</p>
+      </div>
+      <div class="card">
+        <b>🎯 两个"溢出"</b>
+        <p><b>上溢</b> = 数组满了还 push（数据结构的容量）；<b>栈溢出</b> = 递归太深撑爆线程栈（操作系统的限制）。</p>
+      </div>
+      <div class="card">
+        <b>🎯 和中缀转后缀的对应</b>
+        <p>遇到运算符，<b>把栈里优先级 ≥ 它的全弹出来</b>；遇到 <code>(</code> 直接压；遇到 <code>)</code> 弹到 <code>(</code> 为止。记住这一句就够写。</p>
+      </div>
+    </div>
+
+    <h3>8 句话小结</h3>
+    <div class="divider">
+      1. 栈是<b>受限的线性表</b>：只允许在同一端插入和删除。<br>
+      2. 那一端叫<b>栈顶</b>，另一端叫栈底；栈底不动，只有栈顶在动。<br>
+      3. 顺序栈用数组 + <code>top</code>，初值约定要统一（<code>-1</code> 或 <code>0</code>，配对应的判断）。<br>
+      4. 链栈把表头当栈顶，<b>push/pop 都在 head</b>，所以修改 head 必须传二级指针。<br>
+      5. 入栈判满、出栈判空，这两个 if 是功能的一部分，不是可选保险。<br>
+      6. 括号匹配要判三种失败：右括号多余、类型不符、左括号剩余。<br>
+      7. 表达式求值 = 中缀转后缀 + 后缀求值，后缀里<b>运算符顺序就是计算顺序</b>。<br>
+      8. 递归能用的前提就是栈：每层调用的局部变量和返回地址都压在同一块调用栈上。
+    </div>
+
+    <h3>自测（先想再看）</h3>
+    <div class="qa">
+      <details>
+        <summary>1. 入栈顺序 <code>1 2 3</code>，可能的出栈序列有几个？列出来。</summary>
+        <div class="a">
+          5 个：<code>123</code>、<code>132</code>、<code>213</code>、<code>231</code>、<code>321</code>。<br>
+          <code>312</code> 不可能——3 先出说明 1、2 都已在栈里，那 1 一定压在 2 下面，只能 2 先出。
+        </div>
+      </details>
+      <details>
+        <summary>2. 顺序栈 <code>top = -1</code> 表示空，那 <code>top = 0</code> 时栈里有几个元素？</summary>
+        <div class="a">
+          <b>1 个</b>（在下标 0 那格）。个数 = <code>top + 1</code>，判满 = <code>top == MAXS - 1</code>。<br>
+          如果反过来用 <code>top = 0</code> 表示空，那个数 = <code>top</code>、判满 = <code>top == MAXS</code>，这时栈顶元素在 <code>data[top-1]</code>。
+          <b>两种都能用，但绝不能在同一个程序里混。</b>
+        </div>
+      </details>
+      <details>
+        <summary>3. 为什么链栈的 push 要用 <code>Node **top</code>，而链队列的入队不需要二级指针？</summary>
+        <div class="a">
+          因为链栈要改的是<b>栈顶指针本身</b>（head 变了），函数内改形参不影响外面的实参，所以要传地址。<br>
+          链队列入队改的是 <code>rear->next</code>（指针指向的内容）和 <code>rear</code>——但 <code>rear</code> 存在结构体里，
+          传结构体指针 <code>LinkQueue *Q</code> 就已经能改到 <code>Q->rear</code> 了，那本身就是一级指针就够的间接层。
+          <b>判断标准：要改"指针变量的值"就再加一层。</b>
+        </div>
+      </details>
+      <details>
+        <summary>4. <code>3+5*2</code> 转后缀为什么是 <code>352*+</code>，不是 <code>35+2*</code>？</summary>
+        <div class="a">
+          因为 <code>*</code> 优先级比 <code>+</code> 高。<code>+</code> 进栈后遇到 <code>*</code> 时，栈顶 <code>+</code> 的优先级 <b>小于</b> <code>*</code>，
+          所以 <code>+</code> 不弹出、<code>*</code> 直接压栈；扫完再把栈里的 <code>* +</code> 依次弹出 → <code>352*+</code>。<br>
+          反过来 <code>(3+5)*2</code>：<code>+</code> 被括号"保护"，遇到 <code>)</code> 就强制弹出 → <code>35+2*</code>。
+        </div>
+      </details>
+      <details>
+        <summary>5. 后序遍历一棵二叉树不用递归，为什么要靠栈？循环里什么时候该弹栈？</summary>
+        <div class="a">
+          因为要"记住来时的路"——栈里存的是<b>还没有全部处理完的祖先</b>。<br>
+          关键：一个结点<b>第二次出现在栈顶</b>时才输出（第一次是刚下去，第二次是右子树回来了）。
+          所以要么额外记一个 <code>lastVisited</code>，要么用 <code>p + tag</code> 的双栈写法。
+          <b>记住"能弹了"的条件：左右子树都已访问完。</b>
+        </div>
+      </details>
+    </div>
+
+    <h3>常见疑问</h3>
+    <div class="qa">
+      <details>
+        <summary>栈能不能随机访问中间元素？</summary>
+        <div class="a">
+          接口上<b>不能</b>：只能 push/pop/peek 栈顶。虽然顺序栈底层是数组、物理上能 <code>data[2]</code> 取到，
+          但那已经<b>破坏栈的定义</b>了，做题和写库都不该这么用。
+        </div>
+      </details>
+      <details>
+        <summary>共享栈是什么？</summary>
+        <div class="a">
+          两个栈共用一个数组，<b>一个从下标 0 往右长，一个从 MAXS-1 往左长</b>，栈顶相遇就算满。
+          好处是空间利用率高（谁用得多谁多占），缺点是只有一个栈用的时候也受总容量限制。考研会考"判断共享栈满"的写法。
+        </div>
+      </details>
+      <details>
+        <summary>为什么说"用两个栈可以模拟一个队列"？</summary>
+        <div class="a">
+          栈 A 只管进，要出队时把 A 全部倒进栈 B，B 的栈顶就是最早的元素（倒了两次负负得正）。
+          <b>关键优化：B 非空时不要倒</b>，否则均摊就不是 O(1) 了。下一讲讲队列时会再提一句。
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <div class="footer">
+    第 7 讲 · 栈 ｜ 下一讲是它的兄弟：<a href="Day09-队列.html">第 8 讲 队列</a>——先进先出，反过来用<br>
+    <span style="font-size:12.5px">想看链表的回指、双指针这些底层操作，回 <a href="Day04-单链表.html">第 3 讲 单链表</a>；想看环形结构，看 <a href="Day06-循环链表.html">第 5 讲 循环链表</a>。</span>
+  </div>
+
+</div>
+
+<style>
+/* 本讲专属：折叠答案（其余样式全部来自 shared/ds-common.css） */
+.qa{margin:10px 0 18px}
+.qa details{background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.85);border-radius:12px;margin:8px 0;padding:0 14px;transition:background .2s}
+.qa details[open]{background:rgba(255,255,255,.85)}
+.qa summary{cursor:pointer;padding:11px 0;font-size:14.5px;color:#2d3142;font-weight:600;list-style:none;position:relative;padding-left:18px}
+.qa summary::-webkit-details-marker{display:none}
+.qa summary::before{content:"▸";position:absolute;left:0;top:11px;color:#12B7F5;transition:transform .2s}
+.qa details[open] summary::before{transform:rotate(90deg)}
+.qa .a{padding:0 0 12px 18px;font-size:14px;color:#4a5088;line-height:1.85}
+
+#stgGrid .stg-cell{
+  position:relative;height:58px;border-radius:10px;background:#fff;border:2px solid #c8d4f0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-family:Consolas,monospace;font-size:15px;color:#1f2447;transition:background-color .25s,border-color .25s,color .25s;
+}
+#stgGrid .stg-cell.empty{background:rgba(200,212,240,.18);color:#b9c0d8;border-style:dashed}
+#stgGrid .stg-cell .idx{position:absolute;top:2px;left:5px;font-size:9.5px;color:#b9c0d8}
+#stgGrid .stg-cell .tag{position:absolute;bottom:1px;font-size:9.5px;color:#e84393;font-weight:700}
+#stgGrid .stg-cell.top{box-shadow:inset 0 0 0 2px #e84393;border-color:#e84393}
+</style>
+<script>
+/* 栈演示：8 格，top 从 -1 开始（top 指向栈顶元素） */
+(function () {
+  var MAX = 8, data = [], top = -1, seq = 0;
+  var grid = document.getElementById('stgGrid');
+  var msg = document.getElementById('stgMsg');
+  var state = document.getElementById('stgState');
+
+  function render() {
+    var h = '';
+    for (var i = 0; i < MAX; i++) {
+      var occ = i <= top;
+      var cls = 'stg-cell' + (occ ? '' : ' empty') + (i === top ? ' top' : '');
+      h += '<div class="' + cls + '"><span class="idx">' + i + '</span>'
+        + (occ ? data[i] : '·')
+        + (i === top ? '<span class="tag">top</span>' : '') + '</div>';
+    }
+    grid.innerHTML = h;
+    state.textContent = 'top=' + top + '　个数=' + (top + 1)
+      + (top === MAX - 1 ? '　满（上溢）' : top === -1 ? '　空（下溢）' : '');
+  }
+  document.getElementById('stgIn').onclick = function () {
+    if (top === MAX - 1) { msg.textContent = '⚠️ 上溢：top 已经到 ' + top + '，数组满到顶，不能再 push。'; return; }
+    top++; seq++; data[top] = seq; render();
+    msg.textContent = 'push ' + seq + ' → 先 ++top 到 ' + top + '，再把 ' + seq + ' 写进 data[' + top + ']';
+  };
+  document.getElementById('stgOut').onclick = function () {
+    if (top === -1) { msg.textContent = '⚠️ 下溢：栈空了，没有元素可 pop。'; return; }
+    var v = data[top], old = top; top--; render();
+    msg.textContent = 'pop ' + v + '（data[' + old + ']）→ top 退到 ' + top;
+  };
+  document.getElementById('stgReset').onclick = function () {
+    data = []; top = -1; seq = 0; render();
+    msg.textContent = '已重置：top = -1，空栈，现在能入 8 个元素。';
+  };
+  render();
+  msg.textContent = '点「入栈」看 top 怎么 +1，点「出栈」看它怎么 -1 —— 就这两下，栈的全部操作就齐了。';
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第 3 讲 · 运算器 · 电路怎么做加减乘除</title>
+<link rel="stylesheet" href="../shared/ds-common.css">
+<link rel="stylesheet" href="../shared/course.css">
+<style>
+  /* ===== 4 位加法器演示 ===== */
+  .co-alu{background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.9);border-radius:16px;padding:16px;margin:16px 0}
+  .co-alu .bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+  .co-alu label{font-size:12.5px;color:#5a6088;font-weight:600}
+  .co-alu input[type=number]{width:76px;padding:7px 9px;border-radius:8px;border:1.5px solid rgba(180,190,230,.7);
+    font-family:Consolas,monospace;font-size:13.5px;color:#1f2447;background:#fff}
+  .co-alu input:focus{outline:none;border-color:#12B7F5}
+  .co-alu .seg{display:inline-flex;border:1.5px solid rgba(180,190,230,.7);border-radius:9px;overflow:hidden;background:#fff}
+  .co-alu .seg button{border:0;background:transparent;padding:6px 14px;font-size:12.5px;font-weight:700;
+    font-family:inherit;color:#7a80a8;cursor:pointer}
+  .co-alu .seg button.on{background:linear-gradient(135deg,#12B7F5,#8B7CF6);color:#fff}
+
+  .bitgrid{width:100%;border-collapse:separate;border-spacing:6px 5px;font-family:Consolas,monospace}
+  .bitgrid th{font-size:10.5px;font-weight:700;color:#7a80a8;text-align:center;padding-bottom:2px}
+  .bitgrid td{width:34px;height:32px;text-align:center;font-size:13px;font-weight:700;
+    border-radius:7px;background:rgba(255,255,255,.92);border:1px solid rgba(180,190,230,.5);color:#3a3f60}
+  .bitgrid td.lab{width:52px;background:transparent;border:0;text-align:right;
+    font-size:11px;font-weight:700;color:#7a80a8;padding-right:6px}
+  .bitgrid td.one{background:rgba(18,183,245,.16);border-color:rgba(18,183,245,.45);color:#0b7ea8}
+  .bitgrid td.zero{color:#b0b6c0}
+  .bitgrid td.carry{background:rgba(244,185,66,.24);border-color:rgba(244,185,66,.7);color:#8a6d00}
+  .bitgrid td.carry0{color:#c9cdd4}
+  .bitgrid td.res{background:rgba(106,217,166,.2);border-color:rgba(106,217,166,.6);color:#146c46}
+  .bitgrid tr.hl td{outline:2px solid rgba(255,107,157,.55);outline-offset:-2px}
+
+  .flags{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin-top:12px}
+  .flags .f{background:rgba(139,124,246,.09);border:1px solid rgba(139,124,246,.25);border-radius:10px;padding:8px 11px}
+  .flags .f .kk{font-size:10.5px;color:#7a80a8;font-family:Consolas,monospace;font-weight:700}
+  .flags .f .vv{font-family:Consolas,monospace;font-size:15px;font-weight:700;color:#5b4bd6;margin-top:2px}
+  .flags .f.on{background:rgba(255,107,157,.12);border-color:rgba(255,107,157,.45)}
+  .flags .f.on .vv{color:#c2185b}
+
+  .co-say{margin-top:12px;font-size:13px;color:#3a3f60;background:rgba(18,183,245,.09);
+    border-left:3px solid #12B7F5;padding:10px 13px;border-radius:8px;line-height:1.8}
+  .co-say b{color:#1f2447}
+
+  /* ===== 门电路图例 ===== */
+  .gate-legend{display:flex;gap:18px;flex-wrap:wrap;font-size:11.5px;color:#5a6088;margin:10px 0}
+  .gate-legend span{display:inline-flex;align-items:center;gap:6px}
+
+  @media(max-width:760px){
+    .bitgrid td{width:28px;height:29px;font-size:12px}
+    .bitgrid td.lab{width:40px;font-size:10px}
+    .co-alu input[type=number]{width:66px}
+  }
+</style>
+<script src="../shared/ds-core.js" defer></script>
+</head>
+<body data-ds-home="/co" data-ds-lecture="3" data-ds-total="4" data-ds-prev="02-数据表示.html" data-ds-prev-name="数据表示" data-ds-next="04-存储系统.html" data-ds-next-name="存储系统">
+
+<div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+
+<div class="wrap">
+
+  <div class="hero glass">
+    <span class="tag">第 3 讲 · 计算机组成原理 · 从门电路到运算</span>
+    <h1>运算器 <span class="hl">—— 电路怎么做加减乘除</span></h1>
+    <p>上一讲解决了「数怎么表示」，这一讲解决「数怎么算」。核心结论会有点反直觉：<b>CPU 里只有一个加法器，没有减法器、没有乘法器</b>。减法是加补码，乘法是移位加，除法是移位减——<b>所有运算最后都落到「加」这一个动作上</b>。这一讲就从这个「加」开始搭。</p>
+    <div class="meta">
+      <span>🔌 半加器 / 全加器</span>
+      <span>⛓️ 串行进位 vs 超前进位</span>
+      <span>🔁 一个电路做加减（可交互）</span>
+      <span>✖️ 乘法为什么慢</span>
+    </div>
+  </div>
+
+  <nav class="glass">
+    <a href="#why">为什么从加法开始</a>
+    <a href="#half">半加器</a>
+    <a href="#full">全加器</a>
+    <a href="#ripple">串行进位</a>
+    <a href="#cla">超前进位</a>
+    <a href="#sub">减法变加法</a>
+    <a href="#demo">4 位加减法器</a>
+    <a href="#flags">四个标志位</a>
+    <a href="#mul">乘法</a>
+    <a href="#div">除法</a>
+    <a href="#float-op">浮点运算</a>
+    <a href="#alu">ALU 结构</a>
+    <a href="#fast">现代怎么加速</a>
+    <a href="#map">课程地图</a>
+    <a href="#recap">小结</a>
+    <a href="#faq">你可能想问</a>
+  </nav>
+
+  <!-- ============================================================ 1 -->
+  <section class="glass" id="why">
+    <h2><span class="num">1</span>为什么这一讲从「加法」开始</h2>
+    <p class="lead">如果让你设计 CPU，最直觉的想法是「加法做一个、减法做一个、乘法做一个」。但真实 CPU 里只有一个加法器。为什么能这样？</p>
+
+    <h3>四种运算，一条归约链</h3>
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:14%">运算</th><th style="width:40%">等价于</th><th style="width:46%">依赖上一讲的什么</th></tr>
+      <tr><td><b>加法</b></td><td>就是加法（唯一的「原子操作」）</td><td>—</td></tr>
+      <tr><td><b>减法</b></td><td>A − B = A + (−B) = <b>A + ~B + 1</b></td><td><b>补码</b>：负数用补码表示，减法就变成了加法</td></tr>
+      <tr><td><b>乘法</b></td><td>A × B = 把 A <b>左移</b>若干次再<b>相加</b></td><td>移位（乘 2）+ 加法</td></tr>
+      <tr><td><b>除法</b></td><td>A ÷ B = 反复<b>减</b>并<b>左移</b>（试商）</td><td>减法（→ 加法）+ 移位</td></tr>
+    </table></div>
+
+    <div class="note good">
+      <b>所以整条链是：</b>加法 → 减法（补码）→ 乘除（移位 + 加/减）。<br>
+      <b>只要有一个加法器 + 一个移位器，就能算出全部四则运算。</b>这不是偷懒，是 1940 年代就确立的设计哲学——<b>用最少的硬件做最多的事</b>。第 7 讲你会看到，CPU 的数据通路上真的只有一个 ALU。
+    </div>
+
+    <div class="cn-q">
+      <div class="q">问：那为什么现在的 CPU 里还有专门的乘法器？</div>
+      <div class="a">因为「移位加法」太慢了。4 位乘法要 4 次加法 + 4 次移位，32 位就要 32 次——一次乘法可能花掉几十个时钟周期。所以现代 CPU 加了<b>阵列乘法器</b>（把 32 次加法在硬件里并行展开，用 Wallace 树压成 O(log n) 层），一个周期就能出一个结果。<br><br>但<b>原理上它仍然是「移位 + 加法」</b>，只是把这串动作铺成了电路。第 10 节会讲这个加速。</div>
+    </div>
+
+    <h3>先约定：这一讲只看「无符号」和「补码」两种视角</h3>
+    <p>为了避免混乱，先明确几件事：</p>
+    <ul>
+      <li><b>位宽</b>：这一讲大多用 <b>4 位</b>举例（能写完、看得清），原理对 32/64 位完全一样</li>
+      <li><b>加法器的输入输出都是二进制串</b>，它自己不知道这是有符号还是无符号——<b>「有没有符号」是你看结果时选的解释</b>（第 2 讲那句话）</li>
+      <li><b>减法用补码</b>：<code>A − B</code> 实际算的是 <code>A + (~B + 1)</code></li>
+    </ul>
+  </section>
+
+  <!-- ============================================================ 2 -->
+  <section class="glass" id="half">
+    <h2><span class="num">2</span>半加器：一个比特怎么相加</h2>
+    <p class="lead">所有运算的起点，是「两个 1 位二进制数相加」。这件事简单到只有 4 种情况，但它是整个 ALU 的地基。</p>
+
+    <h3>真值表：把加法写成逻辑</h3>
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:16%">A</th><th style="width:16%">B</th><th style="width:22%">和 S</th><th style="width:22%">进位 C</th><th style="width:24%">读作</th></tr>
+      <tr><td>0</td><td>0</td><td><b>0</b></td><td>0</td><td>0 + 0 = 0</td></tr>
+      <tr><td>0</td><td>1</td><td><b>1</b></td><td>0</td><td>0 + 1 = 1</td></tr>
+      <tr><td>1</td><td>0</td><td><b>1</b></td><td>0</td><td>1 + 0 = 1</td></tr>
+      <tr><td>1</td><td>1</td><td><b>0</b></td><td><b>1</b></td><td>1 + 1 = 10（写 0 进 1）</td></tr>
+    </table></div>
+
+    <p>看 S 那一列：<code>0,1,1,0</code> —— 这正是 <b>异或（XOR）</b>的真值表。<br>
+    看 C 那一列：<code>0,0,0,1</code> —— 这正是 <b>与（AND）</b>的真值表。</p>
+
+    <pre><code><span class="cm">// 半加器（Half Adder）的全部逻辑，就这两行</span>
+S = A <span class="kw">⊕</span> B        <span class="cm">// 异或：两个不一样时为 1</span>
+C = A <span class="kw">·</span> B        <span class="cm">// 与：两个都是 1 才进位</span></code></pre>
+
+    <div class="viz">
+      <svg viewBox="0 0 860 200" width="100%" height="200" font-family="Consolas,monospace">
+        <text x="20" y="22" font-size="12.5" font-weight="bold" fill="#1f2447">半加器：2 个门电路就够了</text>
+
+        <!-- 输入 -->
+        <g font-size="11" fill="#3a3f60">
+          <text x="30" y="76">A</text>
+          <text x="30" y="146">B</text>
+        </g>
+        <g stroke="#c8d4f0" stroke-width="1.6">
+          <path d="M48 72 L110 72"/>
+          <path d="M48 142 L110 142"/>
+        </g>
+
+        <!-- XOR 门 -->
+        <path d="M110 56 Q146 72 146 72 Q146 72 110 88 Q118 72 110 56 Z"
+              fill="rgba(18,183,245,.18)" stroke="#12B7F5" stroke-width="1.8"/>
+        <path d="M104 56 Q112 72 104 88" fill="none" stroke="#12B7F5" stroke-width="1.6"/>
+        <text x="158" y="76" font-size="10.5" fill="#0b7ea8" font-weight="bold">XOR</text>
+        <path d="M146 72 L250 72" stroke="#12B7F5" stroke-width="1.6"/>
+        <text x="258" y="76" font-size="11.5" fill="#0b7ea8" font-weight="bold">S（和）</text>
+
+        <!-- AND 门 -->
+        <path d="M110 126 L138 126 A16 16 0 0 1 138 158 L110 158 Z"
+              fill="rgba(139,124,246,.18)" stroke="#8B7CF6" stroke-width="1.8"/>
+        <text x="158" y="146" font-size="10.5" fill="#5b4bd6" font-weight="bold">AND</text>
+        <path d="M154 142 L250 142" stroke="#8B7CF6" stroke-width="1.6"/>
+        <text x="258" y="146" font-size="11.5" fill="#5b4bd6" font-weight="bold">C（进位）</text>
+
+        <!-- 分叉 -->
+        <g stroke="#c8d4f0" stroke-width="1.4">
+          <path d="M80 72 L80 100 L110 100" fill="none"/>
+          <path d="M80 100 L80 142" fill="none"/>
+        </g>
+        <circle cx="80" cy="72" r="2.5" fill="#8f9bc4"/>
+        <circle cx="80" cy="142" r="2.5" fill="#8f9bc4"/>
+
+        <text x="330" y="86" font-size="10.5" fill="#7a80a8">1 + 1 = 10</text>
+        <text x="330" y="106" font-size="10.5" fill="#7a80a8">S 记 0，C 记 1</text>
+
+        <text x="20" y="186" font-size="10.5" fill="#3a3f60">这就是「两个 1 相加会进位」在电路里的样子 —— 异或管本位，与门管进位。</text>
+      </svg>
+    </div>
+
+    <h3>但它有个致命的不足</h3>
+    <p>半加器只能处理<b>两个输入</b>。可是做多位加法时，第 2 位不仅要加 A₂ 和 B₂，还要加上<b>低位传上来的进位</b>——那是第三个输入。</p>
+
+    <div class="note warn">
+      <b>「半」这个字就是这个意思：</b>它只完成了一半的工作（不考虑低位进位），所以叫半加器。<b>真正的多位加法必须用全加器。</b>这也是教材为什么非要分开讲两个——很多人背了真值表却不知道为什么要两个。
+    </div>
+  </section>
+
+  <!-- ============================================================ 3 -->
+  <section class="glass" id="full">
+    <h2><span class="num">3</span>全加器：加上「低位传来的进位」</h2>
+    <p class="lead">全加器（Full Adder）有三个输入：A、B，以及低位来的进位 C<sub>in</sub>。有了它，任意多位加法就能串起来。</p>
+
+    <h3>真值表：8 种情况</h3>
+    <div class="tbl-scroll"><table>
+      <tr><th>A</th><th>B</th><th>C<sub>in</sub></th><th>和 S</th><th>进位 C<sub>out</sub></th><th style="width:34%">读作（十进制）</th></tr>
+      <tr><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0 + 0 + 0 = 0</td></tr>
+      <tr><td>0</td><td>0</td><td>1</td><td><b>1</b></td><td>0</td><td>0 + 0 + 1 = 1</td></tr>
+      <tr><td>0</td><td>1</td><td>0</td><td><b>1</b></td><td>0</td><td>0 + 1 + 0 = 1</td></tr>
+      <tr><td>0</td><td>1</td><td>1</td><td><b>0</b></td><td><b>1</b></td><td>0 + 1 + 1 = 2 → 10</td></tr>
+      <tr><td>1</td><td>0</td><td>0</td><td><b>1</b></td><td>0</td><td>1 + 0 + 0 = 1</td></tr>
+      <tr><td>1</td><td>0</td><td>1</td><td><b>0</b></td><td><b>1</b></td><td>1 + 0 + 1 = 2 → 10</td></tr>
+      <tr><td>1</td><td>1</td><td>0</td><td><b>0</b></td><td><b>1</b></td><td>1 + 1 + 0 = 2 → 10</td></tr>
+      <tr><td>1</td><td>1</td><td>1</td><td><b>1</b></td><td><b>1</b></td><td>1 + 1 + 1 = 3 → 11</td></tr>
+    </table></div>
+
+    <p>规律很好记：<b>三个输入里「1 的个数」</b>决定输出——</p>
+    <ul>
+      <li>0 个 1 → S=0、C<sub>out</sub>=0</li>
+      <li>1 个 1 → S=1、C<sub>out</sub>=0</li>
+      <li>2 个 1 → S=0、C<sub>out</sub>=1</li>
+      <li>3 个 1 → S=1、C<sub>out</sub>=1</li>
+    </ul>
+    <p>也就是说：<b>S 是「1 的个数是否为奇数」（奇校验），C<sub>out</sub> 是「1 的个数是否 ≥ 2」（多数表决）</b>。这个观察能帮你不用背表就推出逻辑式。</p>
+
+    <pre><code>S    = A <span class="kw">⊕</span> B <span class="kw">⊕</span> C<span class="cm">in</span>          <span class="cm">// 三个异或：奇数个 1 出 1</span>
+C<span class="cm">out</span> = A·B + C<span class="cm">in</span>·(A <span class="kw">⊕</span> B)      <span class="cm">// 任意两个为 1 就进位</span></code></pre>
+
+    <h3>它其实是「两个半加器 + 一个或门」</h3>
+    <p>这个结构很重要，因为它解释了「为什么半加器还要单独学」——<b>全加器就是拿半加器拼出来的</b>。</p>
+
+    <div class="viz">
+      <svg viewBox="0 0 860 250" width="100%" height="250" font-family="Consolas,monospace">
+        <text x="20" y="22" font-size="12.5" font-weight="bold" fill="#1f2447">全加器 = 半加器 ① + 半加器 ② + 一个或门</text>
+
+        <!-- 第一个半加器 -->
+        <rect x="70" y="52" width="150" height="66" rx="10" fill="rgba(18,183,245,.12)" stroke="#12B7F5" stroke-width="1.8"/>
+        <text x="145" y="76" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#0b7ea8">半加器 ①</text>
+        <text x="145" y="94" text-anchor="middle" font-size="9.5" fill="#3a3f60">A + B</text>
+        <text x="145" y="110" text-anchor="middle" font-size="9" fill="#7a80a8">产生 S′ 和 C₁</text>
+
+        <!-- 第二个半加器 -->
+        <rect x="300" y="52" width="150" height="66" rx="10" fill="rgba(139,124,246,.14)" stroke="#8B7CF6" stroke-width="1.8"/>
+        <text x="375" y="76" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#5b4bd6">半加器 ②</text>
+        <text x="375" y="94" text-anchor="middle" font-size="9.5" fill="#3a3f60">S′ + C<tspan font-size="8">in</tspan></text>
+        <text x="375" y="110" text-anchor="middle" font-size="9" fill="#7a80a8">产生最终 S 和 C₂</text>
+
+        <!-- 或门 -->
+        <path d="M530 76 Q560 96 530 116 Q548 96 530 76 Z"
+              fill="rgba(106,217,166,.2)" stroke="#6AD9A6" stroke-width="1.8"/>
+        <text x="566" y="100" font-size="10.5" font-weight="bold" fill="#1e7e4f">OR</text>
+
+        <!-- 连线 -->
+        <g stroke="#c8d4f0" stroke-width="1.6" fill="none">
+          <path d="M40 78 L70 78"/>
+          <path d="M40 96 L70 96"/>
+          <path d="M220 78 L300 78"/>
+          <path d="M450 78 L530 88"/>
+          <path d="M220 100 L250 100 L250 180 L530 180 L530 108"/>
+          <path d="M450 100 L470 100 L470 118"/>
+        </g>
+        <g font-size="9.5" fill="#3a3f60">
+          <text x="24" y="74">A</text>
+          <text x="24" y="92">B</text>
+          <text x="232" y="72">S′</text>
+          <text x="252" y="96">C₁</text>
+        </g>
+
+        <!-- Cin -->
+        <path d="M280 210 L300 210 L300 106" stroke="#F4B942" stroke-width="1.6" fill="none"/>
+        <text x="252" y="214" font-size="9.5" fill="#8a6d00">C<tspan font-size="8">in</tspan></text>
+
+        <!-- 输出 -->
+        <path d="M450 100 L470 100" stroke="#8B7CF6" stroke-width="1.6"/>
+        <text x="474" y="104" font-size="9.5" fill="#5b4bd6">S</text>
+        <path d="M560 96 L640 96" stroke="#6AD9A6" stroke-width="1.6"/>
+        <text x="648" y="100" font-size="11" font-weight="bold" fill="#1e7e4f">C<tspan font-size="8">out</tspan></text>
+
+        <text x="660" y="70" font-size="10" fill="#7a80a8">两个进位「有一个是真」</text>
+        <text x="660" y="86" font-size="10" fill="#7a80a8">就该进位 → 用或门</text>
+
+        <text x="40" y="238" font-size="10.5" fill="#3a3f60">为什么要两个？因为第一个半加器只处理了 A+B，还得再把「低位进位」加进去一次。</text>
+      </svg>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">问：为什么 C<sub>out</sub> 用「或门」而不是「异或门」？</div>
+      <div class="a">因为两个进位<b>不会同时为 1</b>：C₁ = A·B 表示「A、B 都是 1」，C₂ = S′·C<sub>in</sub> 表示「A⊕B 为 1 且 C<sub>in</sub> 为 1」——而 A⊕B 为 1 意味着 A、B 不同时为 1。所以 C₁ 和 C₂ <b>互斥</b>，用或门和用异或门结果一样，但或门更便宜（一个门 vs 三个门）。<br><br>这类「用逻辑化简省硬件」的判断，是这讲后面所有优化（超前进位、布斯算法）的共同思路。</div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 4 -->
+  <section class="glass" id="ripple">
+    <h2><span class="num">4</span>串行进位：把 4 个全加器串起来</h2>
+    <p class="lead">有了全加器，做 4 位加法就很自然：<b>低位算完把进位交给高位</b>。这个结构叫行波进位加法器（Ripple Carry Adder）。它简单、正确，但慢——而且「慢」的方式很特别。</p>
+
+    <div class="viz">
+      <svg viewBox="0 0 860 240" width="100%" height="240" font-family="Consolas,monospace">
+        <text x="20" y="22" font-size="12.5" font-weight="bold" fill="#1f2447">4 位行波进位加法器：进位像波浪一样从低位传到高位</text>
+
+        <g font-size="10">
+          <!-- 4 个全加器 -->
+          <rect x="70" y="60" width="130" height="80" rx="9" fill="rgba(18,183,245,.12)" stroke="#12B7F5" stroke-width="1.7"/>
+          <text x="135" y="86" text-anchor="middle" font-weight="bold" fill="#0b7ea8">FA₀</text>
+          <text x="135" y="104" text-anchor="middle" fill="#3a3f60">A₀ B₀ C₀</text>
+          <text x="135" y="124" text-anchor="middle" fill="#5a6088">S₀</text>
+
+          <rect x="250" y="60" width="130" height="80" rx="9" fill="rgba(18,183,245,.12)" stroke="#12B7F5" stroke-width="1.7"/>
+          <text x="315" y="86" text-anchor="middle" font-weight="bold" fill="#0b7ea8">FA₁</text>
+          <text x="315" y="104" text-anchor="middle" fill="#3a3f60">A₁ B₁ C₁</text>
+          <text x="315" y="124" text-anchor="middle" fill="#5a6088">S₁</text>
+
+          <rect x="430" y="60" width="130" height="80" rx="9" fill="rgba(18,183,245,.12)" stroke="#12B7F5" stroke-width="1.7"/>
+          <text x="495" y="86" text-anchor="middle" font-weight="bold" fill="#0b7ea8">FA₂</text>
+          <text x="495" y="104" text-anchor="middle" fill="#3a3f60">A₂ B₂ C₂</text>
+          <text x="495" y="124" text-anchor="middle" fill="#5a6088">S₂</text>
+
+          <rect x="610" y="60" width="130" height="80" rx="9" fill="rgba(18,183,245,.12)" stroke="#12B7F5" stroke-width="1.7"/>
+          <text x="675" y="86" text-anchor="middle" font-weight="bold" fill="#0b7ea8">FA₃</text>
+          <text x="675" y="104" text-anchor="middle" fill="#3a3f60">A₃ B₃ C₃</text>
+          <text x="675" y="124" text-anchor="middle" fill="#5a6088">S₃</text>
+        </g>
+
+        <!-- 进位链 -->
+        <g stroke="#F4B942" stroke-width="2.2" fill="none">
+          <path d="M40 100 L70 100"/>
+          <path d="M200 100 L250 100"/>
+          <path d="M380 100 L430 100"/>
+          <path d="M560 100 L610 100"/>
+          <path d="M740 100 L790 100"/>
+        </g>
+        <g font-size="9.5" fill="#8a6d00" font-weight="bold">
+          <text x="14" y="104">C₀</text>
+          <text x="210" y="94">C₁</text>
+          <text x="390" y="94">C₂</text>
+          <text x="570" y="94">C₃</text>
+          <text x="754" y="94">C₄</text>
+        </g>
+
+        <!-- S 输出 -->
+        <g stroke="#6AD9A6" stroke-width="1.6" fill="none">
+          <path d="M135 140 L135 178"/>
+          <path d="M315 140 L315 178"/>
+          <path d="M495 140 L495 178"/>
+          <path d="M675 140 L675 178"/>
+        </g>
+        <g font-size="9.5" fill="#1e7e4f" text-anchor="middle">
+          <text x="135" y="192">S₀</text>
+          <text x="315" y="192">S₁</text>
+          <text x="495" y="192">S₂</text>
+          <text x="675" y="192">S₃</text>
+        </g>
+
+        <text x="20" y="220" font-size="10.5" fill="#c2185b">问题：C₁ 要等 FA₀ 算完，C₂ 要等 FA₁ 算完…… 4 位就要串 4 级，32 位就要串 32 级。</text>
+        <text x="20" y="236" font-size="10.5" fill="#7a80a8">每一级至少要过 2 个门（异或 + 与/或），所以延迟 ≈ 2n 个门延迟。</text>
+      </svg>
+    </div>
+
+    <h3>延迟到底是多少</h3>
+    <p>设一个门电路的延迟是 <b>1 个门延迟（gate delay）</b>（实际约 20~50 皮秒）。全加器里最长的路径是「进位」那条：</p>
+
+    <pre><code><span class="cm">// 一个全加器：C_out 依赖 C_in</span>
+C<span class="cm">out</span> = A·B + C<span class="cm">in</span>·(A⊕B)
+        ↑        ↑
+      第 1 级    第 2 级（要先算出 A⊕B，再与 C<span class="cm">in</span> 相与，最后或）
+
+<span class="cm">// 所以进位路径大约 2 个门延迟；n 位串起来：</span>
+总延迟 ≈ <span class="num-l">2n</span> 个门延迟
+
+<span class="cm">// 32 位 → 64 个门延迟。按 30ps 算 ≈ 1.9ns</span>
+<span class="cm">// 而 CPU 一个时钟周期只有 0.3ns（3GHz）→ 一次加法要 6 个周期！</span></code></pre>
+
+    <div class="note warn">
+      <b>这就是为什么必须有超前进位。</b>在现代 CPU 里，加法处在关键路径上——地址计算、分支判断、循环计数，全都要用加法器。如果一次加法要 6 个周期，整个 CPU 就废了。<b>「如何把进位算得更快」是算术电路设计的核心问题</b>，从 1950 年代一直研究到今天。
+    </div>
+  </section>
+
+  <!-- ============================================================ 5 -->
+  <section class="glass" id="cla">
+    <h2><span class="num">5</span>超前进位：把「等」变成「同时算」</h2>
+    <p class="lead">这是本讲最需要动脑的一节。核心思路非常漂亮：<b>与其等着进位一级级传，不如直接把每一位的进位「提前算出来」</b>。</p>
+
+    <h3>关键洞察：一个进位「生成」还是「传播」</h3>
+    <p>看一位的进位是怎么来的，只有两种可能：</p>
+
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:18%">情况</th><th style="width:26%">条件</th><th style="width:28%">含义</th><th style="width:28%">记作</th></tr>
+      <tr><td><b>生成</b>（generate）</td><td>A<sub>i</sub> = 1 且 B<sub>i</sub> = 1</td><td>这一位<b>自己就产生</b>进位，跟低位无关</td><td><b>G<sub>i</sub> = A<sub>i</sub>·B<sub>i</sub></b></td></tr>
+      <tr><td><b>传播</b>（propagate）</td><td>A<sub>i</sub> = 1 或 B<sub>i</sub> = 1</td><td>低位有进位的话，这一位<b>会把它传上去</b></td><td><b>P<sub>i</sub> = A<sub>i</sub> ⊕ B<sub>i</sub></b></td></tr>
+    </table></div>
+
+    <div class="note good">
+      <b>用「水管」理解：</b>每个位是一段水管。<b>G</b> 表示这段管子自己有个水源（一定出水）；<b>P</b> 表示这段管子是通的（上游有水就流过来）。<br>
+      那么「第 i 位有没有水」，取决于：<b>自己产水</b> 或 <b>管子通且上游有水</b>。写成式子就是 <code>C<sub>i+1</sub> = G<sub>i</sub> + P<sub>i</sub>·C<sub>i</sub></code>。
+    </div>
+
+    <h3>把它展开，就能直接看到每一位的进位</h3>
+    <pre><code>C₁ = G₀ + P₀·C₀
+C₂ = G₁ + P₁·C₁ = G₁ + P₁·G₀ + P₁·P₀·C₀
+C₃ = G₂ + P₂·C₂ = G₂ + P₂·G₁ + P₂·P₁·G₀ + P₂·P₁·P₀·C₀
+C₄ = G₃ + P₃·G₂ + P₃·P₂·G₁ + P₃·P₂·P₁·G₀ + P₃·P₂·P₁·P₀·C₀</code></pre>
+
+    <p><b>看出来了吗？</b>C₄ 的表达式里只有 G、P、C₀，<b>没有任何「C₃」这种中间量</b>。也就是说：<b>C₄ 可以直接由输入算出，不需要等 C₁、C₂、C₃</b>。</p>
+
+    <p>这正是超前进位（Carry Look-Ahead，CLA）的全部秘密：<b>把所有进位都写成「输入的函数」，然后并行计算</b>。</p>
+
+    <div class="viz">
+      <svg viewBox="0 0 860 260" width="100%" height="260" font-family="Consolas,monospace">
+        <text x="20" y="22" font-size="12.5" font-weight="bold" fill="#1f2447">对比：串行「等」 vs 超前「同时算」</text>
+
+        <!-- 串行 -->
+        <text x="30" y="52" font-size="11.5" font-weight="bold" fill="#c2185b">串行进位（每级都要等）</text>
+        <g font-size="10">
+          <rect x="30" y="64" width="90" height="34" rx="7" fill="rgba(255,107,157,.14)" stroke="#FF6B9D" stroke-width="1.5"/>
+          <text x="75" y="86" text-anchor="middle" fill="#c2185b">算 C₁</text>
+          <rect x="134" y="64" width="90" height="34" rx="7" fill="rgba(255,107,157,.14)" stroke="#FF6B9D" stroke-width="1.5"/>
+          <text x="179" y="86" text-anchor="middle" fill="#c2185b">算 C₂</text>
+          <rect x="238" y="64" width="90" height="34" rx="7" fill="rgba(255,107,157,.14)" stroke="#FF6B9D" stroke-width="1.5"/>
+          <text x="283" y="86" text-anchor="middle" fill="#c2185b">算 C₃</text>
+          <rect x="342" y="64" width="90" height="34" rx="7" fill="rgba(255,107,157,.14)" stroke="#FF6B9D" stroke-width="1.5"/>
+          <text x="387" y="86" text-anchor="middle" fill="#c2185b">算 C₄</text>
+        </g>
+        <g stroke="#FF6B9D" stroke-width="1.6" fill="none">
+          <path d="M120 81 L134 81"/><path d="M224 81 L238 81"/><path d="M328 81 L342 81"/>
+        </g>
+        <text x="30" y="118" font-size="10" fill="#7a80a8">时间 →　每一级都要等上一级算完，总延迟 4 段</text>
+
+        <!-- 超前 -->
+        <text x="30" y="152" font-size="11.5" font-weight="bold" fill="#1e7e4f">超前进位（同时算）</text>
+        <g font-size="10">
+          <rect x="30" y="164" width="120" height="34" rx="7" fill="rgba(106,217,166,.2)" stroke="#6AD9A6" stroke-width="1.5"/>
+          <text x="90" y="186" text-anchor="middle" fill="#146c46">先算所有 G、P</text>
+
+          <rect x="200" y="164" width="250" height="34" rx="7" fill="rgba(18,183,245,.16)" stroke="#12B7F5" stroke-width="1.5"/>
+          <text x="325" y="186" text-anchor="middle" fill="#0b7ea8">用 G、P、C₀ 一次算出 C₁~C₄</text>
+
+          <rect x="500" y="164" width="130" height="34" rx="7" fill="rgba(139,124,246,.16)" stroke="#8B7CF6" stroke-width="1.5"/>
+          <text x="565" y="186" text-anchor="middle" fill="#5b4bd6">再算 S₀~S₃</text>
+        </g>
+        <g stroke="#6AD9A6" stroke-width="1.6" fill="none">
+          <path d="M150 181 L200 181"/><path d="M450 181 L500 181"/>
+        </g>
+        <text x="30" y="218" font-size="10" fill="#7a80a8">时间 →　只有 3 段（跟位数无关）</text>
+
+        <text x="30" y="246" font-size="10.5" fill="#3a3f60">代价：表达式变长（C₄ 有 4 个乘积项 + 1 个与项的扇入），位数一多门电路就爆了 → 所以实战用「分组」。</text>
+      </svg>
+    </div>
+
+    <h3>实战做法：分组（层次化）</h3>
+    <p>4 位全展开还行，32 位展开的话 C₃₂ 会有 32 个乘积项，那个与门的扇入大到无法实现。所以真实设计是<b>分组</b>：</p>
+
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:14%">方案</th><th style="width:32%">做法</th><th style="width:54%">效果</th></tr>
+      <tr><td><b>4 位 CLA</b></td><td>每 4 位一组，组内超前、组间串行</td><td>延迟从 2n 降到 2n/4 + 常数，简单实用</td></tr>
+      <tr><td><b>组间超前</b></td><td>再用一层「组生成/组传播」把 4 个组也超前起来</td><td>延迟 ≈ O(log n)，16 位、32 位常用</td></tr>
+      <tr><td><b>现在的主流</b></td><td>前缀加法器（Kogge-Stone、Brent-Kung 等）</td><td>延迟 O(log n) 且扇入可控，现代 CPU 都这么算</td></tr>
+    </table></div>
+
+    <div class="note warn">
+      <b>一个必须理解的取舍：</b>超前进位是用<b>面积换时间</b>。串行进位只要 n 个全加器；4 位超前进位要多一堆与门/或门。所以低功耗芯片（单片机）常用串行，高性能 CPU 才用超前——<b>同一个问题，在不同的成本约束下答案不同</b>。
+    </div>
+
+    <div class="cn-q">
+      <div class="q">问：既然能并行算进位，为什么不能无限并行？</div>
+      <div class="a">因为<b>扇入（fan-in）</b>限制。一个门电路能接的输入数是有限的（通常 2~4 个，多了速度骤降、面积暴涨）。C₃₂ 的展开式需要 32 输入的与门，物理上做不出来（或者做出来慢得没有意义）。<br><br>所以只能用「分层」：每层 4~8 个输入，多搭几层。<b>这就是为什么前缀加法器是 O(log n) 而不是 O(1)</b>——理论上可以 O(1)，物理上做不到。</div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 6 -->
+  <section class="glass" id="sub">
+    <h2><span class="num">6</span>减法：一个异或门就变成了加法</h2>
+    <p class="lead">上一讲说过「A − B = A + ~B + 1」。现在把它变成电路——你会发现只需要在加法器前面加一排异或门，就能让同一个电路既做加法又做减法。</p>
+
+    <h3>那个「+1」放哪：塞进最低位的进位</h3>
+    <pre><code>A − B = A + (~B) + 1
+
+<span class="cm">// 加法器本来就有一个最低位进位输入 C₀</span>
+<span class="cm">// 做加法时 C₀ = 0，做减法时 C₀ = 1</span>
+<span class="cm">// 于是「+1」不用另外加电路，直接接到 C₀ 上</span></code></pre>
+
+    <h3>那个「~B」怎么来：异或门当可控取反器</h3>
+    <p>这是本讲最优雅的一个小技巧。看异或门的一个性质：</p>
+
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:16%">B</th><th style="width:16%">Sub</th><th style="width:24%">B ⊕ Sub</th><th style="width:44%">效果</th></tr>
+      <tr><td>0</td><td><b>0</b></td><td>0</td><td>Sub=0 → 原样输出</td></tr>
+      <tr><td>1</td><td><b>0</b></td><td>1</td><td>Sub=0 → 原样输出</td></tr>
+      <tr><td>0</td><td><b>1</b></td><td><b>1</b></td><td>Sub=1 → 取反</td></tr>
+      <tr><td>1</td><td><b>1</b></td><td><b>0</b></td><td>Sub=1 → 取反</td></tr>
+    </table></div>
+
+    <div class="note good">
+      <b>一句话记住：</b><b>「与 0 异或 = 原样，与 1 异或 = 取反」</b>。<br>
+      所以把 Sub 信号接到每一位 B 的异或门上：<b>Sub=0 时 B 原封不动送进加法器（做加法），Sub=1 时 B 全部取反（做减法）</b>。同一根 Sub 线同时接到最低位进位 C₀——取反和 +1 一步到位。
+    </div>
+
+    <div class="viz">
+      <svg viewBox="0 0 860 280" width="100%" height="280" font-family="Consolas,monospace">
+        <text x="20" y="22" font-size="12.5" font-weight="bold" fill="#1f2447">加减法合一：一排异或门 + 一个加法器</text>
+
+        <!-- B 输入与 XOR 阵列 -->
+        <g font-size="10">
+          <text x="30" y="68" fill="#3a3f60">B₀</text>
+          <text x="30" y="108" fill="#3a3f60">B₁</text>
+          <text x="30" y="148" fill="#3a3f60">B₂</text>
+          <text x="30" y="188" fill="#3a3f60">B₃</text>
+        </g>
+        <g>
+          <path d="M56 54 Q70 60 70 62 Q70 64 56 70 Q60 62 56 54 Z" fill="rgba(244,185,66,.22)" stroke="#F4B942" stroke-width="1.5"/>
+          <path d="M56 94 Q70 100 70 102 Q70 104 56 110 Q60 102 56 94 Z" fill="rgba(244,185,66,.22)" stroke="#F4B942" stroke-width="1.5"/>
+          <path d="M56 134 Q70 140 70 142 Q70 144 56 150 Q60 142 56 134 Z" fill="rgba(244,185,66,.22)" stroke="#F4B942" stroke-width="1.5"/>
+          <path d="M56 174 Q70 180 70 182 Q70 184 56 190 Q60 182 56 174 Z" fill="rgba(244,185,66,.22)" stroke="#F4B942" stroke-width="1.5"/>
+        </g>
+        <text x="58" y="216" font-size="9" fill="#8a6d00">XOR ×4</text>
+
+        <!-- Sub 竖线 -->
+        <line x1="44" y1="46" x2="44" y2="196" stroke="#FF6B9D" stroke-width="2"/>
+        <g stroke="#FF6B9D" stroke-width="1.4">
+          <path d="M44 62 L56 62"/><path d="M44 102 L56 102"/><path d="M44 142 L56 142"/><path d="M44 182 L56 182"/>
+        </g>
+        <text x="18" y="240" font-size="9.5" fill="#c2185b" font-weight="bold">Sub</text>
+
+        <!-- 加法器大框 -->
+        <rect x="110" y="46" width="300" height="160" rx="12" fill="rgba(18,183,245,.08)" stroke="#12B7F5" stroke-width="1.8" stroke-dasharray="6 4"/>
+        <text x="260" y="70" text-anchor="middle" font-size="12" font-weight="bold" fill="#0b7ea8">4 位加法器</text>
+        <text x="260" y="92" text-anchor="middle" font-size="9.5" fill="#3a3f60">（里面就是 4 个全加器）</text>
+
+        <!-- A 输入 -->
+        <g font-size="9.5" fill="#3a3f60">
+          <text x="86" y="126">A₀~A₃</text>
+        </g>
+        <path d="M96 120 L110 120" stroke="#8f9bc4" stroke-width="1.5"/>
+
+        <!-- Cin 接 Sub -->
+        <path d="M44 240 L44 200 L130 200 L130 206" stroke="#FF6B9D" stroke-width="1.6" fill="none"/>
+        <text x="140" y="204" font-size="9" fill="#c2185b">C₀ 接 Sub（减法的 +1）</text>
+
+        <!-- 输出 -->
+        <g stroke="#6AD9A6" stroke-width="1.6" fill="none">
+          <path d="M410 90 L470 90"/>
+        </g>
+        <text x="478" y="94" font-size="11" font-weight="bold" fill="#1e7e4f">S₀~S₃（结果）</text>
+        <g stroke="#F4B942" stroke-width="1.6" fill="none">
+          <path d="M410 150 L470 150"/>
+        </g>
+        <text x="478" y="154" font-size="11" font-weight="bold" fill="#8a6d00">C₄（进位 → CF）</text>
+
+        <!-- 说明 -->
+        <text x="478" y="192" font-size="10" fill="#3a3f60">Sub = 0：B 原样 → 算 A + B</text>
+        <text x="478" y="210" font-size="10" fill="#3a3f60">Sub = 1：B 取反 + C₀=1 → 算 A − B</text>
+        <text x="478" y="234" font-size="10" fill="#c2185b">一个电路，两种运算，多花 4 个异或门</text>
+
+        <text x="20" y="266" font-size="10.5" fill="#7a80a8">这就是为什么 CPU 里没有「减法器」——它叫 ALU，里面只有加法器 + 一排可控取反门。</text>
+      </svg>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">问：如果减法结果是负数，这个电路能算对？</div>
+      <div class="a">能，因为<b>补码</b>。举例：4 位里算 3 − 5。<br>
+      A = 0011，B = 0101，Sub = 1 → B 取反 = 1010，C₀ = 1。<br>
+      <code>0011 + 1010 + 1 = 1110</code>，按补码读就是 <b>−2</b> ✓<br>
+      注意此时 C₄ = 0。而 CF 的定义是「无符号运算出问题了」——<b>做减法时要把它取反</b>，所以 CF = 1，正是「借位了」的意思（3 &lt; 5）。<b>同一个 C₄，在加法和减法里含义相反</b>，这是补码减法最容易绕晕的一点。
+    </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 7 -->
+  <section class="glass" id="demo">
+    <h2><span class="num">7</span>动手：4 位加减法器</h2>
+    <p class="lead">下面这个演示把上一节的电路跑起来。改 A、B，切换加/减，看每一位的和、进位链、以及四个标志位怎么变。</p>
+
+    <div class="co-alu" id="aluDemo">
+      <div class="bar">
+        <label>A</label><input type="number" id="aVal" value="5" min="0" max="15">
+        <label>B</label><input type="number" id="bVal" value="3" min="0" max="15">
+        <span class="seg">
+          <button id="opAdd" class="on">A + B</button>
+          <button id="opSub">A − B</button>
+        </span>
+      </div>
+      <div id="aluOut"></div>
+    </div>
+
+    <p>建议试这几组，每一组都在说明一件事：</p>
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:22%">输入</th><th style="width:78%">会看到什么</th></tr>
+      <tr><td><b>3 + 2</b></td><td>最普通的情况：结果 0101，进位链全 0，CF=0、OF=0</td></tr>
+      <tr><td><b>15 + 1</b></td><td>4 位装不下 16 → <b>CF=1</b>（无符号溢出），结果回到 0 → <b>ZF=1</b></td></tr>
+      <tr><td><b>5 + 3</b></td><td>结果 1000 = 8 —— 无符号看是 8（没超 15），但补码最大只有 7 → <b>OF=1 而 CF=0</b>。这组最能说明「两个标志管的是两件事」</td></tr>
+      <tr><td><b>7 + 1</b></td><td>结果 1000，按补码是 <b>−8</b> → <b>SF=1</b>、<b>OF=1</b>（两个正数加出了负数）</td></tr>
+      <tr><td><b>3 − 5</b></td><td>切到减法，看 B 那一行全部取反、最低位进位变 1，结果 1110 = <b>−2</b></td></tr>
+      <tr><td><b>0 − 1</b></td><td>结果 1111 = −1，<b>CF=1</b>（借位）</td></tr>
+    </table></div>
+
+    <div class="note soft">
+      <b>注意「同样的 1111，两种读法」：</b>演示区会同时给出「无符号值」和「补码值」。<code>1111</code> 既是 15 也是 −1——<b>电路本身不区分，是你的解释在区分</b>。这正是第 2 讲那句话在硬件上的体现。
+    </div>
+  </section>
+
+  <!-- ============================================================ 8 -->
+  <section class="glass" id="flags">
+    <h2><span class="num">8</span>四个标志位：程序怎么「知道」结果</h2>
+    <p class="lead">加法器算完只给出一个数，但程序需要知道更多：有没有溢出？是不是零？是不是负数？这些信息由<b>标志位</b>提供，它们是第 7 讲「程序怎么跳转」的关键。</p>
+
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:12%">标志</th><th style="width:22%">全称</th><th style="width:26%">怎么算出来</th><th style="width:40%">含义</th></tr>
+      <tr><td><b>CF</b></td><td>Carry Flag<br>进位标志</td><td>最高位产生的进位 C₄</td><td><b>无符号</b>运算「装不下」了（加法超 15 / 减法借位）。<b>减法时是 C₄ 取反</b></td></tr>
+      <tr><td><b>ZF</b></td><td>Zero Flag<br>零标志</td><td>结果的所有位或起来取反</td><td>结果等于 0（<code>A − B == 0</code> 就是 A == B）</td></tr>
+      <tr><td><b>SF</b></td><td>Sign Flag<br>符号标志</td><td>结果的最高位</td><td>按补码看是负数</td></tr>
+      <tr><td><b>OF</b></td><td>Overflow Flag<br>溢出标志</td><td><b>C₄ ⊕ C₃</b>（最高进位异或次高进位）</td><td><b>有符号</b>运算「装不下」了</td></tr>
+    </table></div>
+
+    <div class="note warn">
+      <b>CF 和 OF 必须分清——这是考试和实践都最容易错的一处：</b><br>
+      <b>CF</b> 管<b>无符号</b>：15 + 1 = 16 装不下 → CF=1。<br>
+      <b>OF</b> 管<b>有符号</b>：7 + 1 = 8，但 4 位补码最大是 7，装不下 → OF=1（结果变成 −8，符号错了）。<br>
+      同一个加法，<b>可能只置 CF、可能只置 OF、也可能都置</b>。判断「溢出」时先问：<b>你把这两个数当有符号还是无符号？</b>
+    </div>
+
+    <h3>为什么 OF = C₄ ⊕ C₃</h3>
+    <p>直观解释：<b>有符号溢出发生在「进入最高位的进位」和「最高位产生的进位」不一致时</b>。</p>
+
+    <pre><code><span class="cm">// 两个正数相加：最高位两个 0 + 进位 0 → 结果 0 才对</span>
+  0111  ( +7 )
++ 0001  ( +1 )
+─────────
+  1000  ← C₃=1（进了最高位）、C₄=0（最高位没再进位）
+         C₄ ⊕ C₃ = 1  → <span class="st">OF=1，溢出</span>
+
+<span class="cm">// 两个负数相加：最高位两个 1 + 进位 1 → 结果 1 才对</span>
+  1000  ( −8 )
++ 1000  ( −8 )
+─────────
+1 0000  ← C₃=0、C₄=1
+         C₄ ⊕ C₃ = 1  → <span class="st">OF=1，溢出（−16 装不下）</span>
+
+<span class="cm">// 一正一负相加：不可能溢出</span>
+  0101  ( +5 )
++ 1110  ( −2 )
+─────────
+  0011  ( +3 )   ← C₃ = C₄ = 1 → OF=0 ✓</code></pre>
+
+    <h3>这些标志位是给谁用的：条件跳转</h3>
+    <p>你在代码里写的 <code>if (a &gt; b)</code>，编译后大概是：</p>
+
+    <pre><code><span class="cm">// C 语言</span>
+<span class="kw">if</span> (a &gt; b) { ... }
+
+<span class="cm">// 编译后（x86 风格）</span>
+cmp  eax, ebx      <span class="cm">// 本质就是 eax − ebx，只更新标志位、不保存结果</span>
+jg   label         <span class="cm">// jg = jump if greater，靠 ZF/SF/OF 三个标志判断</span></code></pre>
+
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:20%">比较</th><th style="width:34%">无符号（用 CF/ZF）</th><th style="width:46%">有符号（用 SF/OF/ZF）</th></tr>
+      <tr><td>A &gt; B</td><td>CF=0 且 ZF=0（<code>ja</code>）</td><td>ZF=0 且 SF=OF（<code>jg</code>）</td></tr>
+      <tr><td>A ≥ B</td><td>CF=0（<code>jae</code>）</td><td>SF=OF（<code>jge</code>）</td></tr>
+      <tr><td>A &lt; B</td><td>CF=1（<code>jb</code>）</td><td>SF≠OF（<code>jl</code>）</td></tr>
+      <tr><td>A ≤ B</td><td>CF=1 或 ZF=1（<code>jbe</code>）</td><td>SF≠OF 或 ZF=1（<code>jle</code>）</td></tr>
+      <tr><td>A == B</td><td colspan="2" style="text-align:center">ZF=1（<code>je</code> / <code>jz</code>）</td></tr>
+    </table></div>
+
+    <div class="note good">
+      <b>这就解释了 C 语言里一个经典 bug：</b><code>for (unsigned i = n; i &gt;= 0; i--)</code> 会死循环。因为 <code>unsigned</code> 的 <code>i &gt;= 0</code> <b>永远成立</b>（无符号数没有负数），<code>i</code> 减到 0 再减就回绕成最大值。<b>编译器用的是「无符号比较」，它只看 CF</b>，而 CF 永远不会告诉你「小于 0」。
+    </div>
+
+    <div class="cn-q">
+      <div class="q">问：加法器每次都要算这四个标志吗？会不会浪费？</div>
+      <div class="a">大多数时候是的，但代价很小：CF 是现成的（C₄ 就是），SF 是结果的最高位（一根线），ZF 是「所有位或起来取反」（一棵或树），OF 是一个异或门。<b>四个标志加起来也就几个门，相对于整个加法器可以忽略</b>。<br><br>而且它们<b>必须每次更新</b>——因为下一条指令可能是条件跳转，它需要「刚算完这次」的标志。这也是流水线的一个麻烦点（第 9 讲会讲指令重排时标志位的依赖问题）。</div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 9 -->
+  <section class="glass" id="mul">
+    <h2><span class="num">9</span>乘法：移位 + 加法，一步一步来</h2>
+    <p class="lead">你可能觉得乘法是另一种运算。但把竖式写出来就会发现——<b>它只是「看乘数每一位，是 1 就加一次被乘数」</b>。人工算的时候是并行加的，硬件做的时候是循环加的。</p>
+
+    <h3>先看二进制的竖式</h3>
+    <pre><code><span class="cm">// 1011 × 1101（11 × 13 = 143）</span>
+        1 0 1 1      ← 被乘数
+      × 1 1 0 1      ← 乘数
+      ─────────
+        1 0 1 1      ← 乘数第 0 位是 1 → 抄一遍被乘数
+      0 0 0 0        ← 第 1 位是 0 → 全 0
+    1 0 1 1          ← 第 2 位是 1 → 抄一遍，左移 2 位
+  1 0 1 1            ← 第 3 位是 1 → 抄一遍，左移 3 位
+  ───────────
+1 0 0 0 1 1 1 1      = 143 ✓</code></pre>
+
+    <p>注意一件事：<b>二进制里「部分积」只有两种可能——要么是被乘数，要么是 0</b>。因为乘数的每一位只能是 0 或 1，没有「乘 7」这种情况。这就是二进制乘法比十进制简单的地方。</p>
+
+    <h3>硬件怎么做：4 步循环 n 次</h3>
+    <p>硬件不会「同时算 4 个部分积再相加」（那是阵列乘法器），最朴素的做法是循环：</p>
+
+    <pre><code><span class="num-l">①</span> 看乘数寄存器的最低位
+<span class="num-l">②</span> 如果是 1，把被乘数加到「积寄存器」的高半部分
+<span class="num-l">③</span> 把「积 + 乘数」整体右移一位
+<span class="num-l">④</span> 重复 ①~③ 共 n 次（n = 位数）
+
+<span class="cm">// 为什么右移？因为每处理完一位，乘数就用掉一位，</span>
+<span class="cm">// 而部分积要相应降权（相当于竖式里的「左移」换成了「积右移」）</span></code></pre>
+
+    <div class="viz">
+      <svg viewBox="0 0 860 230" width="100%" height="230" font-family="Consolas,monospace">
+        <text x="20" y="22" font-size="12.5" font-weight="bold" fill="#1f2447">原码一位乘的硬件结构（4 个部件 + 一个加法器）</text>
+
+        <rect x="40" y="50" width="150" height="52" rx="9" fill="rgba(18,183,245,.14)" stroke="#12B7F5" stroke-width="1.7"/>
+        <text x="115" y="72" text-anchor="middle" font-size="11" font-weight="bold" fill="#0b7ea8">被乘数 X</text>
+        <text x="115" y="90" text-anchor="middle" font-size="9" fill="#3a3f60">n 位，不变</text>
+
+        <rect x="240" y="50" width="200" height="52" rx="9" fill="rgba(244,185,66,.18)" stroke="#F4B942" stroke-width="1.7"/>
+        <text x="340" y="72" text-anchor="middle" font-size="11" font-weight="bold" fill="#8a6d00">加法器（n 位）</text>
+        <text x="340" y="90" text-anchor="middle" font-size="9" fill="#3a3f60">只做加法</text>
+
+        <rect x="490" y="50" width="200" height="52" rx="9" fill="rgba(106,217,166,.18)" stroke="#6AD9A6" stroke-width="1.7"/>
+        <text x="590" y="72" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e7e4f">积寄存器 P（2n 位）</text>
+        <text x="590" y="90" text-anchor="middle" font-size="9" fill="#3a3f60">高 n 位 + 低 n 位</text>
+
+        <rect x="490" y="130" width="200" height="46" rx="9" fill="rgba(139,124,246,.14)" stroke="#8B7CF6" stroke-width="1.7"/>
+        <text x="590" y="150" text-anchor="middle" font-size="11" font-weight="bold" fill="#5b4bd6">乘数 Q（n 位）</text>
+        <text x="590" y="166" text-anchor="middle" font-size="9" fill="#3a3f60">每位用掉就移出去</text>
+
+        <g stroke="#8f9bc4" stroke-width="1.5" fill="none">
+          <path d="M190 76 L240 76"/>
+          <path d="M440 76 L490 76"/>
+          <path d="M690 76 L740 76"/>
+          <path d="M690 153 L740 153"/>
+        </g>
+        <text x="746" y="80" font-size="9.5" fill="#3a3f60">结果（2n 位）</text>
+        <text x="746" y="157" font-size="9.5" fill="#5b4bd6">最低位 → 判断</text>
+
+        <!-- 判断菱形 -->
+        <path d="M790 145 L812 163 L790 181 L768 163 Z" fill="rgba(255,107,157,.16)" stroke="#FF6B9D" stroke-width="1.5"/>
+        <text x="790" y="167" text-anchor="middle" font-size="9" fill="#c2185b">=1?</text>
+        <path d="M740 163 L768 163" stroke="#8f9bc4" stroke-width="1.5"/>
+        <path d="M790 181 L790 200 L340 200 L340 102" stroke="#FF6B9D" stroke-width="1.5" stroke-dasharray="4 3" fill="none"/>
+        <text x="420" y="214" font-size="9.5" fill="#c2185b">是 1 → 加一次被乘数；是 0 → 跳过</text>
+
+        <text x="40" y="132" font-size="10" fill="#3a3f60">每轮：判最低位 → 可能加一次 → 整体右移</text>
+        <text x="40" y="152" font-size="10" fill="#3a3f60">4 位乘法 = 4 轮 = 最多 4 次加法</text>
+        <text x="40" y="172" font-size="10" fill="#c2185b">32 位乘法 = 32 轮 → 这就是它慢的原因</text>
+      </svg>
+    </div>
+
+    <h3>走一遍：4 位乘法</h3>
+    <p>算 <code>1011 × 1101</code>。初始 P = 0000 0000，Q = 1101，X = 1011：</p>
+
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:8%">轮</th><th style="width:22%">Q 最低位</th><th style="width:30%">动作</th><th style="width:40%">P 和 Q（连起来看）</th></tr>
+      <tr><td>1</td><td>1</td><td>P 高半 += X，然后整体右移</td><td><code>0000 1011</code> → 右移 → <code>0000 0101 1</code>…</td></tr>
+      <tr><td>2</td><td>1</td><td>同上</td><td>继续右移，部分积逐位累积</td></tr>
+      <tr><td>3</td><td>0</td><td>跳过加法，只右移</td><td>—</td></tr>
+      <tr><td>4</td><td>1</td><td>加一次，右移</td><td>最后一次</td></tr>
+    </table></div>
+
+    <p>4 轮之后，P 和 Q 拼起来的 8 位就是 <code>1000 1111</code> = 143 ✓</p>
+
+    <div class="note warn">
+      <b>这里有个容易混的点：</b>竖式里是「部分积左移」，硬件里是「整体右移」。两者等价——<b>左移被乘数</b> 和 <b>右移积</b> 是同一个效果，只是参照系不同。硬件选右移，是因为这样「已经算完的低位」可以从右边移出去、空出位置给新的位，寄存器不用越加越长。
+    </div>
+
+    <h3>有符号乘法：Booth 算法</h3>
+    <p>上面讲的是「原码一位乘」——把符号位单独处理。如果要直接算补码的乘法，用 <b>Booth 算法</b>（布斯算法）：</p>
+
+    <p>它观察到一个现象：<b>乘数里连续的 1，可以变成「一次减 + 一次加」</b>。</p>
+
+    <pre><code><span class="cm">// 乘数里有一串连续的 1</span>
+0011 1100 = 2⁷ − 2²   <span class="cm">// 不用加 4 次，只要减一次、加一次</span>
+
+<span class="cm">// 判断规则：看「当前位」和「右边一位」的变化</span>
+0 → 1：<span class="cm">加</span>被乘数
+1 → 0：<span class="cm">减</span>被乘数
+不变：  跳过</code></pre>
+
+    <div class="note good">
+      <b>Booth 的两个好处：</b>① <b>加法次数取决于「01/10 变化的次数」，平均只有 n/2 次</b>（全 1 或全 0 时一次都不用加）；② <b>符号位天然正确</b>，不用像原码那样单独处理符号。<br>
+      所以现代 CPU 的有符号乘法基本都用 Booth（或其变种 modified Booth，一次看 3 位，再减一半轮数）。
+    </div>
+
+    <div class="cn-q">
+      <div class="q">问：那 CPU 到底是「循环 n 次」还是「一个周期算完」？</div>
+      <div class="a">现代 CPU 是<b>一个周期算完</b>，靠阵列乘法器：把 n 轮的部分积<b>在硬件里同时生成</b>（每条对角线一个加法器），再用 Wallace 树把 n 个数两两相加，深度只有 O(log n) 层。<br><br>代价是面积——一个 64 位乘法器要几千个门。所以单片机上的乘法仍然是循环做的（或者根本没有硬件乘法，靠软件移位）。<b>「用面积换时间」又是那个熟悉的取舍。</b></div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 10 -->
+  <section class="glass" id="div">
+    <h2><span class="num">10</span>除法：试商，比乘法更慢</h2>
+    <p class="lead">除法是四则运算里最慢的，因为它是<b>「猜 + 验证」</b>的过程——不像乘法能直接算出每位，除法必须一位一位试。</p>
+
+    <h3>手算的思路：试商</h3>
+    <pre><code><span class="cm">// 1001 ÷ 0011（9 ÷ 3 = 3 余 0）</span>
+        0 0 1 1      ← 商
+      ┌────────
+0 0 1 1 │ 1 0 0 1
+          0 0 1 1   ← 够减，商 1，减掉
+          ───────
+            0 1 1   ← 余数
+            0 0 1 1 ← 不够减，商 0，不减
+
+<span class="cm">// 核心动作只有两个：比较（够不够减）、减（够就减）</span></code></pre>
+
+    <h3>两种硬件做法</h3>
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:22%">方法</th><th style="width:40%">怎么做</th><th style="width:38%">问题</th></tr>
+      <tr><td><b>恢复余数法</b></td><td>先减，看结果符号：<br>若为负（不够减）→ 把除数<b>加回去</b>恢复，商 0<br>若为正 → 商 1</td><td>每轮可能要做两次加减（减一次、恢复一次），慢</td></tr>
+      <tr><td><b>加减交替法</b><br>（不恢复余数）</td><td>发现不够减后<b>不加回去</b>，下一轮改成「加」而不是「减」——把两次操作合并成一次</td><td>控制逻辑稍复杂，但快一倍</td></tr>
+    </table></div>
+
+    <div class="note soft">
+      <b>「加减交替」为什么成立？</b>设这一轮减完是负的，正常要「加回除数」再「减除数」进下一轮——两次操作抵消了一半。既然 <code>−D + D − D = −D</code>，不如直接跳过「加回」，下一轮改成加。这就是它的全部巧妙之处：<b>把两步并成一步</b>。
+    </div>
+
+    <h3>为什么除法最慢</h3>
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:16%">运算</th><th style="width:26%">基本动作</th><th style="width:26%">n 位需要</th><th style="width:32%">现代 CPU 延迟</th></tr>
+      <tr><td>加 / 减</td><td>1 次加法</td><td>1 步</td><td>1 个周期</td></tr>
+      <tr><td>乘</td><td>n 次加 + 移位</td><td>n 轮（可并行化）</td><td>3~5 个周期</td></tr>
+      <tr><td><b>除</b></td><td>n 次「比较 + 减」</td><td><b>n 轮，且每轮必须等上一轮</b></td><td><b>20~40 个周期</b></td></tr>
+    </table></div>
+
+    <div class="note warn">
+      <b>除法慢到有实际后果。</b>这是为什么：① 编译器会把「除以常数」优化成「乘一个倒数」（<code>x / 3</code> → <code>x * 0xAAAAAAAB &gt;&gt; 33</code>），因为乘法比除法快一个数量级；② 密码学里大量用模运算，所以专门有硬件加速；③ 你在循环里写 <code>a / b</code> 而不是 <code>a * (1/b)</code>，性能可能差好几倍。
+    </div>
+
+    <div class="cn-q">
+      <div class="q">问：除以 0 会怎样？</div>
+      <div class="a">硬件层面：整数除以 0 会触发<b>异常（exception）</b>——CPU 跳到一个预先注册的处理程序，通常导致进程被操作系统杀掉（这就是你看到的「除零错误」）。<br>
+      浮点除以 0 不一样：按 IEEE 754，<code>1.0/0.0 = +∞</code>，<code>0.0/0.0 = NaN</code>，<b>不报错、不中断</b>。这是 IEEE 754 特意设计的——科学计算里出现无穷大比直接崩掉更便于排查。<b>整数和浮点在这一点上行为完全不同，是个经典陷阱。</b>
+    </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 11 -->
+  <section class="glass" id="float-op">
+    <h2><span class="num">11</span>浮点运算：四步，每一步都可能丢精度</h2>
+    <p class="lead">浮点数的加减不能直接「尾数相加」——因为两个数的阶码可能不同，就像 <code>1.5×10³ + 2×10¹</code> 不能写成 <code>(1.5+2)×10³</code>。必须先对齐。</p>
+
+    <h3>四步流程</h3>
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:8%">步</th><th style="width:22%">做什么</th><th style="width:34%">为什么</th><th style="width:36%">可能的损失</th></tr>
+      <tr><td><b>①</b></td><td><b>对阶</b>：把小阶的尾数右移，直到阶码和大阶相同</td><td>只有阶码相同，尾数才能直接相加</td><td><b>右移会丢掉低位</b> —— 这是浮点误差的主要来源</td></tr>
+      <tr><td><b>②</b></td><td><b>尾数运算</b>：加减</td><td>现在阶码一样了</td><td>可能溢出（需要右规）或出现前导 0（需要左规）</td></tr>
+      <tr><td><b>③</b></td><td><b>规格化</b>：把结果调整成 1.xxx 形式</td><td>保证唯一表示（第 2 讲讲过的隐含 1）</td><td>左规/右规各移一位，阶码 ±1</td></tr>
+      <tr><td><b>④</b></td><td><b>舍入</b>：把超出位数的部分按规则处理</td><td>尾数只有 23/52 位</td><td>IEEE 754 默认「向偶数舍入」，还有向上/向下/向零</td></tr>
+    </table></div>
+
+    <h3>为什么「小阶向大阶看齐」而不是反过来</h3>
+    <p>因为<b>向大阶看齐要右移小数的尾数，丢的是低位；向小阶看齐要左移大数的尾数，丢的是高位</b>。丢低位损失小，丢高位直接把数毁了。</p>
+
+    <pre><code><span class="cm">// 12.5 + 0.5，都是正数</span>
+12.5 = 1.1001 × 2³
+ 0.5 = 1.0    × 2⁻¹
+
+<span class="cm">// 正确做法：0.5 向 12.5 看齐，阶码从 −1 抬到 3，尾数右移 4 位</span>
+ 0.5 → 0.00010 × 2³    <span class="cm">// 低位被挤掉了（这里刚好没丢有效数字）</span>
+
+ 1.1001
++0.0001
+────────
+ 1.1010 × 2³ = 13.0 ✓
+
+<span class="cm">// 错误做法：12.5 向 0.5 看齐 → 尾数左移 4 位，超出 4 位就丢了</span>
+12.5 → 11001.0 × 2⁻¹  <span class="cm">// 尾数变长，放不进 23 位就截断</span></code></pre>
+
+    <div class="note warn">
+      <b>「大数吃小数」就是这个原因。</b>一个很大的数加一个很小的数，小数的尾数右移后可能<b>全部移出有效位</b>，等于加了个 0。<br>
+      比如 <code>1e16 + 1.0</code> 在 double 里还是 <code>1e16</code>——因为 1 相对于 1e16 太小，右移到 52 位之外了。这就是为什么「累加很多很小的数」要用 Kahan 求和之类的技巧。
+    </div>
+
+    <h3>乘除法反而简单</h3>
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:16%">运算</th><th style="width:28%">阶码</th><th style="width:28%">尾数</th><th style="width:28%">符号</th></tr>
+      <tr><td><b>乘法</b></td><td><b>相加</b>（再减偏移量）</td><td>相乘</td><td>异或</td></tr>
+      <tr><td><b>除法</b></td><td><b>相减</b>（再加偏移量）</td><td>相除</td><td>异或</td></tr>
+    </table></div>
+
+    <p>因为 <code>(a×2<sup>m</sup>) × (b×2<sup>n</sup>) = (a×b)×2<sup>m+n</sup></code> —— 阶码天然相加，不需要对阶。所以<b>浮点乘除只需要「规格化 + 舍入」，没有对阶那一步</b>，比加减简单。</p>
+
+    <div class="cn-q">
+      <div class="q">问：为什么减两个几乎相等的数会「灾难性丢失精度」？</div>
+      <div class="a">因为它们的高位全抵消了，剩下的结果只由低位的「噪声」决定。<br>
+      比如 <code>1.0000000000000002 − 1.0</code>，两个数的前 52 位几乎一样，减完只剩最后几位的差异——<b>而这几位的精度本来就被舍入误差污染了</b>。<br>
+      这叫「<b>相近数相减</b>」（catastrophic cancellation），是数值计算的头号大坑。解决办法是改写公式（比如把 <code>√(x+1) − √x</code> 换成 <code>1/(√(x+1)+√x)</code>），避免大数相减。
+    </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 12 -->
+  <section class="glass" id="alu">
+    <h2><span class="num">12</span>ALU 里面到底有什么</h2>
+    <p class="lead">前面讲了加法器、异或门、移位。ALU（算术逻辑单元）不是又一堆新东西，而是<b>把这些已有的部件并排放好，再用一个多路选择器挑一个输出</b>。</p>
+
+    <div class="viz">
+      <svg viewBox="0 0 860 300" width="100%" height="300" font-family="Consolas,monospace">
+        <text x="20" y="22" font-size="12.5" font-weight="bold" fill="#1f2447">ALU = 几个运算部件 + 一个多路选择器</text>
+
+        <!-- 输入 -->
+        <text x="40" y="70" font-size="11" font-weight="bold" fill="#3a3f60">A（n 位）</text>
+        <text x="40" y="230" font-size="11" font-weight="bold" fill="#3a3f60">B（n 位）</text>
+        <line x1="40" y1="80" x2="40" y2="240" stroke="#8f9bc4" stroke-width="1.6"/>
+        <g stroke="#8f9bc4" stroke-width="1.4">
+          <path d="M40 106 L110 106"/>
+          <path d="M40 176 L110 176"/>
+          <path d="M40 246 L110 246" stroke-opacity="0"/>
+        </g>
+
+        <!-- 三个运算单元 -->
+        <rect x="110" y="80" width="220" height="46" rx="9" fill="rgba(18,183,245,.14)" stroke="#12B7F5" stroke-width="1.7"/>
+        <text x="220" y="100" text-anchor="middle" font-size="11" font-weight="bold" fill="#0b7ea8">加法器（带 Sub 控制）</text>
+        <text x="220" y="116" text-anchor="middle" font-size="9" fill="#3a3f60">A + B　/　A − B</text>
+
+        <rect x="110" y="140" width="220" height="46" rx="9" fill="rgba(139,124,246,.14)" stroke="#8B7CF6" stroke-width="1.7"/>
+        <text x="220" y="160" text-anchor="middle" font-size="11" font-weight="bold" fill="#5b4bd6">逻辑单元</text>
+        <text x="220" y="176" text-anchor="middle" font-size="9" fill="#3a3f60">AND / OR / XOR / NOT</text>
+
+        <rect x="110" y="200" width="220" height="46" rx="9" fill="rgba(244,185,66,.16)" stroke="#F4B942" stroke-width="1.7"/>
+        <text x="220" y="220" text-anchor="middle" font-size="11" font-weight="bold" fill="#8a6d00">移位器</text>
+        <text x="220" y="236" text-anchor="middle" font-size="9" fill="#3a3f60">左移 / 右移（算术 / 逻辑）</text>
+
+        <g stroke="#8f9bc4" stroke-width="1.4">
+          <path d="M330 103 L400 103"/>
+          <path d="M330 163 L400 163"/>
+          <path d="M330 223 L400 223"/>
+        </g>
+
+        <!-- MUX -->
+        <path d="M400 84 L470 130 L470 196 L400 242 Z"
+              fill="rgba(106,217,166,.14)" stroke="#6AD9A6" stroke-width="1.8"/>
+        <text x="428" y="158" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#1e7e4f">MUX</text>
+        <text x="428" y="174" text-anchor="middle" font-size="8.5" fill="#3a3f60">多路选择</text>
+
+        <!-- 操作码 -->
+        <path d="M428 268 L428 246" stroke="#FF6B9D" stroke-width="1.8"/>
+        <text x="400" y="284" font-size="10" fill="#c2185b" font-weight="bold">操作码（来自控制器）</text>
+
+        <!-- 输出 -->
+        <path d="M470 163 L560 163" stroke="#6AD9A6" stroke-width="2"/>
+        <text x="570" y="158" font-size="11" font-weight="bold" fill="#1e7e4f">结果 Y</text>
+        <text x="570" y="176" font-size="9" fill="#5a6088">送去寄存器 / 存储器</text>
+
+        <!-- 标志 -->
+        <path d="M220 80 L220 52 L560 52" stroke="#F4B942" stroke-width="1.4" fill="none" stroke-dasharray="4 3"/>
+        <text x="570" y="56" font-size="10" font-weight="bold" fill="#8a6d00">标志位 CF ZF SF OF</text>
+        <text x="570" y="72" font-size="9" fill="#5a6088">由加法器直接产生</text>
+
+        <text x="620" y="120" font-size="10" fill="#3a3f60">一次只能选一路输出</text>
+        <text x="620" y="138" font-size="10" fill="#3a3f60">所以 ALU 的延迟 =</text>
+        <text x="620" y="156" font-size="10" fill="#3a3f60">最长那一路 + MUX</text>
+        <text x="620" y="180" font-size="10" fill="#c2185b">→ 加法器通常在关键路径上</text>
+      </svg>
+    </div>
+
+    <h3>为什么「加法器决定 ALU 的速度」</h3>
+    <p>因为四个运算单元是<b>并联</b>的——它们同时算，MUX 只挑一个。所以 ALU 的总延迟等于<b>最慢那一路</b>，而不是四路之和。</p>
+
+    <p>而四路里最慢的就是加法器（逻辑门只有 1 级，移位器几乎不用时间）。<b>所以第 4、5 节讲的「进位怎么算得更快」，直接决定了整个 CPU 的主频上限</b>——这就是为什么教材花那么大篇幅讲进位链。</p>
+
+    <div class="note soft">
+      <b>一个工程细节：</b>真实 ALU 还会把「比较」也做进去（<code>cmp</code> 就是减法但不写回），以及「直通」（pass B）用于 <code>mov</code> 这类指令。所以数据通路上看到的 ALU 通常有 8~16 种操作，由 4 位操作码选择。
+    </div>
+  </section>
+
+  <!-- ============================================================ 13 -->
+  <section class="glass" id="fast">
+    <h2><span class="num">13</span>现代 CPU 怎么把这些算快</h2>
+    <p class="lead">前面讲的都是「原理」，速度上是 1950 年代的水平。真实 CPU 靠四种手段把算术做快，思路都一样：<b>用面积换时间</b>。</p>
+
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:22%">手段</th><th style="width:38%">做法</th><th style="width:40%">效果</th></tr>
+      <tr><td><b>超前进位 / 前缀加法</b></td><td>并行算进位（第 5 节）</td><td>加法从 2n 门延迟降到 O(log n)</td></tr>
+      <tr><td><b>阵列乘法器</b><br>+ Wallace 树</td><td>n 个部分积同时生成，再用树形结构两两相加</td><td>乘法从 n 轮降到 O(log n) 层，一个周期出结果</td></tr>
+      <tr><td><b>流水线</b></td><td>把「取指-译码-执行」拆成多级，多条指令重叠</td><td>吞吐量翻几倍（第 9 讲详讲）</td></tr>
+      <tr><td><b>FMA</b><br>（融合乘加）</td><td><code>a×b + c</code> 一次算完，中间结果不舍入</td><td><b>快一倍，而且更准</b>（少一次舍入）</td></tr>
+    </table></div>
+
+    <div class="note good">
+      <b>FMA 值得单独说：</b>普通做法是先算 <code>a×b</code>（舍入一次），再加 <code>c</code>（再舍入一次）；FMA 用一条指令、内部保留全部位宽，<b>只在最后舍入一次</b>。所以它不只是快，<b>精度也更高</b>——这是少数「又快又准」的优化。矩阵运算、神经网络大量用它。
+    </div>
+
+    <p>还有一个方向是<b>同时算多个数</b>（SIMD）：一条指令处理 4 个 / 8 个 / 16 个数（SSE、AVX、NEON）。它的本质是<b>把 ALU 横向复制几份</b>，让 32 位加法器变成「4 个 8 位加法器并行」。</p>
+
+    <div class="cn-q">
+      <div class="q">问：既然加法器那么关键，为什么不做得更宽更快？</div>
+      <div class="a">三个约束：<b>① 面积</b>——超前进位要的与或门随位数增长，64 位全超前不现实；<b>② 功耗</b>——门越多、翻转越多，功耗按面积线性涨；<b>③ 关键路径</b>——即使加法快了，取指、译码、访存也有延迟，单把加法加速收益递减（这就是 Amdahl 定律）。<br><br>所以现代 CPU 的做法是<b>分级</b>：简单的加法用短延迟路径，复杂的乘法走多周期单元，靠<b>乱序执行</b>把等待时间填满（第 9 讲）。</div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 14 -->
+  <section class="glass" id="map">
+    <h2><span class="num">14</span>课程地图：你现在在哪</h2>
+    <p class="lead">到这里，「数据怎么表示」和「数据怎么算」都讲完了。下一讲开始讲「数据放在哪」——存储系统。</p>
+
+    <div class="cn-map">
+      <div class="m"><b>01</b>计算机是什么 —— 五大部件、指令周期</div>
+      <div class="m"><b>02</b>数据表示 —— 补码、IEEE 754</div>
+      <div class="m now"><b>03</b>运算器 —— 加法器、乘除法、ALU<span class="tag-now">当前</span></div>
+      <div class="m"><b>04</b>存储系统 —— SRAM/DRAM、主存扩展</div>
+      <div class="m"><b>05</b>Cache 与虚拟内存 —— 映射、替换、TLB</div>
+      <div class="m"><b>06</b>指令系统 —— 格式、寻址方式、CISC 与 RISC</div>
+      <div class="m"><b>07</b>CPU 数据通路 —— 单总线结构、微操作</div>
+      <div class="m"><b>08</b>控制器 —— 硬布线与微程序</div>
+      <div class="m"><b>09</b>流水线 —— 三种冒险、加速比</div>
+      <div class="m"><b>10</b>总线与 I/O —— 中断、DMA</div>
+      <div class="m"><b>11</b>外存储 —— 磁盘、SSD、RAID</div>
+      <div class="m"><b>12</b>整机与性能分析 —— 综合案例</div>
+    </div>
+
+    <div class="note soft">
+      <b>这一讲和第 7 讲的关系：</b>这里讲的 ALU 是一个「部件」，第 7 讲会把它放进整台机器的数据通路里，看它怎么和寄存器、存储器、控制器连起来，完成「一条指令」。<b>ALU 是那个被指挥的工人，控制器是指挥的人。</b>
+    </div>
+  </section>
+
+  <!-- ============================================================ 15 -->
+  <section class="glass" id="recap">
+    <h2><span class="num">15</span>小结：这一讲要记住的 8 句话</h2>
+
+    <div class="mnemo">
+      <div class="card">
+        <h4>1 · 所有运算都归约到加法</h4>
+        <p>减法是加补码，乘法是移位加，除法是移位减。<b>一个加法器 + 一个移位器就够了。</b></p>
+      </div>
+      <div class="card">
+        <h4>2 · 半加器管两位，全加器管三位</h4>
+        <p>半加器 <code>S=A⊕B, C=A·B</code>；全加器多一个 C<sub>in</sub>，<code>S=A⊕B⊕Cin</code>。全加器 = 两个半加器 + 一个或门。</p>
+      </div>
+      <div class="card">
+        <h4>3 · 串行进位慢在线性延迟</h4>
+        <p>n 位要串 n 级，延迟 ≈ 2n 门。32 位加法可能要好几个时钟周期。</p>
+      </div>
+      <div class="card">
+        <h4>4 · 超前进位的两个概念：G 和 P</h4>
+        <p><b>G=A·B</b>（自己产进位）、<b>P=A⊕B</b>（把低位进位传上去）。<code>C<sub>i+1</sub>=G<sub>i</sub>+P<sub>i</sub>·C<sub>i</sub></code>，展开后不用等中间进位。</p>
+      </div>
+      <div class="card">
+        <h4>5 · 减法就是「异或取反 + C₀=1」</h4>
+        <p>Sub 接每一位 B 的异或门（1 取反）和最低位进位（+1）。<b>一个电路两种运算。</b></p>
+      </div>
+      <div class="card">
+        <h4>6 · CF 管无符号，OF 管有符号</h4>
+        <p>CF=最高位进位；<b>OF=C₄⊕C₃</b>。同一个加法可能只置其中一个。条件跳转全靠这四个标志。</p>
+      </div>
+      <div class="card">
+        <h4>7 · 乘法是「判位 + 加 + 右移」循环 n 次</h4>
+        <p>二进制部分积只有「被乘数或 0」两种可能，所以特别好做。Booth 把连续 1 变成一次减、一次加。</p>
+      </div>
+      <div class="card">
+        <h4>8 · 除法最慢，因为它必须逐位试商</h4>
+        <p>每轮「比较 + 减」都依赖上一轮余数，没法并行。<b>所以编译器会把除常数换成乘倒数。</b></p>
+      </div>
+    </div>
+
+    <h3>自测：能算对就算这一讲过了</h3>
+    <ol>
+      <li>写出全加器的 S 和 C<sub>out</sub> 逻辑表达式。</li>
+      <li>全加器由几个半加器组成？多出来的那个门是什么门？</li>
+      <li>4 位串行进位加法器，按每级 2 个门延迟算，总延迟是多少？</li>
+      <li>4 位 CLA 里 G₃ 和 P₃ 怎么算？C₄ 的展开式里包含哪几项？</li>
+      <li>Sub=1 时，B=0110 经过异或阵列后变成什么？</li>
+      <li>4 位补码算 <code>0110 + 0101</code>，结果是多少？CF、OF 分别是多少？</li>
+      <li>为什么判断「有符号溢出」用 C₄⊕C₃，而不是直接用 C₄？</li>
+      <li>浮点加减的四步是什么？为什么对阶要「小阶向大阶看齐」？</li>
+    </ol>
+
+    <details class="cn-ans">
+      <summary>点开看答案（先自己算一遍）</summary>
+      <ol>
+        <li><b>S = A⊕B⊕C<sub>in</sub>，C<sub>out</sub> = A·B + C<sub>in</sub>·(A⊕B)。</b>前者是「奇数个 1」，后者是「至少两个 1」。</li>
+        <li><b>2 个半加器 + 1 个或门。</b>第一个算 A+B，第二个把 S′ 和 C<sub>in</sub> 再加一次，两个进位用或门合并。</li>
+        <li><b>约 8 个门延迟。</b>每级进位约 2 个门（先算 A⊕B，再与 C<sub>in</sub>，最后或），4 级 = 8。实际工程里还要加上建立时间等。</li>
+        <li><b>G₃=A₃·B₃，P₃=A₃⊕B₃。</b>C₄ = G₃ + P₃·G₂ + P₃·P₂·G₁ + P₃·P₂·P₁·G₀ + P₃·P₂·P₁·P₀·C₀，共 5 项。<b>注意它只含 G、P、C₀，不含 C₁~C₃</b>——这才叫「超前」。</li>
+        <li><b>1001。</b>每一位与 1 异或 = 取反：0→1、1→0、1→0、0→1。</li>
+        <li><b>结果 1011（= −5 或 11），CF=0，OF=1。</b>6+5=11，没超过无符号 15，所以 CF=0；但 4 位补码最大 +7，两个正数加出 −5，<b>有符号溢出</b>，所以 OF=1。这题专门用来区分 CF 和 OF。</li>
+        <li><b>因为「有符号溢出」的标志是「符号位变错了」。</b>C₄ 只说明「最高位有没有向上进位」，它管的是无符号。C₄⊕C₃ 才反映「进入最高位的进位和最高位产生的进位是否一致」——不一致就说明符号位被进位的逻辑破坏了，即溢出。</li>
+        <li><b>对阶 → 尾数运算 → 规格化 → 舍入。</b>向大阶看齐是因为<b>右移小数的尾数只丢低位，左移大数的尾数会丢高位</b>，后者损失大得多。</li>
+      </ol>
+    </details>
+  </section>
+
+  <!-- ============================================================ 16 -->
+  <section class="glass" id="faq">
+    <h2><span class="num">❓</span>你可能会问</h2>
+
+    <div class="cn-q">
+      <div class="q">1. 学这些门电路，写代码时用得上吗？</div>
+      <div class="a">直接用的机会少，但它解释了你能遇到的很多现象：为什么 <code>a+b</code> 溢出后变成负数、为什么 <code>Math.abs(INT_MIN)</code> 还是负的、为什么浮点比较要用误差、为什么除以常数更快。<b>更重要的是它给了你一个「成本直觉」</b>：知道一次加法要走多少级门，你就能判断某段代码是不是在关键路径上。</div>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">2. 为什么教材讲的加法器和真实 CPU 差那么多？</div>
+      <div class="a">教材讲的是<b>最小可理解模型</b>：串行进位 4 位加法器，能说清原理就够了。真实 CPU 用前缀加法器（Kogge-Stone）、动态逻辑、多米诺电路，还针对每个操作单独优化关键路径。<b>但它们的逻辑表达式和教材上一模一样</b>，只是把「怎么更快地算这个表达式」做到了极致。</div>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">3. 「补码让减法变加法」到底省了什么？</div>
+      <div class="a">省了一整套电路：<b>比较器（判断谁大）、符号判断、结果符号决定、以及一个独立的减法器</b>。用原码做减法，你得先比较绝对值大小、决定用大减小还是小减大、再定符号——这套逻辑要串在关键路径上，会拖慢每一次运算。<br>补码把它变成「取反 + 加 1」，<b>只多了一排异或门</b>，而且和加法走同一条路径。</div>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">4. 为什么 CF 和 OF 要分两个？只留一个不行吗？</div>
+      <div class="a">因为<b>「溢出」这个概念依赖于你怎么解释这串位</b>。同一个 <code>1111</code>，当无符号是 15，当补码是 −1。所以「装不下了」也有两种含义：<br>· 无符号：超过 15 → <b>CF</b><br>· 有符号：超过 7 或小于 −8 → <b>OF</b><br>编译器知道你写的是 <code>unsigned</code> 还是 <code>int</code>，所以它知道该看哪个标志。C 语言里 <code>unsigned</code> 溢出是<b>定义明确</b>的回绕（看 CF），而 <code>int</code> 溢出是 <b>UB</b>（看 OF）。</div>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">5. 乘法器为什么不能像加法器一样「一次算完」？</div>
+      <div class="a">能，而且现代 CPU 就是一次算完的（阵列乘法器）。区别在于<b>面积</b>：<br>· n 位加法器 ≈ n 个全加器<br>· n 位阵列乘法器 ≈ n² 个全加器<br>64 位乘法器要 4096 个全加器，面积是加法器的 64 倍。所以只有高性能 CPU 才做全并行，单片机仍然循环做。</div>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">6. 「浮点运算比整数慢」是真的吗？</div>
+      <div class="a"><b>以前是，现在基本不是。</b>现代 CPU 有独立的浮点单元（FPU），加法和乘法都能 1 个周期出结果（延迟略高，3~5 周期）。真正的差别在：<br>· <b>除法</b>：浮点除仍然很慢（20+ 周期）<br>· <b>类型转换</b>：int↔float 要额外的转换指令<br>· <b>精度</b>：double 比 float 慢一点（位宽大）<br>所以「整数一定比浮点快」是过时印象，具体要看运算类型。</div>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">7. 为什么 GPU 算得比 CPU 快？它用了更厉害的加法器吗？</div>
+      <div class="a">不是。<b>GPU 的单个运算单元比 CPU 简单得多</b>（没有复杂的乱序执行、预测），但它有<b>几千个</b>。CPU 是「几个博士生」，GPU 是「几千个小学生」——<b>矩阵乘法这种「同样的操作重复几百万次」的任务，小学生人多就赢了</b>；而「复杂的串行逻辑」还是博士生强。<br>所以 GPU 快在<b>并行度</b>，不在单次运算的速度。</div>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">8. 这一讲有哪些是必考的？</div>
+      <div class="a">按频率排：① <b>全加器的逻辑表达式与真值表</b>（必考）；② <b>半加器/全加器的组成关系</b>；③ <b>串行进位的延迟计算</b>；④ <b>超前进位的 G/P 定义与 C 的展开式</b>（大题常考）；⑤ <b>补码加减法 + 溢出判断（CF/OF）</b>；⑥ <b>原码一位乘的步骤</b>；⑦ <b>浮点加减四步与对阶方向</b>。这一讲的 8 道自测正好覆盖。</div>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">9. 学完这一讲，下一讲会讲什么？</div>
+      <div class="a">下一讲是 <b>④ 存储系统</b>：SRAM 和 DRAM 的存储单元长什么样、为什么 DRAM 要刷新、存储器怎么扩展（位扩展/字扩展）、以及存储器和 CPU 怎么连（地址译码）。<br>它和第 5 讲（Cache）是一对——<b>第 4 讲解决「内存怎么造」，第 5 讲解决「怎么让它看起来很快」</b>。</div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var isSub = false;
+  var aEl = document.getElementById('aVal');
+  var bEl = document.getElementById('bVal');
+  var outEl = document.getElementById('aluOut');
+  var btnAdd = document.getElementById('opAdd');
+  var btnSub = document.getElementById('opSub');
+
+  function clamp4(v) {
+    v = parseInt(v, 10);
+    if (isNaN(v)) return 0;
+    if (v < 0) return 0;
+    if (v > 15) return 15;
+    return v;
+  }
+
+  function bit(v, i) {
+    return (v >> i) & 1;
+  }
+
+  function cell(txt, cls) {
+    return '<td' + (cls ? ' class="' + cls + '"' : '') + '>' + txt + '</td>';
+  }
+
+  function render() {
+    var a = clamp4(aEl.value);
+    var b = clamp4(bEl.value);
+    var sub = isSub;
+
+    // 减法：B 取反（低 4 位），最低位进位 = 1
+    var bEff = sub ? ((~b) & 0xF) : b;
+    var c = sub ? 1 : 0;
+
+    var rows = [];
+    var result = 0;
+    for (var i = 0; i < 4; i++) {
+      var ai = bit(a, i);
+      var bi = bit(bEff, i);
+      var sum = ai + bi + c;
+      var si = sum & 1;
+      var co = (sum >> 1) & 1;
+      rows.push({ a: ai, b: bi, cin: c, s: si, cout: co });
+      result |= si << i;
+      c = co;
+    }
+
+    // CF 的语义是「无符号运算出问题了」：
+    //   加法：就是最高位进位 C₄
+    //   减法：C₄=1 表示「够减、没借位」，所以取反才是「借位」
+    var cf = sub ? (c ^ 1) : c;
+    var zf = result === 0 ? 1 : 0;
+    var sf = bit(result, 3);
+    var of = rows[3].cin ^ rows[3].cout;       // C3 XOR C4
+
+    // 表头：位 3 → 位 0
+    var html = '<table class="bitgrid"><tr><th></th>' +
+      '<th>位 3</th><th>位 2</th><th>位 1</th><th>位 0</th><th>十进制</th></tr>';
+
+    // A 行
+    html += '<tr><td class="lab">A</td>';
+    for (var i = 3; i >= 0; i--) html += cell(bit(a, i), bit(a, i) ? 'one' : 'zero');
+    html += '<td class="lab" style="width:auto">' + a + '</td></tr>';
+
+    // B 行（减法时显示取反后的值）
+    html += '<tr><td class="lab">B' + (sub ? '′' : '') + '</td>';
+    for (var i = 3; i >= 0; i--) html += cell(bit(bEff, i), bit(bEff, i) ? 'one' : 'zero');
+    html += '<td class="lab" style="width:auto">' + (sub ? bEff + '（~' + b + '）' : b) + '</td></tr>';
+
+    // 进位链
+    html += '<tr><td class="lab">C<sub>in</sub></td>';
+    for (var i = 3; i >= 0; i--) {
+      html += cell(rows[i].cin, rows[i].cin ? 'carry' : 'carry0');
+    }
+    html += '<td class="lab" style="width:auto">C₀=' + (sub ? 1 : 0) + '</td></tr>';
+
+    // 结果
+    html += '<tr><td class="lab">S</td>';
+    for (var i = 3; i >= 0; i--) html += cell(rows[i].s, 'res');
+    html += '<td class="lab" style="width:auto">' + result + '</td></tr>';
+
+    html += '</table>';
+
+    // 标志位
+    html += '<div class="flags">' +
+      '<div class="f' + (cf ? ' on' : '') + '"><div class="kk">CF 进位</div><div class="vv">' + cf + '</div></div>' +
+      '<div class="f' + (zf ? ' on' : '') + '"><div class="kk">ZF 零</div><div class="vv">' + zf + '</div></div>' +
+      '<div class="f' + (sf ? ' on' : '') + '"><div class="kk">SF 符号</div><div class="vv">' + sf + '</div></div>' +
+      '<div class="f' + (of ? ' on' : '') + '"><div class="kk">OF 溢出</div><div class="vv">' + of + '</div></div>' +
+      '</div>';
+
+    // 解释
+    var unsignedVal = result;
+    var signedVal = sf ? result - 16 : result;
+    var expr = sub
+      ? a + ' − ' + b + ' = ' + (a - b)
+      : a + ' + ' + b + ' = ' + (a + b);
+
+    var say = '<div class="co-say">';
+    say += '<b>' + expr + '</b>（真实结果）　→　4 位里存下的是 <code>' +
+      result.toString(2).padStart(4, '0') + '</code>：' +
+      '<b>无符号 ' + unsignedVal + '</b>，<b>补码 ' + signedVal + '</b>。<br>';
+
+    if (sub) {
+      say += '减法走的是补码加法：B 取反成 <code>' + bEff.toString(2).padStart(4, '0') +
+        '</code>，最低位进位补 1。';
+    } else {
+      say += '加法直接把两行相加，进位链从最低位往上传。';
+    }
+
+    if (cf && of) {
+      say += '<br><b>CF=1 且 OF=1</b>：无符号和有符号都装不下了。';
+    } else if (cf) {
+      say += '<br><b>CF=1</b>：无符号装不下（超过 15 或发生借位），但按补码看是对的。';
+    } else if (of) {
+      say += '<br><b>OF=1</b>：有符号溢出（正+正得负，或负+负得正），但无符号角度没超范围。';
+    } else {
+      say += '<br>两个标志都是 0：这次运算没有溢出。';
+    }
+    if (zf) say += '　<b>ZF=1</b>：结果恰好是 0。';
+    say += '</div>';
+
+    outEl.innerHTML = html + say;
+  }
+
+  function setOp(sub) {
+    isSub = sub;
+    btnAdd.className = sub ? '' : 'on';
+    btnSub.className = sub ? 'on' : '';
+    render();
+  }
+
+  if (aEl) {
+    aEl.addEventListener('input', render);
+    bEl.addEventListener('input', render);
+    btnAdd.addEventListener('click', function () { setOp(false); });
+    btnSub.addEventListener('click', function () { setOp(true); });
+    render();
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+{
+  "enabled": true,
+  "defaultDays": 30,
+  "benefits": {
+    "translationCourse": true,
+    "extensionFull": true,
+    "courseHighlight": true,
+    "extFavorite": true,
+    "expCap": true,
+    "appearancePro": true
+  },
+  "levels": {
+    "normal": {
+      "dailyExpCap": 200
+    },
+    "vip": {
+      "dailyExpCap": 400
+    },
+    "admin": {
+      "dailyExpCap": 400
+    }
+  },
+  "extensionPreviewRatio": 0.2,
+  "vipCourseModules": [
+    "翻译"
+  ],
+  "appearanceFreeGradients": [
+    "sky",
+    "azure",
+    "tiffany",
+    "mint",
+    "lime",
+    "sunny",
+    "peach",
+    "sakura",
+    "mauve",
+    "frost",
+    "white",
+    "rainbow"
+  ],
+  "normalAppearance": {
+    "gradientBg": "white",
+    "heroTheme": "white",
+    "themeColor": "#5b7c99"
+  }
+}

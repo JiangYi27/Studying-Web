@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1120" width="800" height="1120" role="img" aria-label="星火四级大纲词汇表 封面">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.6" y2="1">
+      <stop offset="0" stop-color="#1B2A4A"/>
+      <stop offset="1" stop-color="#101A30"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8A6A2C"/>
+      <stop offset="0.35" stop-color="#E7D19A"/>
+      <stop offset="0.6" stop-color="#C9A24B"/>
+      <stop offset="1" stop-color="#8A6A2C"/>
+    </linearGradient>
+    <pattern id="lattice" width="28" height="28" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <path d="M14 0 L28 14 L14 28 L0 14 Z" fill="none" stroke="#C9A24B" stroke-width="0.7"/>
+      <circle cx="14" cy="14" r="1.1" fill="#C9A24B"/>
+    </pattern>
+  </defs>
+
+  <rect width="800" height="1120" fill="url(#bg)"/>
+  <rect x="44" y="44" width="712" height="1032" fill="url(#lattice)" opacity=".055"/>
+
+  <rect x="28" y="28" width="744" height="1064" fill="none" stroke="url(#gold)" stroke-width="3"/>
+  <rect x="40" y="40" width="720" height="1040" fill="none" stroke="#C9A24B" stroke-width="0.9" opacity=".5"/>
+  <rect x="44" y="44" width="712" height="1032" fill="none" stroke="#C9A24B" stroke-width="1.4" opacity=".85"/>
+  <path d="M78 44 L54 44 Q44 44 44 54 L44 78" fill="none" stroke="url(#gold)" stroke-width="2" stroke-linecap="round"/>
+    <path d="M71 51 L60 51 Q51 51 51 60 L51 71" fill="none" stroke="#C9A24B" stroke-width="1" opacity=".55" stroke-linecap="round"/>
+    <circle cx="94" cy="94" r="3.2" fill="#C9A24B" opacity=".75"/>
+  <path d="M722 44 L746 44 Q756 44 756 54 L756 78" fill="none" stroke="url(#gold)" stroke-width="2" stroke-linecap="round"/>
+    <path d="M729 51 L740 51 Q749 51 749 60 L749 71" fill="none" stroke="#C9A24B" stroke-width="1" opacity=".55" stroke-linecap="round"/>
+    <circle cx="706" cy="94" r="3.2" fill="#C9A24B" opacity=".75"/>
+  <path d="M78 1076 L54 1076 Q44 1076 44 1066 L44 1042" fill="none" stroke="url(#gold)" stroke-width="2" stroke-linecap="round"/>
+    <path d="M71 1069 L60 1069 Q51 1069 51 1060 L51 1049" fill="none" stroke="#C9A24B" stroke-width="1" opacity=".55" stroke-linecap="round"/>
+    <circle cx="94" cy="1026" r="3.2" fill="#C9A24B" opacity=".75"/>
+  <path d="M722 1076 L746 1076 Q756 1076 756 1066 L756 1042" fill="none" stroke="url(#gold)" stroke-width="2" stroke-linecap="round"/>
+    <path d="M729 1069 L740 1069 Q749 1069 749 1060 L749 1049" fill="none" stroke="#C9A24B" stroke-width="1" opacity=".55" stroke-linecap="round"/>
+    <circle cx="706" cy="1026" r="3.2" fill="#C9A24B" opacity=".75"/>
+
+  <text x="400" y="520" text-anchor="middle" font-family="Georgia,'Times New Roman','Songti SC',serif" font-size="300" fill="#C9A24B" opacity=".05" letter-spacing="6">V</text>
+
+  <g>
+    <rect x="296" y="110" width="208" height="46" rx="23" fill="none" stroke="url(#gold)" stroke-width="1.6"/>
+    <path d="M278 133 l9 -8 l9 8 l-9 8 Z" fill="#C9A24B" opacity=".85"/>
+    <path d="M504 133 l9 -8 l9 8 l-9 8 Z" fill="#C9A24B" opacity=".85"/>
+    <text x="400" y="141" text-anchor="middle" font-family="'Songti SC','STSong','SimSun','Source Han Serif SC','Noto Serif SC',Georgia,'Times New Roman',serif" font-size="23" font-weight="600" fill="#E7D19A" letter-spacing="8">四级</text>
+  </g>
+
+  <text x="400" y="528.0" text-anchor="middle" font-family="'Songti SC','STSong','SimSun','Source Han Serif SC','Noto Serif SC',Georgia,'Times New Roman',serif" font-size="64" font-weight="600" fill="#F4EDDE" letter-spacing="2">星火四级</text>
+  <text x="400" y="611.2" text-anchor="middle" font-family="'Songti SC','STSong','SimSun','Source Han Serif SC','Noto Serif SC',Georgia,'Times New Roman',serif" font-size="64" font-weight="600" fill="#F4EDDE" letter-spacing="2">大纲词汇表</text>
+
+  <g opacity=".9">
+    <line x1="268" y1="700" x2="384" y2="700" stroke="#C9A24B" stroke-width="1.2"/>
+    <line x1="416" y1="700" x2="532" y2="700" stroke="#C9A24B" stroke-width="1.2"/>
+    <path d="M400 691 l9 9 l-9 9 l-9 -9 Z" fill="#E7D19A"/>
+  </g>
+
+  <text x="400" y="752" text-anchor="middle" font-family="Georgia,'Times New Roman','Songti SC',serif" font-size="16" fill="#BCB29B" letter-spacing="3.4">CET-4  COLLEGE ENGLISH TEST</text>
+
+  <line x1="280" y1="872" x2="520" y2="872" stroke="#C9A24B" stroke-width="0.9" opacity=".55"/>
+
+  <text x="400" y="916" text-anchor="middle" font-family="Georgia,'Times New Roman','Songti SC',serif" font-size="14" fill="#C9A24B" opacity=".85" letter-spacing="5">WORDS</text>
+  <text x="400" y="968" text-anchor="middle" font-family="Georgia,'Times New Roman','Songti SC',serif" font-size="46" font-weight="700" fill="#E7D19A" letter-spacing="1">4,538</text>
+  <text x="400" y="1012" text-anchor="middle" font-family="'Songti SC','STSong','SimSun','Source Han Serif SC','Noto Serif SC',Georgia,'Times New Roman',serif" font-size="16" fill="#BCB29B" letter-spacing="1">音标 99%　·　例句 98.2%</text>
+  
+</svg>

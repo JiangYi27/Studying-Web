@@ -1,0 +1,1115 @@
+/* ================================================================
+   共享 Markdown 渲染样式（课程学习 / 拓展阅读 / 资料库 三页共用）
+   -----------------------------------------------------------------
+   固定配色、自成一套阅读 UI：所有令牌收在 .markdown-body 作用域内，
+   不引用 --accent / --font-size / --surface 等全局变量，
+   主题色、字号、透明度等设置的变化都不影响正文渲染。
+   ================================================================ */
+.markdown-body {
+  /* ---- 中性色：与主题无关，始终固定（正文/标题/分割线/表格边框）---- */
+  --md-ink: #2b2f36;            /* 正文 */
+  --md-ink-strong: #1a1d2e;     /* 标题 */
+  --md-ink-soft: #6b7280;       /* 次要文字 */
+  --md-line: #e6e8ec;           /* 分割线 / 表格边框 */
+
+  /* ---- 品牌色族：**跟随站点主题色 --accent** ----
+     2026-10-03 起不再写死靛蓝。原来文档区是固定靛蓝、界面是主题色，
+     换色后就会出现「按钮红、正文链接蓝、表格表头靛蓝」三套色。
+     全部由 --accent 派生，深浅档用 color-mix 控制饱和度，避免高饱和色大面积铺开。 */
+  --md-brand: var(--accent, #4338ca);
+  --md-brand-deep: color-mix(in srgb, var(--accent, #4338ca) 78%, #000);
+  --md-brand-light: color-mix(in srgb, var(--accent, #4338ca) 55%, #fff);
+  --md-brand-soft: color-mix(in srgb, var(--accent, #4338ca) 9%, #fff);
+  --md-brand-line: rgba(var(--accent-rgb, 67, 56, 202), .22);
+  --md-link: color-mix(in srgb, var(--accent, #4338ca) 86%, #000);
+
+  --md-code-bg: #0f172a;        /* 代码块底（固定深色） */
+
+  font-size: 15px;
+  line-height: 1.85;
+  color: var(--md-ink);
+  word-break: break-word;
+  font-variant-numeric: tabular-nums;
+}
+.markdown-body > :first-child { margin-top: 0; }
+.markdown-body > :last-child { margin-bottom: 0; }
+
+/* ---- 标题层级：字重与字号区分，去掉竖线 / 整行下划线等重装饰 ---- */
+.markdown-body h1,
+.markdown-body h2,
+.markdown-body h3,
+.markdown-body h4,
+.markdown-body h5,
+.markdown-body h6 {
+  color: var(--md-ink-strong);
+  font-weight: 700;
+  line-height: 1.45;
+  margin: 1.7em 0 .65em;
+  letter-spacing: -0.01em;
+}
+/* h1 文档主标题：唯一保留整行底线 */
+.markdown-body h1 {
+  font-size: 25px;
+  margin-top: .6em;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--md-line);
+}
+/* h2 章节标题：短渐变圆角条代替整行下划线，轻盈有节奏 */
+.markdown-body h2 {
+  font-size: 19px;
+  padding-bottom: 9px;
+  position: relative;
+}
+.markdown-body h2::after {
+  content: '';
+  position: absolute;
+  left: 1px;
+  bottom: 0;
+  width: 44px;
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--md-brand), var(--md-brand-light));
+}
+/* h3 小节标题：纯排版层级，无装饰 */
+.markdown-body h3 { font-size: 16.5px; }
+/* 易错类标题（含「易混 / 易错 / 陷阱 / 注意」，由 md-enhance.js 打标）：文字与短条转暖色 */
+.markdown-body h2.md-warn { color: #a8382c; }
+.markdown-body h2.md-warn::after { background: linear-gradient(to right, #d64b3e, #f0a06a); }
+.markdown-body h3.md-warn { color: #a8382c; }
+/* h4 / h5 / h6：逐级缩小，墨色渐弱 */
+.markdown-body h4 { font-size: 15px; }
+.markdown-body h5 { font-size: 14px; color: var(--md-ink-soft); }
+.markdown-body h6 {
+  font-size: 13px;
+  color: var(--md-ink-soft);
+  font-weight: 600;
+}
+
+/* ---- 段落 / 行内元素 ---- */
+.markdown-body p { margin: .75em 0; }
+/* ---- 链接：不用下划线（中文里淡色下划线像没擦干净的线），改「淡底色 + 字重」----
+   颜色跟随站点主题色 --md-link（见 .markdown-body 里的定义），与界面里的可点元素同色。 */
+.markdown-body a {
+  color: var(--md-link);
+  text-decoration: none;
+  font-weight: 500;
+  background: color-mix(in srgb, var(--accent, #4338ca) 9%, transparent);
+  border-radius: 4px;
+  padding: 1px 4px;
+  margin: 0 -4px;
+  transition: color .15s, background .15s;
+}
+.markdown-body a:hover {
+  color: color-mix(in srgb, var(--accent, #4338ca) 72%, #000);
+  background: color-mix(in srgb, var(--accent, #4338ca) 18%, transparent);
+}
+/* 表格里链接成片出现，底色收窄，避免整列显花 */
+.markdown-body .md-table-wrap a { padding: 1px 3px; margin: 0 -3px; }
+/* ---- 粗体语义色（class 由 md-enhance.js 打标，见该文件第 3b 步）----
+   五类：规则结论 / 要背的形态 / 禁用易错 / 连接词 / 例句重点。
+   分级强度是关键：规则只换色不铺底，否则整页都是色块等于没有重点；
+   只有「要背的」和「禁用」才给淡底。 */
+.markdown-body strong { color: var(--md-ink-strong); font-weight: 700; }
+/* ① 规则结论 —— 靛蓝，只变色 */
+.markdown-body strong.k-rule { color: #1e3a8a; }
+/* ② 要背的形态（to V / Ving / Ven）—— 绿字 + 淡绿底 */
+.markdown-body strong.k-key { color: #0b6b52; background: #e2f6ee; padding: 0 3px; border-radius: 3px; }
+/* ③ 禁用 / 易错 —— 红字 + 淡红底 */
+.markdown-body strong.k-warn { color: #a12f24; background: #fdeceb; padding: 0 3px; border-radius: 3px; }
+/* ④ 连接词 —— 紫斜体 */
+.markdown-body strong.k-conn { color: #6b2c9e; font-style: italic; }
+/* ⑤ 例句里的重点词 —— 墨字 + 黄色下划线（不铺底，避免整句被染色） */
+.markdown-body strong.k-ex { color: var(--md-ink-strong); border-bottom: 2px solid #f0b429; }
+/* 表格内只换色、不铺底、不加下划线：速查表列已经很密，铺底会糊 */
+.markdown-body .md-table-wrap strong.k-key,
+.markdown-body .md-table-wrap strong.k-warn,
+.markdown-body .md-table-wrap strong.k-ex { background: none; padding: 0; border-bottom: none; }
+.markdown-body .md-table-wrap strong.k-ex { color: #7a4a00; }
+/* 标题里的粗体不上色（标题本身已有层级，再上色会打架） */
+.markdown-body h1 strong, .markdown-body h2 strong, .markdown-body h3 strong,
+.markdown-body h4 strong, .markdown-body h5 strong, .markdown-body h6 strong,
+.markdown-body th strong { background: none; padding: 0; border-bottom: none; color: inherit; font-style: normal; }
+.markdown-body del { color: #c0392b; text-decoration-color: rgba(192, 57, 43, .45); }
+/* ==高亮== ：荧光笔效果（只染文字下缘，不整块铺色），与 k-ex 的黄下划线同一色系 */
+.markdown-body mark {
+  background: linear-gradient(transparent 58%, #ffe08a 58%);
+  color: inherit;
+  padding: 0 2px;
+  border-radius: 2px;
+}
+.markdown-body kbd {
+  font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+  font-size: 12px;
+  color: #374151;
+  background: #f9fafb;
+  border: 1px solid #d1d5db;
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  padding: 1px 6px;
+}
+
+/* ---- 行内代码：固定靛蓝淡染（替换旧版 Bootstrap 粉红） ---- */
+.markdown-body code {
+  font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, 'Courier New', monospace;
+  font-size: 13px;
+  background: var(--md-brand-soft);
+  color: var(--md-brand);
+  border: 1px solid var(--md-brand-line);
+  padding: 1px 6px;
+  border-radius: 5px;
+}
+
+/* ---- 代码块：固定深色底 + 语法高亮 + 语言标签 + 复制按钮 ---- */
+.markdown-body pre {
+  position: relative;
+  background: var(--md-code-bg);
+  color: #e2e8f0;
+  padding: 16px;
+  border-radius: 10px;
+  overflow-x: auto;
+  margin: 1.1em 0;
+  font-size: 13px;
+  line-height: 1.65;
+}
+.markdown-body pre.md-pre { padding-top: 38px; } /* 顶部留出标签 / 按钮位置 */
+.markdown-body pre code {
+  background: transparent;
+  color: inherit;
+  border: 0;
+  padding: 0;
+  font-size: inherit;
+}
+.markdown-body pre code::selection,
+.markdown-body pre::selection,
+.markdown-body pre code span::selection { background: rgba(var(--accent-rgb), 0.45); }
+
+/* 语言标签（md-enhance.js 注入） */
+.markdown-body .md-lang {
+  position: absolute;
+  top: 8px;
+  left: 12px;
+  font-size: 11px;
+  line-height: 18px;
+  font-weight: 600;
+  letter-spacing: .4px;
+  color: #94a3b8;
+  background: rgba(148, 163, 184, 0.15);
+  padding: 1px 9px;
+  border-radius: 999px;
+  pointer-events: none;
+}
+/* 复制按钮（md-enhance.js 注入） */
+.markdown-body .md-copy-btn {
+  position: absolute;
+  top: 6px;
+  right: 10px;
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 18px;
+  font-weight: 600;
+  color: #cbd5e1;
+  background: rgba(148, 163, 184, 0.16);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 6px;
+  padding: 2px 10px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity .15s, background .15s, color .15s;
+}
+.markdown-body pre:hover .md-copy-btn,
+.markdown-body .md-copy-btn:focus-visible { opacity: 1; }
+.markdown-body .md-copy-btn:hover { color: #fff; background: rgba(148, 163, 184, 0.3); }
+.markdown-body .md-copy-btn.copied {
+  opacity: 1;
+  color: #fff;
+  background: #22c55e;
+  border-color: #22c55e;
+}
+
+/* ---- 字符画图示（流程图等）：纸面样式，与代码块视觉区分 ---- */
+.markdown-body pre.md-diagram {
+  background-color: #fbfcfe;
+  background-image:
+    linear-gradient(rgba(79, 70, 229, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(79, 70, 229, 0.05) 1px, transparent 1px);
+  background-size: 12px 12px;
+  color: var(--md-ink-strong);
+  border: 1px solid var(--md-line);
+  font-size: 14px;
+}
+/* 行高用固定像素：中文 span 放大后不撑开行距 */
+.markdown-body pre.md-diagram code { line-height: 24px; }
+.markdown-body pre.md-diagram .md-lang {
+  color: #059669;
+  background: rgba(16, 185, 129, 0.12);
+}
+.markdown-body pre.md-diagram .md-copy-btn {
+  color: #64748b;
+  background: rgba(100, 116, 139, 0.1);
+  border-color: rgba(100, 116, 139, 0.28);
+}
+.markdown-body pre.md-diagram .md-copy-btn:hover { color: #1e293b; background: rgba(100, 116, 139, 0.18); }
+
+/* ---- Mermaid 图（```mermaid 代码块按需渲染为 SVG） ---- */
+.markdown-body .md-mermaid {
+  margin: 1.1em 0;
+  padding: 18px 16px;
+  background: #fbfcfe;
+  border: 1px solid var(--md-line);
+  border-radius: 10px;
+  overflow-x: auto;
+  text-align: center;
+}
+.markdown-body .md-mermaid svg { max-width: 100%; height: auto; }
+
+/* ---- 语法高亮配色（highlight.js token，固定不跟主题） ---- */
+.markdown-body .hljs-comment,
+.markdown-body .hljs-quote { color: #94a3b8; font-style: italic; }
+.markdown-body .hljs-keyword,
+.markdown-body .hljs-selector-tag,
+.markdown-body .hljs-built_in,
+.markdown-body .hljs-meta { color: #7dd3fc; }
+.markdown-body .hljs-string,
+.markdown-body .hljs-regexp,
+.markdown-body .hljs-addition { color: #86efac; }
+.markdown-body .hljs-number,
+.markdown-body .hljs-literal { color: #fbbf24; }
+.markdown-body .hljs-title,
+.markdown-body .hljs-section { color: #f0abfc; }
+.markdown-body .hljs-type,
+.markdown-body .hljs-class .hljs-title { color: #fdba74; }
+.markdown-body .hljs-attr,
+.markdown-body .hljs-attribute,
+.markdown-body .hljs-variable,
+.markdown-body .hljs-template-variable { color: #e2e8f0; }
+.markdown-body .hljs-symbol,
+.markdown-body .hljs-bullet,
+.markdown-body .hljs-link { color: #f472b6; }
+
+/* ---- 列表（含 GFM 任务列表 checkbox） ---- */
+.markdown-body ul,
+.markdown-body ol { padding-left: 1.6em; margin: .6em 0; }
+.markdown-body li { margin: .3em 0; }
+.markdown-body li > ul,
+.markdown-body li > ol { margin: .2em 0; }
+.markdown-body li::marker { color: var(--md-brand); }
+.markdown-body input[type='checkbox'] {
+  accent-color: var(--md-brand);
+  width: 14px;
+  height: 14px;
+  vertical-align: -2px;
+  margin-right: 4px;
+}
+
+/* ---- 提示块：去掉左侧彩色竖线（那种"AI 味"主要来自它），做成整块卡片 ---- */
+.markdown-body blockquote {
+  margin: 1.1em 0;
+  padding: 14px 18px;
+  background: #f7f8fb;
+  border: 1px solid #eaedf4;
+  color: #4a5163;
+  border-radius: 10px;
+}
+/* 警示类提示块（含 ⚠️ / 注意 / 易错 / 陷阱，由 md-enhance.js 打标）：整块转暖色，和普通提示区分开 */
+.markdown-body blockquote.md-caution {
+  background: #fdf7f5;
+  border-color: #f3d6cf;
+  color: #7c4a41;
+}
+.markdown-body blockquote p:first-child { margin-top: 0; }
+.markdown-body blockquote p:last-child { margin-bottom: 0; }
+
+/* ---- 表格：统一成一套边框（原来 wrap 内与兜底两套规则打架，上边框比其余三边还浅）---- */
+.markdown-body .md-table-wrap {
+  overflow-x: auto;
+  margin: 1.1em 0;
+  border: 1px solid #c9d1e0;        /* 外框：比单元格深一档，有"盒子"感 */
+  border-radius: 8px;
+}
+.markdown-body .md-table-wrap table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 0;
+  font-size: 14px;
+}
+.markdown-body .md-table-wrap th,
+.markdown-body .md-table-wrap td {
+  border: 1px solid #d5dbe6;        /* 单元格网格：白底上清晰可见 */
+  padding: 10px 14px;
+  text-align: left;
+  white-space: nowrap;
+}
+.markdown-body .md-table-wrap th {
+  background: var(--md-brand-soft);
+  color: var(--md-brand-deep);
+  border-color: color-mix(in srgb, var(--accent, #4338ca) 16%, #dfe4ec);            /* 表头边框再深一档 */
+  font-weight: 600;
+}
+.markdown-body .md-table-wrap td { border-top: 1px solid #d5dbe6; }
+.markdown-body .md-table-wrap tbody tr:nth-child(even) td { background: #fafbfd; }
+.markdown-body .md-table-wrap tbody tr { transition: background .12s; }
+.markdown-body .md-table-wrap tbody tr:hover td { background: #f1f4fc; }
+/* 未被 JS 包裹的兜底表格样式（enhance 未执行时不至于裸奔）—— 与上面保持同一套观感 */
+.markdown-body table {
+  border-collapse: collapse;
+  margin: 1.1em 0;
+  width: 100%;
+  font-size: 14px;
+  border: 1px solid #c9d1e0;
+}
+.markdown-body table th,
+.markdown-body table td {
+  border: 1px solid #d5dbe6;
+  padding: 10px 14px;
+  text-align: left;
+}
+.markdown-body table th {
+  background: var(--md-brand-soft);
+  color: var(--md-brand-deep);
+  border-color: color-mix(in srgb, var(--accent, #4338ca) 16%, #dfe4ec);
+  font-weight: 600;
+}
+
+/* ---- 手机端表格适配（2026-11-30，课程与拓展共用） ----
+   桌面端 th/td 的 white-space:nowrap 是为了表格整齐；到手机上就变成「2 列表撑到 1022px、
+   一列 894px，只能横滑看一小段」。
+   md-enhance 会按列数把列数写进 style 的 --cols，表格最小宽度按「内容」算：
+     · 每列保底 5 个汉字宽（见下面 td 的 min-width），整表下限 = 列数 × 87px
+     · 下限塞得进容器 → 100% 贴合，不用横滑（4 列刚好属于这种）
+     · 塞不进 → 撑到下限横向滚动（5 列以上），而不是把中文压成一字一行
+     · 表头保持单行（nowrap + keep-all），避免「部位 / 步骤」被压成竖排 */
+@media (max-width: 900px) {
+  .markdown-body .md-table-wrap th,
+  .markdown-body .md-table-wrap td {
+    white-space: normal;
+    /* ⛔ 不能用 word-break:break-word：它等于 overflow-wrap:anywhere，但会同时
+       把「列的最小内容宽度」降到 1 个字，于是所有英文单词都会被劈开。
+       这里用 anywhere 但**靠下面的 min-width:87px 和 md-enhance 按最长单词算的列宽
+       兜住**：列宽永远 ≥ 最长单词，普通单词断不了；只有像
+       「a/an/the/and/but/or/nor」这种一整串没有空格的超长片段才会在列内换行
+       （以前 break-word 不改变 min-content，这类长串会把一列硬撑到 408px，
+        整张表平白多滚 225px）。 */
+    word-break: normal;
+    overflow-wrap: anywhere;
+    hyphens: none;
+    /* 每列最低可读宽度 ≈ 5 个汉字。
+       ⛔ 单位必须是 px 且要把 padding 算进来：table-cell 的 min-width 在 Chrome 里
+          是 **border-box** 语义（实测 min-width:62.5px → 列宽 65px，内容只剩 42px
+          ≈ 3 个汉字）。87 = 13px × 5 字 + 左右 padding 20 + 边框 2。
+       缺了这条，auto 布局会把短列压到 min-content（一个字宽），出现
+       「一句话一行只剩两个字、要五六行才读完」；长句列则吃掉整行宽度。
+       下面单独写一条并排除收藏列 —— 收藏列是 26px 书签图标 + 34px 宽度，
+       跟着吃 87px 的话，6 列表平白多滚 47px，而且那一格空空荡荡。 */
+    padding: 8px 10px;
+    font-size: 13px;
+    line-height: 1.55;
+  }
+  .markdown-body .md-table-wrap th:not(.ext-fav-th),
+  .markdown-body .md-table-wrap td:not(.ext-fav-cell) {
+    min-width: 87px;
+  }
+  .markdown-body .md-table-wrap th {
+    /* ⛔ 表头原来写 nowrap：中文长表头（「这句话应该怎么译才不生硬」= 13 字）
+       会把整列撑到 180px，3 列的表格因此全部整表横滚（实测 264 张里 236 张）。
+       现在每列有 87px 保底、文字不会被压成竖排，表头可以安全换行 ——
+       宁可表头两行，也不要整张表左右滑。
+       真需要单行的短表头（「词性」「部位」）用 .ext-nowrap 单独锁。 */
+    white-space: normal;
+    word-break: normal;
+    overflow-wrap: break-word;
+    font-size: 12.5px;
+  }
+  .markdown-body .md-table-wrap table {
+    width: 100%;
+    /* 表格最小宽度 = 「每列至少 5 个汉字 + 内边距」，但不超过容器宽时就贴合。
+       --cols 由 md-enhance 写进 style（数据列数），--fav 是拓展阅读的收藏列数
+       （它只占 40px，不能按数据列的 87px 算，否则整表白多一条横滑）。
+       87px = 13px 字号 × 5 字 + 左右 padding 20 + 边框 2，与下面 td 的 min-width 对齐。
+       为什么不再按列数拍死 400 / 480 / 560：
+         · 4 列 × 87px = 348px，本来就塞得进 362px 的屏，却被 400px 逼着横向滑；
+         · 5 列 435px 又比 560px 少滚一大截。按内容算才是对的。
+       列宽不够时宁可横滑，也不让中文被压成「一行两个字」。 */
+    min-width: max(100%, calc(var(--cols, 1) * 87px + var(--fav, 0) * 40px));
+  }
+}
+
+/* ---- 图片：点击放大（md-enhance.js 注入遮罩） ---- */
+.markdown-body img {
+  max-width: 100%;
+  border-radius: 8px;
+  margin: .8em 0;
+  cursor: zoom-in;
+  transition: box-shadow .2s;
+}
+.markdown-body img:hover { box-shadow: 0 4px 16px rgba(15, 23, 42, 0.12); }
+.md-img-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(15, 23, 42, 0.82);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: zoom-out;
+  animation: mdFadeIn .18s ease;
+}
+.md-img-modal img {
+  max-width: 90vw;
+  max-height: 90vh;
+  border-radius: 8px;
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.4);
+}
+@keyframes mdFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ---- 水平线 ---- */
+.markdown-body hr {
+  margin: 2em 0;
+  border: none;
+  border-top: 1px solid var(--md-line);
+}
+
+/* ---- PDF 在线预览（extensionModel 对 .pdf 返回的内嵌 iframe） ---- */
+.markdown-body .pdf-viewer {
+  display: block;
+  width: 100%;
+  height: 78vh;
+  min-height: 480px;
+  margin: 0 auto;
+  border: 1px solid var(--md-line, #e2e8f0);
+  border-radius: 10px;
+  background: #525659; /* 与主流 PDF 查看器的深色工作区一致，观感更接近原生 */
+}
+
+/* ==================== 交互练习（.md-quiz）====================
+   结构由后端 :::quiz 块渲染：.md-quiz > .mq-stem / .mq-opts > .mq-o / .mq-why
+   可点、判对错、锁定、计分的行为在 md-enhance.js 的 enhanceQuizzes()。
+   设计原则：解析默认不显示，答题后才出现 —— 避免"看着答案做不出题"。 */
+.markdown-body .mq-host { display: block; }
+.markdown-body .mq-host:empty { display: none; }
+
+.markdown-body .md-quiz {
+  margin: 16px 0;
+  padding: 15px 17px;
+  background: #f8f9fc;
+  border: 1px solid #e6e9f0;
+  border-radius: 12px;
+}
+.markdown-body .mq-stem {
+  margin: 0 0 12px;
+  font-weight: 600;
+  color: var(--md-ink-strong);
+  line-height: 1.7;
+}
+.markdown-body .mq-hint {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--md-ink-soft);
+}
+/* ---- 选项 ---- */
+.markdown-body .mq-opts { display: grid; gap: 7px; }
+.markdown-body .mq-o {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 13px;
+  background: #fff;
+  border: 1px solid #dfe3ec;
+  border-radius: 9px;
+  cursor: pointer;
+  font-size: 14.5px;
+  line-height: 1.6;
+  transition: border-color .14s, background .14s, box-shadow .14s;
+}
+.markdown-body .mq-o:hover { border-color: #a5b0e8; background: #f5f7ff; }
+.markdown-body .mq-o:focus-visible { outline: 2px solid var(--md-brand); outline-offset: 2px; }
+.markdown-body .mq-key {
+  flex: none;
+  width: 22px; height: 22px;
+  border-radius: 6px;
+  background: #eef2ff;
+  color: #3730a3;
+  display: grid; place-items: center;
+  font-size: 12px; font-weight: 700;
+}
+.markdown-body .mq-t { flex: 1; min-width: 0; }
+.markdown-body .mq-t code {
+  background: #eef2ff; padding: 1px 5px; border-radius: 4px; font-size: 13px;
+}
+/* ---- 判定态 ---- */
+.markdown-body .mq-o.mq-locked { cursor: default; }
+.markdown-body .mq-o.mq-locked:hover { border-color: #dfe3ec; background: #fff; }
+.markdown-body .mq-o.mq-right {
+  border-color: #7fc4a9; background: #effaf6;
+}
+.markdown-body .mq-o.mq-right .mq-key { background: #d5f0e4; color: #0b6b52; }
+.markdown-body .mq-o.mq-wrong {
+  border-color: #e8a49c; background: #fdf2f1;
+}
+.markdown-body .mq-o.mq-wrong .mq-key { background: #fadedb; color: #a12f24; }
+/* ---- 解析（答题后才出现）---- */
+.markdown-body .mq-why { margin-top: 12px; }
+.markdown-body .mq-why:empty { margin-top: 0; }
+.markdown-body .mq-verdict {
+  margin: 0 0 8px;
+  font-size: 14px; font-weight: 700;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed #d9dce3;
+}
+.markdown-body .mq-v-ok { color: #0b6b52; }
+.markdown-body .mq-v-no { color: #a12f24; }
+.markdown-body .mq-why-body {
+  font-size: 14px;
+  color: #4a5265;
+  line-height: 1.78;
+}
+.markdown-body .mq-why-body p { margin: 6px 0; }
+.markdown-body .mq-why-body > :first-child { margin-top: 0; }
+.markdown-body .mq-why-body > :last-child { margin-bottom: 0; }
+.markdown-body .mq-why-body ul { margin: 8px 0; padding-left: 20px; }
+.markdown-body .mq-why-body ol { margin: 8px 0; padding-left: 20px; }
+.markdown-body .mq-why-body li { margin: 5px 0; }
+.markdown-body .mq-why-body li > ul, .markdown-body .mq-why-body li > ol { margin: 4px 0; }
+/* 解析里的代码块不撑破布局 */
+.markdown-body .mq-why-body pre {
+  margin: 8px 0; padding: 10px 12px; border-radius: 8px;
+  overflow-x: auto; font-size: 13px; line-height: 1.6;
+}
+.markdown-body .mq-why-body strong { color: var(--md-ink-strong); }
+.markdown-body .mq-why-body code {
+  background: #eef2ff; color: #3730a3; padding: 1px 5px; border-radius: 4px; font-size: 13px;
+}
+/* ---- 计分条 ---- */
+.markdown-body .mq-score {
+  display: flex; align-items: center; gap: 10px;
+  margin: 4px 0 18px;
+  padding: 11px 15px;
+  background: #f8f9fc;
+  border: 1px solid #e6e9f0;
+  border-radius: 10px;
+}
+.markdown-body .mq-score-t {
+  margin-right: auto;
+  font-size: 13.5px;
+  color: var(--md-ink-soft);
+}
+.markdown-body .mq-btn {
+  font: inherit;
+  font-size: 13px;
+  padding: 5px 13px;
+  border: 1px solid #dfe3ec;
+  background: #fff;
+  border-radius: 7px;
+  cursor: pointer;
+  color: #4a5265;
+  transition: background .14s, border-color .14s;
+}
+.markdown-body .mq-btn:hover { background: #f5f7ff; border-color: #a5b0e8; color: #3730a3; }
+
+/* ==================== 图例条（正文顶部自动出现）====================
+   md-enhance.js 的 ensureLegend() 插入，只列出本页实际出现过的标记类型。
+   .md-lg-* 是图例里的样例色块（用独立 class，避免继承 strong 的字号/粗细）。 */
+.markdown-body .md-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin: 0 0 18px;
+  padding: 11px 15px;
+  background: #fbfcfe;
+  border: 1px dashed #d8dde8;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.markdown-body .md-legend-h {
+  font-weight: 700;
+  color: #4a5265;
+  margin-right: 2px;
+}
+.markdown-body .md-legend-i {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #6b7280;
+}
+/* 样例色块：高度小一点、和正文标记观感一致。
+   文字型的（规则结论/连接词）给一个淡底，否则纯文字色在图例里看不出"这里有颜色"；
+   带底色的（要背的/禁用）保持原样，靠底色示意。 */
+.markdown-body .md-legend-i b {
+  display: inline-block;
+  font-size: 13px;
+  line-height: 1.5;
+  padding: 0 5px;
+  border-radius: 4px;
+  min-width: 26px;
+  text-align: center;
+}
+.markdown-body .md-lg-k-rule  { color: #1e3a8a; font-weight: 700; background: #eef2ff; }
+.markdown-body .md-lg-k-key   { color: #0b6b52; background: #e2f6ee; font-weight: 700; }
+.markdown-body .md-lg-k-warn  { color: #a12f24; background: #fdeceb; font-weight: 700; }
+.markdown-body .md-lg-k-conn  { color: #6b2c9e; font-style: italic; font-weight: 700; background: #f6ecfb; }
+.markdown-body .md-lg-k-ex    { color: #1a1d2e; border-bottom: 2px solid #f0b429; }
+.markdown-body .md-lg-mark   { background: linear-gradient(transparent 58%, #ffe08a 58%); }
+.markdown-body .md-lg-del    { color: #c0392b; text-decoration: line-through; background: #fdeceb; }
+/* 「易错小节 / 警示块 / 选择题」这三个在正文里是块级，图例里用短方块示意（不撑高行高） */
+.markdown-body .md-lg-warn {
+  background: linear-gradient(to right, #d64b3e, #f0a06a);
+  border-radius: 3px;
+  padding: 0 6px;
+  min-width: 26px;
+  font-size: 11px;
+  line-height: 1.7;
+}
+.markdown-body .md-lg-caution {
+  background: #fdf0ec; border: 1px solid #f0c4b8; padding: 0 6px; min-width: 26px;
+  font-size: 11px; line-height: 1.7; color: #a8705f;
+}
+.markdown-body .md-lg-quiz {
+  background: #eef2ff; border: 1px solid #a5b0e8; padding: 0 6px;
+  color: #3730a3; font-weight: 700; font-size: 11px; letter-spacing: .5px;
+}
+.markdown-body .md-lg-drill {
+  background: #fdf3e0; border: 1px solid #f0c98a; padding: 0 6px;
+  color: #8a5a12; font-weight: 700; font-size: 11px;
+}
+
+/* ================================================================
+   动笔练习折叠块（<details class="t-drill">）
+   ----------------------------------------------------------------
+   翻译考的是**产出**：读懂了、选对了，不等于写得出来。所以每节末尾放
+   一个默认收起的练习块 —— 先逼自己动笔，再展开对答案。
+   气质上和「可点选择题」刻意区分：选择题是靛蓝（辨认），这个是暖琥珀（动手）。
+   白名单里 details/summary 是允许的（models/contentModel.js），这里是它的皮。
+   ⚠️ 内容区没有包裹层，所以正文靠 summary 的负 margin 把内边距"让"出来，
+      别改成在 details 上加左右 padding —— 那样标题栏会跟着缩进去。
+   ================================================================ */
+.markdown-body details.t-drill {
+  margin: 1.15em 0;
+  padding: 0 14px;
+  border: 1px solid #f0c98a;
+  border-radius: 10px;
+  background: #fffaf0;
+}
+.markdown-body details.t-drill[open] { padding-bottom: 8px; }
+
+.markdown-body details.t-drill > summary {
+  display: flex; align-items: center; gap: 7px;
+  margin: 0 -14px;
+  padding: 9px 13px;
+  font-size: 13.5px; font-weight: 700; line-height: 1.5;
+  color: #8a5a12;
+  background: #fdf3e0;
+  border-radius: 9px 9px 0 0;
+  cursor: pointer;
+  user-select: none;
+  list-style: none;
+}
+.markdown-body details.t-drill[open] > summary {
+  border-bottom: 1px solid #f0dcb8;
+  border-radius: 9px 9px 0 0;
+}
+.markdown-body details.t-drill > summary::-webkit-details-marker { display: none; }
+.markdown-body details.t-drill > summary::before {
+  content: "✎"; font-size: 13px; opacity: .8;
+}
+.markdown-body details.t-drill > summary::after {
+  content: "展开对答案 ▾";
+  margin-left: auto;
+  font-size: 11px; font-weight: 600; letter-spacing: .3px;
+  color: #b08a4e;
+  white-space: nowrap;
+}
+.markdown-body details.t-drill[open] > summary::after { content: "收起 ▴"; }
+.markdown-body details.t-drill > summary:hover { background: #fbeacb; }
+
+/* 展开后：原文用一句话带过，参考译文给足视觉重量（淡蓝底 + 左粗边，像"标准答案"） */
+.markdown-body details.t-drill blockquote {
+  margin: 10px 0 8px;
+  padding: 8px 12px;
+  border-left: 3px solid #4a6fd4;
+  border-radius: 0 6px 6px 0;
+  background: #f2f6ff;
+  color: var(--md-ink-strong, #1a1d2e);
+}
+.markdown-body details.t-drill blockquote p { margin: .3em 0; }
+.markdown-body details.t-drill ul { margin: .5em 0 .2em; padding-left: 1.35em; }
+.markdown-body details.t-drill li { margin: .25em 0; }
+.markdown-body details.t-drill > p { margin: .55em 0; }
+.markdown-body details.t-drill p:first-of-type { margin-top: .8em; }
+
+/* ----------------------------------------------------------------
+   展开细看折叠块（details.t-more）
+   ----------------------------------------------------------------
+   课程正文的「详细但不挡路」：主线只留结论 + 最小例子，
+   逐行拆解 / 长对照表 / 拓展 / 实战演练收进这里，默认收起。
+   ⚠️ 和 .t-drill（琥珀色动笔练习）刻意区分：这个是中性蓝灰，
+      表示"补充材料，需要再看"，不是"要你动手做"。
+   ================================================================ */
+.markdown-body details.t-more {
+  margin: 1.1em 0;
+  padding: 0 14px;
+  border: 1px solid var(--glass-border, #dbe2ea);
+  border-radius: 10px;
+  background: rgba(148, 163, 184, 0.055);
+}
+.markdown-body details.t-more[open] { padding-bottom: 8px; }
+.markdown-body details.t-more > summary {
+  display: flex; align-items: center; gap: 7px;
+  margin: 0 -14px;
+  padding: 9px 13px;
+  font-size: 13.5px; font-weight: 700; line-height: 1.5;
+  color: var(--accent, #4338ca);
+  background: color-mix(in srgb, var(--accent, #4338ca) 5%, #f8fafc);
+  border-radius: 9px 9px 0 0;
+  cursor: pointer;
+  user-select: none;
+  list-style: none;
+}
+.markdown-body details.t-more[open] > summary {
+  border-bottom: 1px solid color-mix(in srgb, var(--accent, #4338ca) 14%, transparent);
+}
+.markdown-body details.t-more > summary::-webkit-details-marker { display: none; }
+.markdown-body details.t-more > summary::before {
+  content: "▸"; font-size: 12px; opacity: .75;
+}
+.markdown-body details.t-more > summary::after {
+  content: "展开细看 ▾";
+  margin-left: auto;
+  font-size: 11px; font-weight: 600; letter-spacing: .3px;
+  color: var(--md-ink-soft, #8492a6);
+  white-space: nowrap;
+}
+.markdown-body details.t-more[open] > summary::after { content: "收起 ▴"; }
+.markdown-body details.t-more > summary:hover {
+  background: color-mix(in srgb, var(--accent, #4338ca) 9%, #f8fafc);
+}
+.markdown-body details.t-more > p { margin: .55em 0; }
+.markdown-body details.t-more p:first-of-type { margin-top: .8em; }
+.markdown-body details.t-more > :last-child { margin-bottom: .4em; }
+
+/* ===== 逐步执行块（:::steps）===== */
+/* 一行代码 + 一句人话；点"下一步"逐行高亮，用来演示循环/指针这类"过程" */
+.markdown-body .md-steps {
+  margin: 16px 0;
+  border: 1px solid var(--glass-border, #e6e8ec);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--surface, #fff);
+}
+.markdown-body .md-steps .stg-h {
+  padding: 9px 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: .02em;
+  color: var(--accent, #4338ca);
+  background: color-mix(in srgb, var(--accent, #4338ca) 7%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--accent, #4338ca) 14%, transparent);
+}
+.markdown-body .md-steps .stg-code {
+  padding: 10px 0;
+  max-height: 340px;
+  overflow: auto;
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+  font-size: 13px;
+  line-height: 1.65;
+}
+.markdown-body .md-steps .stg-line {
+  display: flex;
+  gap: 10px;
+  padding: 1px 14px;
+  opacity: .3;
+  transition: opacity .25s ease, background .25s ease;
+}
+.markdown-body .md-steps .stg-line.done { opacity: .72; }
+.markdown-body .md-steps .stg-line.on {
+  opacity: 1;
+  background: color-mix(in srgb, var(--accent, #4338ca) 13%, transparent);
+  box-shadow: inset 3px 0 0 var(--accent, #4338ca);
+}
+.markdown-body .md-steps .stg-n {
+  flex: 0 0 18px;
+  text-align: right;
+  color: var(--muted, #98a2b3);
+  user-select: none;
+}
+.markdown-body .md-steps .stg-t {
+  white-space: pre;
+  color: var(--md-ink, #1f2329);
+}
+.markdown-body .md-steps .stg-note {
+  min-height: 46px;
+  padding: 10px 14px;
+  border-top: 1px dashed var(--glass-border, #e6e8ec);
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-secondary, #4b5563);
+  background: color-mix(in srgb, var(--accent, #4338ca) 4%, transparent);
+}
+.markdown-body .md-steps .stg-note.empty { color: var(--muted, #98a2b3); }
+.markdown-body .md-steps .stg-ctl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border-top: 1px solid var(--glass-border, #e6e8ec);
+  background: var(--surface-2, #fafbfc);
+}
+.markdown-body .md-steps .stg-btn {
+  padding: 5px 11px;
+  border: 1px solid var(--glass-border, #e6e8ec);
+  border-radius: 8px;
+  background: var(--surface, #fff);
+  color: var(--text-secondary, #4b5563);
+  font-size: 12.5px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all .15s;
+}
+.markdown-body .md-steps .stg-btn:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent, #4338ca) 45%, transparent);
+  color: var(--accent, #4338ca);
+}
+.markdown-body .md-steps .stg-btn.primary {
+  background: var(--accent, #4338ca);
+  border-color: var(--accent, #4338ca);
+  color: #fff;
+}
+.markdown-body .md-steps .stg-btn.primary:hover:not(:disabled) { color: #fff; filter: brightness(1.06); }
+.markdown-body .md-steps .stg-btn.playing { color: var(--accent, #4338ca); border-color: var(--accent, #4338ca); }
+.markdown-body .md-steps .stg-btn:disabled { opacity: .4; cursor: default; }
+.markdown-body .md-steps .stg-cnt {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--muted, #98a2b3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── 课程「考试」章的试卷入口 ──────────────────────────────
+   md 里写 <a class="exam-btn">，不要写内联 style ——
+   contentModel 用 DOMPurify 白名单过滤，`style` 不在 ALLOWED_ATTR 里，会被整条剥掉。 */
+.markdown-body .exam-cta {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  margin: 26px 0 12px;
+}
+.markdown-body .exam-btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 13px 28px; margin: 0;
+  border-radius: 11px;
+  background: var(--accent, #1d4ed8);
+  color: #fff; font-weight: 800; font-size: 15px;
+  text-decoration: none;
+  box-shadow: 0 6px 18px rgba(29, 78, 216, .26);
+  transition: filter .15s, transform .15s;
+}
+.markdown-body .exam-btn:hover {
+  color: #fff;
+  background: var(--accent, #1d4ed8);
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+.markdown-body .exam-hint { font-size: 13px; color: var(--muted, #98a1b0); }
+
+/* ================================================================
+   深色粒子背景下（html.particle-dark）的正文配色
+   —— 课程/拓展/资料库正文原本是固定浅色阅读 UI（--md-ink 深色），
+   在深色粒子铺满时会出现"白字规则生效、正文却仍是黑字"的割裂。
+   两条原则：
+   ① 中性色令牌整体翻亮（下面这一组）；
+   ② **所有带底色的块（表格 / 选择题 / 提示块 / 练习块）都要"比背景亮一档"**，
+      否则白字配透明底 = 和背景融成一片（2026-11-24 用户反馈的原话就是这个）。
+      所以这里不再把 table/td 背景抹成 transparent，而是给半透明浅底 + 清晰边框。
+   品牌色仍跟随 --accent，只调明度。
+   ================================================================ */
+html.particle-dark .markdown-body {
+  --md-ink: #dbe3f0;
+  --md-ink-strong: #f4f7fc;
+  --md-ink-soft: #9aa9c0;
+  --md-line: rgba(148, 163, 184, 0.28);
+  --md-brand-light: color-mix(in srgb, var(--accent, #4338ca) 62%, #fff);
+  --md-brand-soft: color-mix(in srgb, var(--accent, #4338ca) 26%, #0b111f);
+  --md-brand-deep: color-mix(in srgb, var(--accent, #4338ca) 45%, #fff);
+  --md-link: color-mix(in srgb, var(--accent, #4338ca) 55%, #fff);
+}
+
+/* ---- 提示块 / 引用 ---- */
+html.particle-dark .markdown-body blockquote {
+  background: rgba(148, 163, 184, 0.10);
+  border-color: rgba(148, 163, 184, 0.24);
+  color: #dbe3f0;
+}
+html.particle-dark .markdown-body blockquote.md-caution {
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.34);
+  color: #f3d9a8;
+}
+
+/* ---- 行内代码 / 代码块 ---- */
+html.particle-dark .markdown-body code {
+  background: rgba(148, 163, 184, 0.16);
+  color: #f0f4fb;
+}
+html.particle-dark .markdown-body .md-copy-btn {
+  background: rgba(148, 163, 184, 0.15);
+  color: #dbe3f0;
+}
+
+/* ---- 表格：整体抬成"浮起的盒子"，不融进背景 ---- */
+html.particle-dark .markdown-body .md-table-wrap {
+  background: rgba(10, 16, 28, 0.55);
+  border-color: rgba(148, 163, 184, 0.32);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.28);
+}
+html.particle-dark .markdown-body .md-table-wrap th,
+html.particle-dark .markdown-body .md-table-wrap td {
+  border-color: rgba(148, 163, 184, 0.22);
+  color: #dbe3f0;
+}
+html.particle-dark .markdown-body .md-table-wrap th {
+  background: color-mix(in srgb, var(--accent, #4338ca) 30%, #0b111f);
+  color: #eaf0fb;
+  border-color: color-mix(in srgb, var(--accent, #4338ca) 44%, #1b2537);
+}
+html.particle-dark .markdown-body .md-table-wrap tbody tr:nth-child(even) td {
+  background: rgba(148, 163, 184, 0.07);
+}
+html.particle-dark .markdown-body .md-table-wrap tbody tr:hover td {
+  background: rgba(var(--accent-rgb), 0.16);
+}
+html.particle-dark .markdown-body .md-table-wrap strong.k-key,
+html.particle-dark .markdown-body .md-table-wrap strong.k-warn {
+  background: none;
+}
+
+/* ---- 选择题（.md-quiz）：底 + 选项 + 判定态 + 解析 ---- */
+html.particle-dark .markdown-body .md-quiz {
+  background: rgba(148, 163, 184, 0.08);
+  border-color: rgba(148, 163, 184, 0.26);
+}
+html.particle-dark .markdown-body .mq-o {
+  background: rgba(12, 18, 32, 0.62);
+  border-color: rgba(148, 163, 184, 0.28);
+  color: #dbe3f0;
+}
+html.particle-dark .markdown-body .mq-o:hover {
+  background: rgba(var(--accent-rgb), 0.20);
+  border-color: color-mix(in srgb, var(--accent, #4338ca) 52%, #fff);
+}
+html.particle-dark .markdown-body .mq-o.mq-locked:hover {
+  background: rgba(12, 18, 32, 0.62);
+  border-color: rgba(148, 163, 184, 0.28);
+}
+html.particle-dark .markdown-body .mq-key {
+  background: rgba(var(--accent-rgb), 0.28);
+  color: #cbd5ff;
+}
+/* 判定态：用"暗底 + 亮边 + 亮字"，不用浅绿/浅红底（白字压浅底看不见） */
+html.particle-dark .markdown-body .mq-o.mq-right {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(52, 211, 153, 0.58);
+}
+html.particle-dark .markdown-body .mq-o.mq-right .mq-key {
+  background: rgba(16, 185, 129, 0.34);
+  color: #a7f3d0;
+}
+html.particle-dark .markdown-body .mq-o.mq-wrong {
+  background: rgba(239, 68, 68, 0.16);
+  border-color: rgba(248, 113, 113, 0.58);
+}
+html.particle-dark .markdown-body .mq-o.mq-wrong .mq-key {
+  background: rgba(239, 68, 68, 0.34);
+  color: #fecaca;
+}
+html.particle-dark .markdown-body .mq-t code,
+html.particle-dark .markdown-body .mq-why-body code {
+  background: rgba(var(--accent-rgb), 0.22);
+  color: #cbd5ff;
+}
+html.particle-dark .markdown-body .mq-verdict { border-bottom-color: rgba(148, 163, 184, 0.30); }
+html.particle-dark .markdown-body .mq-v-ok { color: #6ee7b7; }
+html.particle-dark .markdown-body .mq-v-no { color: #fca5a5; }
+html.particle-dark .markdown-body .mq-why-body { color: #c3cede; }
+html.particle-dark .markdown-body .mq-why-body strong { color: #f4f7fc; }
+html.particle-dark .markdown-body .mq-score {
+  background: rgba(148, 163, 184, 0.09);
+  border-color: rgba(148, 163, 184, 0.26);
+}
+html.particle-dark .markdown-body .mq-score-t { color: #9aa9c0; }
+html.particle-dark .markdown-body .mq-btn {
+  background: rgba(12, 18, 32, 0.62);
+  border-color: rgba(148, 163, 184, 0.30);
+  color: #dbe3f0;
+}
+
+/* ---- 动笔练习（琥珀色 details.t-drill）---- */
+html.particle-dark .markdown-body details.t-drill {
+  background: rgba(245, 158, 11, 0.10);
+  border-color: rgba(245, 158, 11, 0.38);
+}
+html.particle-dark .markdown-body details.t-drill > summary {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fcd34d;
+}
+html.particle-dark .markdown-body details.t-drill[open] > summary {
+  border-bottom-color: rgba(245, 158, 11, 0.30);
+}
+
+/* ---- 展开细看（中性 details.t-more）---- */
+html.particle-dark .markdown-body details.t-more {
+  background: rgba(148, 163, 184, 0.08);
+  border-color: rgba(148, 163, 184, 0.24);
+}
+html.particle-dark .markdown-body details.t-more > summary {
+  background: rgba(var(--accent-rgb), 0.13);
+  color: var(--md-brand-light, #cbd5ff);
+}
+html.particle-dark .markdown-body details.t-more[open] > summary {
+  border-bottom-color: rgba(148, 163, 184, 0.22);
+}
+html.particle-dark .markdown-body details.t-more > summary::after {
+  color: #9aa9c0;
+}
+
+/* ---- 行内小标签（md-lg-*）---- */
+html.particle-dark .markdown-body .md-lg-quiz {
+  background: rgba(var(--accent-rgb), 0.26);
+  border-color: color-mix(in srgb, var(--accent, #4338ca) 52%, transparent);
+  color: #cbd5ff;
+}
+html.particle-dark .markdown-body .md-lg-drill {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(245, 158, 11, 0.42);
+  color: #fcd34d;
+}
+html.particle-dark .markdown-body .md-lg-caution {
+  background: rgba(239, 68, 68, 0.16);
+  border-color: rgba(239, 68, 68, 0.42);
+  color: #fca5a5;
+}
+
+/* ---- 标记 / 高亮 / 易错标题 / 键盘键帽 ---- */
+html.particle-dark .markdown-body mark {
+  background: linear-gradient(transparent 58%, rgba(250, 204, 21, 0.42) 58%);
+  color: #fde68a;
+}
+html.particle-dark .markdown-body h2.md-warn,
+html.particle-dark .markdown-body h3.md-warn { color: #f0a06a; }
+html.particle-dark .markdown-body del { color: #fca5a5; text-decoration-color: rgba(252, 165, 165, 0.5); }
+html.particle-dark .markdown-body strong.k-key { color: #6ee7b7; background: rgba(16, 185, 129, 0.18); }
+html.particle-dark .markdown-body strong.k-warn { color: #fca5a5; background: rgba(239, 68, 68, 0.18); }
+html.particle-dark .markdown-body strong.k-ex { color: #fcd34d; }
+html.particle-dark .markdown-body kbd {
+  color: #e5ebf5;
+  background: rgba(30, 41, 59, 0.85);
+  border-color: rgba(148, 163, 184, 0.34);
+}
+
+/* ---- 图例条（本页标记含义）：深色下浮起，别留白底 ---- */
+html.particle-dark .markdown-body .md-legend {
+  background: rgba(148, 163, 184, 0.08);
+  border-color: rgba(148, 163, 184, 0.28);
+}
+html.particle-dark .markdown-body .md-legend-h { color: #c3cede; }
+html.particle-dark .markdown-body .md-legend-i { color: #9aa9c0; }

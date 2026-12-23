@@ -1,0 +1,44 @@
+{
+  "grammar": [
+    {
+      "key": "must-know",
+      "label": "必背知识",
+      "dir": "must-know"
+    },
+    {
+      "key": "know-only",
+      "label": "了解即可",
+      "dir": "know-only"
+    },
+    {
+      "key": "question-types",
+      "label": "题型技巧",
+      "dir": "question-types"
+    },
+    {
+      "key": "writing",
+      "label": "作文",
+      "dir": "writing"
+    },
+    {
+      "key": "translation",
+      "label": "翻译技巧",
+      "dir": "translation",
+      "guide": {
+        "title": "10 篇，按翻译顺序学",
+        "sub": "先骨架、再修饰、后变通，四步走完拿到中文就知道怎么下笔。",
+        "stages": [
+          { "name": "① 立住骨架", "range": "01–03" },
+          { "name": "② 摆对修饰", "range": "04–05" },
+          { "name": "③ 换词变通", "range": "06–08" },
+          { "name": "④ 长句与应急", "range": "09–10" }
+        ]
+      }
+    },
+    {
+      "key": "speaking",
+      "label": "口语表达",
+      "dir": "speaking"
+    }
+  ]
+}

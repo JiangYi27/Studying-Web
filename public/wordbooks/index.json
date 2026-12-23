@@ -1,0 +1,381 @@
+{
+  "version": 1,
+  "generated": "2026-10-04",
+  "total": 111293,
+  "books": [
+    {
+      "id": "zhuanshengben-xinghuo",
+      "title": "星火专升本英语词汇必背",
+      "group": "专升本",
+      "star": true,
+      "count": 4265,
+      "coverage": {
+        "ph": 0.9916,
+        "ex": 0.9873,
+        "phrases": 0.8523,
+        "family": 0.8005,
+        "syn": 0.9036,
+        "mem": 0.6295
+      },
+      "file": "books/zhuanshengben-xinghuo.json",
+      "color": "#2E1E33"
+    },
+    {
+      "id": "zhuanshengben-hexin",
+      "title": "2026年专升本英语核心词汇",
+      "group": "专升本",
+      "star": false,
+      "count": 3406,
+      "coverage": {
+        "ph": 0.9979,
+        "ex": 0.9924,
+        "phrases": 0.8893,
+        "family": 0.8253,
+        "syn": 0.9125,
+        "mem": 0.5978
+      },
+      "file": "books/zhuanshengben-hexin.json",
+      "color": "#2E1E33"
+    },
+    {
+      "id": "zhuanshengben-quanguo",
+      "title": "一本好词全国专升本英语词汇",
+      "group": "专升本",
+      "star": false,
+      "count": 3219,
+      "coverage": {
+        "ph": 0.8726,
+        "ex": 0.8987,
+        "phrases": 0.7633,
+        "family": 0.7015,
+        "syn": 0.8326,
+        "mem": 0.5415
+      },
+      "file": "books/zhuanshengben-quanguo.json",
+      "color": "#2E1E33"
+    },
+    {
+      "id": "cet4-shan",
+      "title": "四级词汇闪过",
+      "group": "四级",
+      "star": true,
+      "count": 5804,
+      "coverage": {
+        "ph": 0.9776,
+        "ex": 0.9661,
+        "phrases": 0.796,
+        "family": 0.8091,
+        "syn": 0.884,
+        "mem": 0.6142
+      },
+      "file": "books/cet4-shan.json",
+      "color": "#1B2A4A"
+    },
+    {
+      "id": "cet4-dagang",
+      "title": "大学英语四级大纲词汇",
+      "group": "四级",
+      "star": true,
+      "count": 6270,
+      "coverage": {
+        "ph": 0.9722,
+        "ex": 0.9612,
+        "phrases": 0.7793,
+        "family": 0.8196,
+        "syn": 0.8778,
+        "mem": 0.6049
+      },
+      "file": "books/cet4-dagang.json",
+      "color": "#1B2A4A"
+    },
+    {
+      "id": "cet4-luan",
+      "title": "四级词汇乱序版",
+      "group": "四级",
+      "star": false,
+      "count": 5345,
+      "coverage": {
+        "ph": 0.8668,
+        "ex": 0.8758,
+        "phrases": 0.7411,
+        "family": 0.6999,
+        "syn": 0.8036,
+        "mem": 0.5697
+      },
+      "file": "books/cet4-luan.json",
+      "color": "#1B2A4A"
+    },
+    {
+      "id": "cet4-xinghuo",
+      "title": "星火四级大纲词汇表",
+      "group": "四级",
+      "star": false,
+      "count": 4538,
+      "coverage": {
+        "ph": 0.9896,
+        "ex": 0.9817,
+        "phrases": 0.8383,
+        "family": 0.7946,
+        "syn": 0.9015,
+        "mem": 0.6545
+      },
+      "file": "books/cet4-xinghuo.json",
+      "color": "#1B2A4A"
+    },
+    {
+      "id": "cet6-shan",
+      "title": "六级词汇闪过",
+      "group": "六级",
+      "star": true,
+      "count": 5336,
+      "coverage": {
+        "ph": 0.9934,
+        "ex": 0.9873,
+        "phrases": 0.7929,
+        "family": 0.7727,
+        "syn": 0.9029,
+        "mem": 0.7058
+      },
+      "file": "books/cet6-shan.json",
+      "color": "#2A1B3D"
+    },
+    {
+      "id": "cet6-dagang",
+      "title": "大学英语六级大纲词汇",
+      "group": "六级",
+      "star": true,
+      "count": 7983,
+      "coverage": {
+        "ph": 0.9716,
+        "ex": 0.9585,
+        "phrases": 0.7334,
+        "family": 0.812,
+        "syn": 0.8789,
+        "mem": 0.6461
+      },
+      "file": "books/cet6-dagang.json",
+      "color": "#2A1B3D"
+    },
+    {
+      "id": "cet6-xin",
+      "title": "六级新大纲词汇表",
+      "group": "六级",
+      "star": false,
+      "count": 5323,
+      "coverage": {
+        "ph": 0.9932,
+        "ex": 0.9865,
+        "phrases": 0.7941,
+        "family": 0.7725,
+        "syn": 0.9027,
+        "mem": 0.7071
+      },
+      "file": "books/cet6-xin.json",
+      "color": "#2A1B3D"
+    },
+    {
+      "id": "cet6-xinghuo",
+      "title": "六级词汇星火式巧记速记",
+      "group": "六级",
+      "star": false,
+      "count": 6177,
+      "coverage": {
+        "ph": 0.9671,
+        "ex": 0.9516,
+        "phrases": 0.7602,
+        "family": 0.7649,
+        "syn": 0.8774,
+        "mem": 0.6825
+      },
+      "file": "books/cet6-xinghuo.json",
+      "color": "#2A1B3D"
+    },
+    {
+      "id": "kaoyan-hongbao",
+      "title": "2026考研英语词汇红宝书",
+      "group": "考研",
+      "star": true,
+      "count": 6687,
+      "coverage": {
+        "ph": 0.9675,
+        "ex": 0.9584,
+        "phrases": 0.7491,
+        "family": 0.7811,
+        "syn": 0.8769,
+        "mem": 0.6732
+      },
+      "file": "books/kaoyan-hongbao.json",
+      "color": "#40171E"
+    },
+    {
+      "id": "kaoyan-lianlian",
+      "title": "2026恋练有词考研英语词汇",
+      "group": "考研",
+      "star": true,
+      "count": 8077,
+      "coverage": {
+        "ph": 0.932,
+        "ex": 0.9178,
+        "phrases": 0.6838,
+        "family": 0.7686,
+        "syn": 0.8362,
+        "mem": 0.6138
+      },
+      "file": "books/kaoyan-lianlian.json",
+      "color": "#40171E"
+    },
+    {
+      "id": "kaoyan-luan",
+      "title": "2026考研英语词汇乱序版",
+      "group": "考研",
+      "star": false,
+      "count": 7460,
+      "coverage": {
+        "ph": 0.9308,
+        "ex": 0.9214,
+        "phrases": 0.6975,
+        "family": 0.7579,
+        "syn": 0.8366,
+        "mem": 0.6311
+      },
+      "file": "books/kaoyan-luan.json",
+      "color": "#40171E"
+    },
+    {
+      "id": "kaoyan-dagang",
+      "title": "考研英语大纲词汇5500",
+      "group": "考研",
+      "star": false,
+      "count": 5646,
+      "coverage": {
+        "ph": 0.9975,
+        "ex": 0.991,
+        "phrases": 0.8199,
+        "family": 0.811,
+        "syn": 0.9127,
+        "mem": 0.7102
+      },
+      "file": "books/kaoyan-dagang.json",
+      "color": "#40171E"
+    },
+    {
+      "id": "gaokao-dagang",
+      "title": "高考英语大纲词汇3500",
+      "group": "高考",
+      "star": true,
+      "count": 3464,
+      "coverage": {
+        "ph": 0.9916,
+        "ex": 0.9876,
+        "phrases": 0.8655,
+        "family": 0.7907,
+        "syn": 0.8969,
+        "mem": 0.5652
+      },
+      "file": "books/gaokao-dagang.json",
+      "color": "#3A2617"
+    },
+    {
+      "id": "gaokao-xinghuo",
+      "title": "星火抗遗忘高考英语3500词",
+      "group": "高考",
+      "star": true,
+      "count": 4927,
+      "coverage": {
+        "ph": 0.797,
+        "ex": 0.8589,
+        "phrases": 0.6925,
+        "family": 0.6326,
+        "syn": 0.7485,
+        "mem": 0.4636
+      },
+      "file": "books/gaokao-xinghuo.json",
+      "color": "#3A2617"
+    },
+    {
+      "id": "gaokao-shan",
+      "title": "2026高考词汇闪过",
+      "group": "高考",
+      "star": false,
+      "count": 3035,
+      "coverage": {
+        "ph": 0.9947,
+        "ex": 0.9934,
+        "phrases": 0.8939,
+        "family": 0.8026,
+        "syn": 0.8975,
+        "mem": 0.5532
+      },
+      "file": "books/gaokao-shan.json",
+      "color": "#3A2617"
+    },
+    {
+      "id": "gaozhong-victor",
+      "title": "维克多新高中英语词汇",
+      "group": "高中",
+      "star": true,
+      "count": 5105,
+      "coverage": {
+        "ph": 0.9739,
+        "ex": 0.9622,
+        "phrases": 0.8012,
+        "family": 0.7741,
+        "syn": 0.8782,
+        "mem": 0.591
+      },
+      "file": "books/gaozhong-victor.json",
+      "color": "#16333A"
+    },
+    {
+      "id": "gaozhong-luan",
+      "title": "高中英语词汇乱序版",
+      "group": "高中",
+      "star": false,
+      "count": 4593,
+      "coverage": {
+        "ph": 0.9902,
+        "ex": 0.9852,
+        "phrases": 0.8347,
+        "family": 0.7958,
+        "syn": 0.8983,
+        "mem": 0.626
+      },
+      "file": "books/gaozhong-luan.json",
+      "color": "#16333A"
+    },
+    {
+      "id": "chuzhong-xinghuo",
+      "title": "星火初中英语词汇1600词",
+      "group": "初中",
+      "star": true,
+      "count": 2627,
+      "coverage": {
+        "ph": 0.9144,
+        "ex": 0.9406,
+        "phrases": 0.8043,
+        "family": 0.7038,
+        "syn": 0.8264,
+        "mem": 0.3852
+      },
+      "file": "books/chuzhong-xinghuo.json",
+      "color": "#1E3A2F"
+    },
+    {
+      "id": "chuzhong-luan",
+      "title": "初中英语词汇乱序版",
+      "group": "初中",
+      "star": false,
+      "count": 2006,
+      "coverage": {
+        "ph": 0.994,
+        "ex": 0.989,
+        "phrases": 0.8978,
+        "family": 0.7827,
+        "syn": 0.9083,
+        "mem": 0.4487
+      },
+      "file": "books/chuzhong-luan.json",
+      "color": "#1E3A2F"
+    }
+  ]
+}

@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第 1 讲 · 网络是什么 · 两台电脑怎么聊起来</title>
+<link rel="stylesheet" href="../shared/ds-common.css">
+<link rel="stylesheet" href="../shared/course.css">
+<style>
+  /* ===== 本页专属：封装演示 + 几个小零件（其他样式全部来自 ds-common.css） ===== */
+  .cn-encap{background:rgba(255,255,255,.66);border:1px solid rgba(255,255,255,.85);border-radius:16px;padding:18px;margin:16px 0}
+  .cn-row{display:flex;align-items:center;gap:10px;margin:8px 0;min-height:44px}
+  .cn-row .cn-layer{flex:0 0 92px;font-size:12.5px;font-weight:600;color:#4a5080;text-align:right}
+  .cn-row .cn-blocks{flex:1;display:flex;gap:6px;flex-wrap:wrap;align-items:center;min-height:38px}
+  .cn-blk{padding:7px 10px;border-radius:8px;font-family:Consolas,monospace;font-size:12px;border:1.5px solid transparent;white-space:nowrap}
+  .cn-blk.app{background:#e3fbf0;border-color:#6ad9a6;color:#1e7e4f}
+  .cn-blk.tcp{background:#e2f4fd;border-color:#12B7F5;color:#0b7ea8}
+  .cn-blk.ip{background:#f3e9ff;border-color:#8B7CF6;color:#5b4bd6}
+  .cn-blk.mac{background:#ffe9f2;border-color:#FF6B9D;color:#c2185b}
+  .cn-blk.fcs{background:#fff8e6;border-color:#f4b942;color:#8a6d00}
+  .cn-blk.bits{background:#eef1f8;border-color:#c8d4f0;color:#4a5080;font-size:11px;letter-spacing:1px}
+  .cn-blk.data{background:#fff;border-color:#c8d4f0;color:#1f2447}
+  .cn-blk.bits{white-space:normal;word-break:break-all;line-height:1.7}
+  .cn-blk.pop{animation:cnPop .32s ease}
+  @keyframes cnPop{from{opacity:0;transform:scale(.86)}to{opacity:1;transform:scale(1)}}
+  .cn-row.dim{opacity:.32}
+  .cn-ctrl{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+  .cn-ctrl button{padding:8px 16px;border-radius:10px;border:none;cursor:pointer;font-size:13px;font-weight:600;font-family:inherit;transition:.2s}
+  .cn-ctrl button:active{transform:scale(.96)}
+  .cn-btn-main{background:linear-gradient(135deg,#12B7F5,#8B7CF6);color:#fff;box-shadow:0 4px 14px rgba(139,124,246,.3)}
+  .cn-btn-sec{background:#fff;color:#4a5080;border:1.5px solid #c8d4f0}
+  .cn-btn-sec:disabled{opacity:.45;cursor:not-allowed}
+  .cn-say{margin-top:12px;font-size:14px;color:#1f2447;background:linear-gradient(135deg,rgba(18,183,245,.1),rgba(139,124,246,.1));border-left:4px solid #12B7F5;padding:11px 15px;border-radius:10px;min-height:56px}
+  .cn-say b{color:#e84393}
+  .cn-step{font-family:Consolas,monospace;font-size:11.5px;color:#7a80a8;margin-left:auto}
+
+
+
+
+
+  @media(max-width:620px){
+    .cn-row{align-items:flex-start;gap:6px}
+    .cn-row .cn-layer{flex:0 0 66px;font-size:11.5px;padding-top:8px}
+    .cn-blk{white-space:normal;word-break:break-word}
+    .cn-ctrl button{font-size:12.5px;padding:7px 12px}
+    .cn-step{width:100%;margin-left:0;text-align:right}
+    .cn-map{grid-template-columns:1fr}
+  }
+</style>
+<script src="../shared/ds-core.js" defer></script>
+</head>
+<body data-ds-home="/cn" data-ds-lecture="1" data-ds-total="4" data-ds-next="02-性能指标.html" data-ds-next-name="性能指标">
+
+<div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+
+<div class="wrap">
+
+  <div class="hero glass">
+    <span class="tag">第 1 讲 · 计算机网络 · 入门</span>
+    <h1>网络是什么 <span class="hl">—— 两台电脑怎么聊起来</span></h1>
+    <p>你每天刷视频、发消息、打开网页，背后都是几十个协议在配合。这一讲不谈协议细节，先把三件事说清楚：<b>网络需要什么才能成立</b>、<b>协议到底是什么</b>、<b>为什么非要分那么多层</b>。这三件事想通了，后面每一讲都只是在给其中一层添砖加瓦。</p>
+    <div class="meta">
+      <span>🧩 3 个必备要素</span>
+      <span>🤝 协议 = 约定</span>
+      <span>🏢 分层：每层只管一件事</span>
+      <span>🎬 亲手包一层信封（可交互）</span>
+      <span>🧭 组成 / 分类 / 拓扑</span>
+      <span>🪜 同层通信与数据单位</span>
+    </div>
+  </div>
+
+  <nav class="glass">
+    <a href="#what">三要素</a>
+    <a href="#shape">组成 / 分类</a>
+    <a href="#protocol">协议是什么</a>
+    <a href="#why">为什么要分层</a>
+    <a href="#layers">五层模型</a>
+    <a href="#peer">同层通信 · 单位</a>
+    <a href="#encap">封装·可交互</a>
+    <a href="#journey">一次访问</a>
+    <a href="#try">动手看一眼</a>
+    <a href="#map">课程地图</a>
+    <a href="#glossary">术语词典</a>
+    <a href="#recap">小结</a>
+    <a href="#faq">你可能想问</a>
+  </nav>
+
+  <!-- ============ 1 ============ -->
+  <section class="glass" id="what">
+    <h2><span class="num">1</span>两台电脑要聊天，缺什么？</h2>
+    <p class="lead">先忘掉所有术语。桌上放两台电脑，中间什么都没有。你想让左边这台给右边那台发一句"你好"，<b>至少</b>得补齐三件事。</p>
+
+    <div class="viz">
+      <svg viewBox="0 0 820 280" width="100%" height="280" font-family="Consolas,monospace">
+        <defs>
+          <marker id="a1" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#8B7CF6"/></marker>
+        </defs>
+        <g font-size="13">
+          <!-- 电脑 A -->
+          <rect x="52" y="46" width="120" height="86" rx="8" fill="#dfefff" stroke="#12B7F5" stroke-width="2.5"/>
+          <rect x="66" y="58" width="92" height="52" rx="4" fill="#fff" stroke="#12B7F5" stroke-width="1.2"/>
+          <text x="112" y="90" text-anchor="middle" font-size="12" fill="#1f2447">你好</text>
+          <rect x="88" y="132" width="48" height="8" rx="3" fill="#12B7F5" opacity=".55"/>
+          <text x="112" y="162" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#1f2447">电脑 A</text>
+          <text x="112" y="180" text-anchor="middle" font-size="11" fill="#7a80a8">地址 192.168.1.10</text>
+
+          <!-- 电脑 B -->
+          <rect x="648" y="46" width="120" height="86" rx="8" fill="#f3e9ff" stroke="#8B7CF6" stroke-width="2.5"/>
+          <rect x="662" y="58" width="92" height="52" rx="4" fill="#fff" stroke="#8B7CF6" stroke-width="1.2"/>
+          <text x="708" y="90" text-anchor="middle" font-size="12" fill="#1f2447">你好</text>
+          <rect x="684" y="132" width="48" height="8" rx="3" fill="#8B7CF6" opacity=".55"/>
+          <text x="708" y="162" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#1f2447">电脑 B</text>
+          <text x="708" y="180" text-anchor="middle" font-size="11" fill="#7a80a8">地址 192.168.1.20</text>
+
+          <!-- 介质 -->
+          <path d="M 176 96 L 644 96" stroke="#6ad9a6" stroke-width="4" stroke-dasharray="10,6" marker-end="url(#a1)"/>
+          <text x="410" y="80" text-anchor="middle" font-size="12" fill="#1e7e4f">① 一条能传信号的路（网线 / Wi-Fi / 光纤）</text>
+
+          <!-- 协议气泡 -->
+          <rect x="330" y="140" width="160" height="52" rx="12" fill="#fff8e6" stroke="#f4b942" stroke-width="2"/>
+          <text x="410" y="162" text-anchor="middle" font-size="12" font-weight="bold" fill="#8a6d00">③ 同一套语言</text>
+          <text x="410" y="180" text-anchor="middle" font-size="11" fill="#8a6d00">先说什么、怎么排版、听不清怎么办</text>
+
+          <text x="410" y="228" text-anchor="middle" font-size="12" fill="#7a80a8">② 各自的门牌号（不然不知道发给谁、谁回的）</text>
+          <text x="410" y="252" text-anchor="middle" font-size="11.5" fill="#c2185b">第三件事最容易被忽略，却占了网络 90% 的复杂度</text>
+        </g>
+      </svg>
+      <div class="cap">介质、地址、协议——少一个都聊不成</div>
+    </div>
+
+    <h3>① 一条能传信号的路（介质）</h3>
+    <p>网线、Wi-Fi 的无线电波、光纤里的激光，都是"路"。它只负责把 <b>0 和 1</b> 变成电信号/光信号/电磁波送过去，<b>不懂你在说什么</b>。</p>
+
+    <h3>② 一个能区分彼此的门牌号（地址）</h3>
+    <p>一根线只连两台还好，一旦连了几十台、几百万台，就必须有地址，否则数据不知道给谁。网络里有两套地址，后面会分别讲：</p>
+    <ul>
+      <li><b>IP 地址</b>：相当于"城市 + 街道 + 门牌"，<b>会变</b>（换个网络就变）</li>
+      <li><b>MAC 地址</b>：相当于"身份证号"，<b>跟着网卡走</b>，出厂就定了</li>
+    </ul>
+
+    <h3>③ 说同一种话（协议）—— 这才是重点</h3>
+    <p>前两件是硬件问题，第三件是<b>约定问题</b>。就算路通了、地址有了，如果 A 用中文、B 用英文，还是聊不成。网络里也一样：<b>双方必须事先约好"怎么说"</b>。下一节专门讲这个。</p>
+
+    <div class="note soft">
+      <b>想一想：</b>如果两台电脑之间只接了一根网线，能不能直接传文件？<br>
+      物理上能通电，但<b>没法传</b>——因为没人规定"谁先发""一次发多少字节""发完怎么算结束"。没有约定，电信号到了对方也只是噪音。
+    </div>
+  </section>
+
+  <!-- ============ 组成与分类 ============ -->
+  <section class="glass" id="shape">
+    <h2><span class="num">2</span>网络到底是什么？—— 组成、分类、拓扑</h2>
+    <p class="lead">上一节讲的是"要能通需要什么"，这一节回答"网络到底由哪些东西组成"。教材第一章最爱考的就是这一块，而且全是靠记的硬知识点——先理解，再记。</p>
+
+    <h3>先把定义拆开看</h3>
+    <div class="note soft" style="font-size:15px">
+      <b>计算机网络</b> = 一些<b>互相连接</b>的、<b>自治</b>的<b>计算机</b>的集合。
+    </div>
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:16%">关键词</th><th style="width:34%">什么意思</th><th>反过来理解（什么不算）</th></tr>
+      <tr><td><b>互相连接</b></td><td>彼此之间能交换信息，不是各放各的</td><td>两台电脑摆在一张桌上但没连线，不算网络</td></tr>
+      <tr><td><b>自治</b></td><td>每台机器<b>自己管自己</b>，没有主从控制关系</td><td>一台主机拖一堆显示器（分时系统），那些显示器<b>不自治</b>，不算网络</td></tr>
+      <tr><td><b>计算机</b></td><td>具备独立处理能力</td><td>打印机、摄像头这类<b>终端设备</b>单独连一根线，不算网络</td></tr>
+    </table></div>
+    <p class="lead">所以"网络"的三个条件缺一不可。<b>自治</b>这一条最容易忽略，也是考试最爱挖的坑。</p>
+
+    <h3>组成：分成"资源"和"通信"两半</h3>
+    <p>教材按<b>功能</b>把网络切成两半，这个分法后面会反复用到：</p>
+    <div class="viz">
+      <svg viewBox="0 0 860 280" width="100%" height="280" font-family="Consolas,monospace">
+        <g font-size="11.5">
+          <!-- 资源子网 -->
+          <rect x="100" y="26" width="700" height="96" rx="12" fill="#e3fbf0" stroke="#6ad9a6" stroke-width="2" stroke-dasharray="7,5"/>
+          <text x="112" y="46" font-size="12" font-weight="bold" fill="#1e7e4f">资源子网：真正"干活"的部分</text>
+          <g>
+            <rect x="130" y="56" width="96" height="48" rx="6" fill="#fff" stroke="#6ad9a6" stroke-width="1.6"/>
+            <text x="178" y="76" text-anchor="middle" font-size="11.5" fill="#1f2447">你的电脑</text>
+            <text x="178" y="92" text-anchor="middle" font-size="10" fill="#7a80a8">主机</text>
+
+            <rect x="266" y="56" width="96" height="48" rx="6" fill="#fff" stroke="#6ad9a6" stroke-width="1.6"/>
+            <text x="314" y="76" text-anchor="middle" font-size="11.5" fill="#1f2447">手机</text>
+            <text x="314" y="92" text-anchor="middle" font-size="10" fill="#7a80a8">终端</text>
+
+            <rect x="402" y="56" width="96" height="48" rx="6" fill="#fff" stroke="#6ad9a6" stroke-width="1.6"/>
+            <text x="450" y="76" text-anchor="middle" font-size="11.5" fill="#1f2447">服务器</text>
+            <text x="450" y="92" text-anchor="middle" font-size="10" fill="#7a80a8">主机</text>
+
+            <rect x="538" y="56" width="110" height="48" rx="6" fill="#fff" stroke="#6ad9a6" stroke-width="1.6"/>
+            <text x="593" y="76" text-anchor="middle" font-size="11.5" fill="#1f2447">软件 / 数据</text>
+            <text x="593" y="92" text-anchor="middle" font-size="10" fill="#7a80a8">网页、文件、数据库</text>
+          </g>
+
+          <!-- 通信子网 -->
+          <rect x="100" y="150" width="700" height="94" rx="12" fill="#f3e9ff" stroke="#8B7CF6" stroke-width="2" stroke-dasharray="7,5"/>
+          <text x="112" y="170" font-size="12" font-weight="bold" fill="#5b4bd6">通信子网：只负责"把数据送过去"</text>
+          <line x1="180" y1="122" x2="180" y2="186" stroke="#8B7CF6" stroke-width="1.6"/>
+          <line x1="450" y1="122" x2="450" y2="186" stroke="#8B7CF6" stroke-width="1.6"/>
+          <line x1="660" y1="122" x2="660" y2="186" stroke="#8B7CF6" stroke-width="1.6"/>
+
+          <line x1="180" y1="186" x2="660" y2="186" stroke="#8B7CF6" stroke-width="2" stroke-dasharray="6,4"/>
+          <g>
+            <rect x="132" y="186" width="96" height="42" rx="6" fill="#fff" stroke="#8B7CF6" stroke-width="1.6"/>
+            <text x="180" y="212" text-anchor="middle" font-size="11.5" fill="#1f2447">路由器</text>
+            <rect x="402" y="186" width="96" height="42" rx="6" fill="#fff" stroke="#8B7CF6" stroke-width="1.6"/>
+            <text x="450" y="212" text-anchor="middle" font-size="11.5" fill="#1f2447">交换机</text>
+            <rect x="612" y="186" width="96" height="42" rx="6" fill="#fff" stroke="#8B7CF6" stroke-width="1.6"/>
+            <text x="660" y="212" text-anchor="middle" font-size="11.5" fill="#1f2447">链路 / 光纤</text>
+          </g>
+          <text x="112" y="260" font-size="11" fill="#7a80a8">资源子网 = 谁在说话；通信子网 = 话怎么送到。两者中间靠路由器/交换机衔接</text>
+        </g>
+      </svg>
+      <div class="cap">越往上越"内容"，越往下越"搬运"</div>
+    </div>
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:18%">子网</th><th style="width:34%">包含什么</th><th>一句话记</th></tr>
+      <tr><td><b>资源子网</b></td><td>主机、终端、软件、数据</td><td>真正<b>产生和使用</b>信息的一端</td></tr>
+      <tr><td><b>通信子网</b></td><td>路由器、交换机、链路、通信协议</td><td>只负责<b>搬运</b>，不关心内容是什么</td></tr>
+    </table></div>
+
+    <h3>分类一：按覆盖范围（最常考）</h3>
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:16%">类型</th><th style="width:20%">覆盖范围</th><th style="width:34%">典型例子</th><th>谁维护</th></tr>
+      <tr><td><b>PAN</b> 个人域网</td><td>10 米左右</td><td>蓝牙耳机、手机连手表</td><td>你自己</td></tr>
+      <tr><td><b>LAN</b> 局域网</td><td>一栋楼 / 一个校园</td><td>家里的 Wi-Fi、学校机房</td><td>单位自己</td></tr>
+      <tr><td><b>MAN</b> 城域网</td><td>一个城市</td><td>城市有线电视网、政务专网</td><td>运营商 / 政府</td></tr>
+      <tr><td><b>WAN</b> 广域网</td><td>跨城市、跨国</td><td>互联网本身、运营商骨干网</td><td>运营商</td></tr>
+    </table></div>
+    <div class="note soft">
+      <b>界线不是死的：</b>现在常说的"局域网"已经能覆盖一个园区几公里，"广域网"和"城域网"的技术也互相渗透。<b>考试按上表答，实际按场景理解</b>。
+    </div>
+
+    <h3>分类二：按拓扑结构（“线怎么连”）</h3>
+    <div class="viz">
+      <svg viewBox="0 0 860 230" width="100%" height="230" font-family="Consolas,monospace">
+        <g font-size="11">
+          <!-- 星型 -->
+          <text x="105" y="20" text-anchor="middle" font-size="12" font-weight="bold" fill="#1f2447">星型</text>
+          <g stroke="#12B7F5" stroke-width="1.8">
+            <line x1="105" y1="100" x2="45" y2="58"/><line x1="105" y1="100" x2="165" y2="58"/>
+            <line x1="105" y1="100" x2="45" y2="142"/><line x1="105" y1="100" x2="165" y2="142"/>
+          </g>
+          <circle cx="105" cy="100" r="13" fill="#12B7F5"/>
+          <circle cx="45" cy="58" r="9" fill="#fff" stroke="#12B7F5" stroke-width="1.8"/>
+          <circle cx="165" cy="58" r="9" fill="#fff" stroke="#12B7F5" stroke-width="1.8"/>
+          <circle cx="45" cy="142" r="9" fill="#fff" stroke="#12B7F5" stroke-width="1.8"/>
+          <circle cx="165" cy="142" r="9" fill="#fff" stroke="#12B7F5" stroke-width="1.8"/>
+          <text x="105" y="182" text-anchor="middle" fill="#4a5080">中心节点一挂，全网瘫痪</text>
+          <text x="105" y="200" text-anchor="middle" fill="#7a80a8">（家里 Wi-Fi 就是它）</text>
+
+          <!-- 总线 -->
+          <text x="315" y="20" text-anchor="middle" font-size="12" font-weight="bold" fill="#1f2447">总线型</text>
+          <line x1="235" y1="100" x2="395" y2="100" stroke="#8B7CF6" stroke-width="3"/>
+          <g stroke="#8B7CF6" stroke-width="1.6">
+            <line x1="262" y1="100" x2="262" y2="72"/><line x1="315" y1="100" x2="315" y2="72"/>
+            <line x1="368" y1="100" x2="368" y2="72"/>
+          </g>
+          <circle cx="262" cy="66" r="8" fill="#fff" stroke="#8B7CF6" stroke-width="1.8"/>
+          <circle cx="315" cy="66" r="8" fill="#fff" stroke="#8B7CF6" stroke-width="1.8"/>
+          <circle cx="368" cy="66" r="8" fill="#fff" stroke="#8B7CF6" stroke-width="1.8"/>
+          <text x="315" y="182" text-anchor="middle" fill="#4a5080">一根主线，谁都能听</text>
+          <text x="315" y="200" text-anchor="middle" fill="#7a80a8">（老式以太网，冲突多）</text>
+
+          <!-- 环型 -->
+          <text x="525" y="20" text-anchor="middle" font-size="12" font-weight="bold" fill="#1f2447">环型</text>
+          <circle cx="525" cy="100" r="46" fill="none" stroke="#f4b942" stroke-width="3"/>
+          <circle cx="525" cy="54" r="9" fill="#fff" stroke="#f4b942" stroke-width="1.8"/>
+          <circle cx="571" cy="100" r="9" fill="#fff" stroke="#f4b942" stroke-width="1.8"/>
+          <circle cx="525" cy="146" r="9" fill="#fff" stroke="#f4b942" stroke-width="1.8"/>
+          <circle cx="479" cy="100" r="9" fill="#fff" stroke="#f4b942" stroke-width="1.8"/>
+          <text x="525" y="182" text-anchor="middle" fill="#4a5080">数据单向绕圈，环断全断</text>
+          <text x="525" y="200" text-anchor="middle" fill="#7a80a8">（令牌环网）</text>
+
+          <!-- 网状 -->
+          <text x="735" y="20" text-anchor="middle" font-size="12" font-weight="bold" fill="#1f2447">网状</text>
+          <g stroke="#FF6B9D" stroke-width="1.7">
+            <line x1="690" y1="62" x2="780" y2="62"/><line x1="690" y1="62" x2="690" y2="138"/>
+            <line x1="690" y1="62" x2="780" y2="138"/><line x1="780" y1="62" x2="690" y2="138"/>
+            <line x1="780" y1="62" x2="780" y2="138"/><line x1="690" y1="138" x2="780" y2="138"/>
+          </g>
+          <circle cx="690" cy="62" r="9" fill="#fff" stroke="#FF6B9D" stroke-width="1.8"/>
+          <circle cx="780" cy="62" r="9" fill="#fff" stroke="#FF6B9D" stroke-width="1.8"/>
+          <circle cx="690" cy="138" r="9" fill="#fff" stroke="#FF6B9D" stroke-width="1.8"/>
+          <circle cx="780" cy="138" r="9" fill="#fff" stroke="#FF6B9D" stroke-width="1.8"/>
+          <text x="735" y="182" text-anchor="middle" fill="#4a5080">多条路，坏一条还能绕</text>
+          <text x="735" y="200" text-anchor="middle" fill="#7a80a8">（互联网骨干就这么干）</text>
+        </g>
+      </svg>
+      <div class="cap">星型最常用、网状最可靠、总线已淘汰、环型只在特定工业场景</div>
+    </div>
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:14%">拓扑</th><th style="width:32%">优点</th><th style="width:28%">缺点</th><th>用在</th></tr>
+      <tr><td><b>星型</b></td><td>好管理，坏一台不影响别人</td><td>中心设备挂了全瘫</td><td>家里、宿舍、办公室（交换机为中心）</td></tr>
+      <tr><td><b>总线</b></td><td>省线、结构简单</td><td>一断全断，冲突严重</td><td>早期以太网，现在基本见不到</td></tr>
+      <tr><td><b>环型</b></td><td>没有冲突，传输确定</td><td>一处断开全环失效（双环除外）</td><td>工业控制、城域网早期</td></tr>
+      <tr><td><b>网状</b></td><td>可靠性最高，坏一条还能绕</td><td>线路成本高、路由复杂</td><td>互联网骨干、数据中心</td></tr>
+    </table></div>
+
+    <h3>分类三：按交换方式（数据怎么"走"）</h3>
+    <p>这一条听起来抽象，其实就是在问：<b>数据是"独占一条线"，还是"切成小块挤着走"？</b></p>
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:18%">方式</th><th style="width:30%">怎么走</th><th style="width:22%">像什么</th><th>代价</th></tr>
+      <tr><td><b>电路交换</b></td><td>先建立一条<b>独占</b>的物理通路，用完再拆</td><td>打电话</td><td>建立慢；通了以后不传数据也占着线</td></tr>
+      <tr><td><b>报文交换</b></td><td>整个报文交给下一个节点，存下来再转发</td><td>发电报</td><td>报文可能很大，排队久、不好纠错</td></tr>
+      <tr><td><b>分组交换</b></td><td>切成小<b>分组</b>，各自独立找路，到了再拼</td><td>搬家时把家具拆成小件分车运</td><td>有首部开销、可能乱序（但灵活、抗故障）</td></tr>
+    </table></div>
+    <div class="note good">
+      <b>为什么互联网用分组交换？</b>因为数据通信是"一阵一阵"的：你打字时没数据，看视频时又很密。独占一条线太浪费；切成小块还能让很多人<b>共用</b>同一条线，某条路坏了也可以绕。
+    </div>
+
+    <div class="note warn">
+      <b>考点提醒：</b>这一节的三个分类是教材第一章的"送分题"，但要以<b>理解</b>打底——比如问"为什么局域网带宽高但一出小区就慢"，答案就在"覆盖范围 + 谁维护 + 交换方式"这三张表里。
+    </div>
+  </section>
+
+  <!-- ============ 协议 ============ -->
+  <section class="glass" id="protocol">
+    <h2><span class="num">3</span>协议：说白了就是"先说好"</h2>
+    <p class="lead">这个词听着吓人，其实就是<b>通信双方事先约定的一套规则</b>。而且你每天都在用协议，只是没意识到。</p>
+
+    <h3>先看两个生活里的协议</h3>
+    <div class="vs">
+      <div class="col a">
+        <h4>打电话（有连接）</h4>
+        <ul>
+          <li>拨号 → 对方接起来：<b>"喂？"</b></li>
+          <li>确认是本人：<b>"是我，在吗"</b></li>
+          <li>才开始说正事</li>
+          <li>说完要<b>"那先这样，拜拜"</b>再挂</li>
+        </ul>
+      </div>
+      <div class="col b">
+        <h4>对讲机（无连接）</h4>
+        <ul>
+          <li>拿起就喊，<b>不等对方</b></li>
+          <li>说完必须说<b>"over"</b>，否则对方不知道你说完没有</li>
+          <li>可能被别人的声音盖掉，也可能没听到</li>
+        </ul>
+      </div>
+    </div>
+    <p>看出来了吗？<b>"喂"、确认身份、"拜拜"、"over"，这些都是协议</b>——它们不传输任何有用内容，但没有它们，你根本不知道什么时候该说话、对方有没有收到。</p>
+
+    <h3>协议的三要素（教材说法，其实就是三句话）</h3>
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:14%">要素</th><th style="width:30%">教材定义</th><th>人话</th><th style="width:26%">举个网络里的例子</th></tr>
+      <tr>
+        <td><b>语法</b></td>
+        <td>数据与控制信息的<b>格式</b></td>
+        <td>先说什么、按什么排版</td>
+        <td>HTTP 请求第一行必须是 <code>GET /路径 HTTP/1.1</code></td>
+      </tr>
+      <tr>
+        <td><b>语义</b></td>
+        <td>需要发出何种控制信息、完成何种动作、做出何种响应</td>
+        <td>这句话是什么意思、该做什么反应</td>
+        <td><code>200 OK</code> = 成功；<code>404</code> = 你要的东西不存在</td>
+      </tr>
+      <tr>
+        <td><b>时序</b></td>
+        <td>事件实现顺序的详细说明</td>
+        <td>谁先说、谁后说、说几次</td>
+        <td>TCP 必须先三次握手，才能开始发数据</td>
+      </tr>
+    </table></div>
+
+    <div class="note good">
+      <b>一句话记住：</b>协议 = <b>格式（怎么写）+ 含义（什么意思）+ 顺序（谁先说）</b>。以后每学一个协议，都可以拿这三条去套，一下就清楚了。
+    </div>
+
+    <h3>如果没有协议，会怎样？</h3>
+    <p>假设 A 发明了自己的"语言"：<code>HI|B|你好</code>。B 收到这串字符，不知道 <code>|</code> 是分隔符还是内容、不知道 <code>HI</code> 是打招呼还是命令、也不知道要不要回。于是这串数据对 B 来说就是<b>一堆随机字节</b>。</p>
+    <p><b>所以协议必须是双方事先都认可的</b>——这就是为什么会有"标准"（RFC 文档），也是为什么全世界的浏览器都能打开全世界的网站。</p>
+
+    <h3>你马上会遇到的四个协议</h3>
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:16%">协议</th><th style="width:22%">管什么</th><th>一个生活类比</th></tr>
+      <tr><td><code>HTTP</code></td><td>网页怎么请求、怎么返回</td><td>点菜的菜单格式：我要这个菜，你端上来</td></tr>
+      <tr><td><code>DNS</code></td><td>域名 → IP 地址</td><td>查电话簿：名字 → 号码</td></tr>
+      <tr><td><code>TCP</code></td><td>数据可靠送到、顺序不乱、丢了重发</td><td>顺丰：签收、保价、丢了赔</td></tr>
+      <tr><td><code>IP</code></td><td>把数据从一台机器送到另一台（跨网络）</td><td>邮编 + 地址：决定往哪个方向走</td></tr>
+    </table></div>
+  </section>
+
+  <!-- ============ 3 ============ -->
+  <section class="glass" id="why">
+    <h2><span class="num">4</span>为什么要分层？——用寄快递想一遍</h2>
+    <p class="lead">这是整个计算机网络最核心的设计思想。理解了它，后面所有"某层某协议"才有位置可放。</p>
+
+    <div class="viz">
+      <svg viewBox="0 0 860 230" width="100%" height="230" font-family="Consolas,monospace">
+        <defs>
+          <marker id="a2" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#8B7CF6"/></marker>
+        </defs>
+        <g font-size="11.5">
+          <!-- 节点 -->
+          <g>
+            <rect x="10" y="40" width="118" height="62" rx="10" fill="#e3fbf0" stroke="#6ad9a6" stroke-width="2"/>
+            <text x="69" y="66" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#1f2447">你</text>
+            <text x="69" y="86" text-anchor="middle" fill="#4a5080">写地址、封箱</text>
+          </g>
+          <path d="M 132 71 L 156 71" stroke="#8B7CF6" stroke-width="2" marker-end="url(#a2)"/>
+          <g>
+            <rect x="160" y="40" width="118" height="62" rx="10" fill="#dfefff" stroke="#12B7F5" stroke-width="2"/>
+            <text x="219" y="66" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#1f2447">快递员</text>
+            <text x="219" y="86" text-anchor="middle" fill="#4a5080">上门取件</text>
+          </g>
+          <path d="M 282 71 L 306 71" stroke="#8B7CF6" stroke-width="2" marker-end="url(#a2)"/>
+          <g>
+            <rect x="310" y="40" width="118" height="62" rx="10" fill="#f3e9ff" stroke="#8B7CF6" stroke-width="2"/>
+            <text x="369" y="66" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#1f2447">分拣中心</text>
+            <text x="369" y="86" text-anchor="middle" fill="#4a5080">按城市分堆</text>
+          </g>
+          <path d="M 432 71 L 456 71" stroke="#8B7CF6" stroke-width="2" marker-end="url(#a2)"/>
+          <g>
+            <rect x="460" y="40" width="118" height="62" rx="10" fill="#ffe9f2" stroke="#FF6B9D" stroke-width="2"/>
+            <text x="519" y="66" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#1f2447">卡车 / 飞机</text>
+            <text x="519" y="86" text-anchor="middle" fill="#4a5080">只管运到那座城市</text>
+          </g>
+          <path d="M 582 71 L 606 71" stroke="#8B7CF6" stroke-width="2" marker-end="url(#a2)"/>
+          <g>
+            <rect x="610" y="40" width="118" height="62" rx="10" fill="#fff8e6" stroke="#f4b942" stroke-width="2"/>
+            <text x="669" y="66" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#1f2447">派件员</text>
+            <text x="669" y="86" text-anchor="middle" fill="#4a5080">送到楼下</text>
+          </g>
+          <path d="M 732 71 L 756 71" stroke="#8B7CF6" stroke-width="2" marker-end="url(#a2)"/>
+          <g>
+            <rect x="760" y="40" width="88" height="62" rx="10" fill="#e3fbf0" stroke="#6ad9a6" stroke-width="2"/>
+            <text x="804" y="66" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#1f2447">朋友</text>
+            <text x="804" y="86" text-anchor="middle" fill="#4a5080">签收</text>
+          </g>
+
+          <!-- 说明 -->
+          <text x="69" y="130" text-anchor="middle" fill="#1e7e4f">应用层</text>
+          <text x="219" y="130" text-anchor="middle" fill="#0b7ea8">传输层</text>
+          <text x="369" y="130" text-anchor="middle" fill="#5b4bd6">网络层</text>
+          <text x="519" y="130" text-anchor="middle" fill="#c2185b">链路 / 物理</text>
+          <text x="669" y="130" text-anchor="middle" fill="#8a6d00">链路 / 物理</text>
+          <text x="804" y="130" text-anchor="middle" fill="#1e7e4f">应用层</text>
+
+          <line x1="10" y1="150" x2="850" y2="150" stroke="rgba(180,190,230,.6)" stroke-width="1"/>
+          <text x="10" y="176" font-size="12" fill="#5a6088">关键点：中间换成高铁、换成飞机，<b>你写信的方式一个字都不用改</b>。</text>
+          <text x="10" y="200" font-size="12" fill="#5a6088">每一层只跟"上下相邻的层"打交道，也只解决一个问题 —— 这就是分层的全部含义。</text>
+        </g>
+      </svg>
+      <div class="cap">寄快递：每一环只管一段，环环相接，出了事也知道该找谁</div>
+    </div>
+
+    <h3>不分层会怎样？</h3>
+    <p>想象一下：你写一个程序，<b>既要负责页面长什么样，又要自己算怎么绕过拥堵，还要负责把电压按时序打到网线上</b>。要命的是——你换个 Wi-Fi，所有代码都得重写。</p>
+
+    <h3>分层带来的三个好处</h3>
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:22%">好处</th><th>具体表现</th></tr>
+      <tr><td><b>每层只解决一个问题</b></td><td>写浏览器的不用管电信号，做网卡的不用管 HTML</td></tr>
+      <tr><td><b>换一层不影响别的层</b></td><td>把网线换成 Wi-Fi（物理层/链路层变了），浏览器一行代码都不用改</td></tr>
+      <tr><td><b>每层可以独立升级</b></td><td>从 HTTP/1.1 升到 HTTP/2，只要两端支持，中间的路由器完全不用动</td></tr>
+    </table></div>
+
+    <div class="note warn">
+      <b>分层也有代价：</b>每层都要加自己的"信封"（首部），数据就变大了。这就是为什么后面要算"首部开销"——分层不是免费的，是用一点带宽换整个体系的可维护性。
+    </div>
+  </section>
+
+  <!-- ============ 4 ============ -->
+  <section class="glass" id="layers">
+    <h2><span class="num">5</span>五层模型：每层只管一件事</h2>
+    <p class="lead">教材（谢希仁《计算机网络》）把网络分成五层。别急着背，先看"每层负责哪一段路"。</p>
+
+    <div class="viz">
+      <svg viewBox="0 0 860 360" width="100%" height="360" font-family="Consolas,monospace">
+        <g font-size="12">
+          <!-- 层条 -->
+          <rect x="150" y="20" width="470" height="56" rx="12" fill="#e3fbf0" stroke="#6ad9a6" stroke-width="2"/>
+          <text x="176" y="46" font-size="14" font-weight="bold" fill="#1e7e4f">5 应用层</text>
+          <text x="176" y="66" font-size="11.5" fill="#3a3f60">我要什么：网页、邮件、域名</text>
+          <text x="640" y="46" font-size="11.5" fill="#1f2447">单位：报文</text>
+          <text x="640" y="66" font-size="11.5" fill="#7a80a8">HTTP / DNS / SMTP</text>
+
+          <rect x="150" y="86" width="470" height="56" rx="12" fill="#e2f4fd" stroke="#12B7F5" stroke-width="2"/>
+          <text x="176" y="112" font-size="14" font-weight="bold" fill="#0b7ea8">4 传输层</text>
+          <text x="176" y="132" font-size="11.5" fill="#3a3f60">端到端：可靠送到，或尽快送到</text>
+          <text x="640" y="112" font-size="11.5" fill="#1f2447">单位：段</text>
+          <text x="640" y="132" font-size="11.5" fill="#7a80a8">TCP / UDP</text>
+
+          <rect x="150" y="152" width="470" height="56" rx="12" fill="#f3e9ff" stroke="#8B7CF6" stroke-width="2"/>
+          <text x="176" y="178" font-size="14" font-weight="bold" fill="#5b4bd6">3 网络层</text>
+          <text x="176" y="198" font-size="11.5" fill="#3a3f60">跨网络找机器：从这台到那台</text>
+          <text x="640" y="178" font-size="11.5" fill="#1f2447">单位：分组</text>
+          <text x="640" y="198" font-size="11.5" fill="#7a80a8">IP / ICMP</text>
+
+          <rect x="150" y="218" width="470" height="56" rx="12" fill="#ffe9f2" stroke="#FF6B9D" stroke-width="2"/>
+          <text x="176" y="244" font-size="14" font-weight="bold" fill="#c2185b">2 数据链路层</text>
+          <text x="176" y="264" font-size="11.5" fill="#3a3f60">相邻两跳：这一格到下一格怎么传</text>
+          <text x="640" y="244" font-size="11.5" fill="#1f2447">单位：帧</text>
+          <text x="640" y="264" font-size="11.5" fill="#7a80a8">以太网 / Wi-Fi</text>
+
+          <rect x="150" y="284" width="470" height="56" rx="12" fill="#fff8e6" stroke="#f4b942" stroke-width="2"/>
+          <text x="176" y="310" font-size="14" font-weight="bold" fill="#8a6d00">1 物理层</text>
+          <text x="176" y="330" font-size="11.5" fill="#3a3f60">把 0/1 变成电/光/电磁波</text>
+          <text x="640" y="310" font-size="11.5" fill="#1f2447">单位：比特</text>
+          <text x="640" y="330" font-size="11.5" fill="#7a80a8">网线 / 光纤 / 网卡</text>
+
+          <!-- 左侧箭头 -->
+          <path d="M 116 40 L 116 330" stroke="#12B7F5" stroke-width="2" marker-end="url(#a2)"/>
+          <text x="108" y="150" text-anchor="end" font-size="11.5" fill="#0b7ea8">发</text>
+          <text x="108" y="168" text-anchor="end" font-size="11.5" fill="#0b7ea8">送</text>
+          <text x="108" y="186" text-anchor="end" font-size="11.5" fill="#0b7ea8">方</text>
+          <text x="330" y="368" text-anchor="middle" font-size="11.5" fill="#7a80a8">往下走 = 一层层加信封（封装）　|　往上走 = 一层层拆信封（解封装）</text>
+        </g>
+      </svg>
+      <div class="cap">越往下越靠近"电信号"，越往上越靠近"人要做的事"</div>
+    </div>
+
+    <h3>一句话版本</h3>
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:20%">层</th><th style="width:36%">它只回答一个问题</th><th>你熟悉的例子</th></tr>
+      <tr><td><b>应用层</b></td><td>我要什么？（内容层面）</td><td>打开网页、发邮件、查域名</td></tr>
+      <tr><td><b>传输层</b></td><td>这段数据要不要保证一定送到？</td><td>下载文件用 TCP（不能缺一块）；看直播用 UDP（掉一帧没事）</td></tr>
+      <tr><td><b>网络层</b></td><td>怎么从这台机器找到那台机器？</td><td>跨城市、跨运营商，靠 IP 地址一跳跳转发</td></tr>
+      <tr><td><b>数据链路层</b></td><td>相邻两个设备之间怎么传？</td><td>你家电脑到路由器这一段，走 Wi-Fi 还是网线</td></tr>
+      <tr><td><b>物理层</b></td><td>0 和 1 怎么变成信号？</td><td>网线里的电压、光纤里的光</td></tr>
+    </table></div>
+
+    <h3>谁在哪一层干活？（设备对照）</h3>
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:22%">设备</th><th style="width:18%">工作在哪层</th><th>它认识什么</th></tr>
+      <tr><td>网卡、网线、集线器</td><td>物理层 / 链路层</td><td>只认电信号和帧，不认 IP</td></tr>
+      <tr><td><b>交换机</b></td><td>数据链路层</td><td>认 <b>MAC 地址</b>，在同一局域网内转发</td></tr>
+      <tr><td><b>路由器</b></td><td>网络层</td><td>认 <b>IP 地址</b>，负责跨网络转发</td></tr>
+      <tr><td>防火墙、代理</td><td>多层（常见到应用层）</td><td>能看到你访问的是哪个网站</td></tr>
+    </table></div>
+
+    <div class="note soft">
+      <b>OSI 七层 vs TCP/IP 五层，背哪个？</b><br>
+      七层 = 应用、表示、会话、传输、网络、数据链路、物理；五层把上面三个合并成"应用层"。<br>
+      <b>考试和实用都按五层</b>；七层知道"多出来的是表示层和会话层"就够，因为它们在 TCP/IP 里其实由应用程序自己解决。
+    </div>
+  </section>
+
+  <!-- ============ 同层通信 ============ -->
+  <section class="glass" id="peer">
+    <h2><span class="num">6</span>同层通信：两个"对等层"在假装聊天</h2>
+    <p class="lead">分层讲完，很多人心里会冒出一个疑问：既然数据必须一层层往下走，那"我的应用层"到底是在跟谁说话？这一节把这个最容易糊的概念说清楚。</p>
+
+    <div class="viz">
+      <svg viewBox="0 0 860 320" width="100%" height="320" font-family="Consolas,monospace">
+        <defs>
+          <marker id="p1" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#8B7CF6"/></marker>
+          <marker id="p2" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#12B7F5"/></marker>
+        </defs>
+        <g font-size="11.5">
+          <text x="130" y="24" text-anchor="middle" font-size="12" font-weight="bold" fill="#1f2447">发送方</text>
+          <text x="730" y="24" text-anchor="middle" font-size="12" font-weight="bold" fill="#1f2447">接收方</text>
+
+          <!-- 左栈 -->
+          <rect x="60" y="40" width="140" height="40" rx="8" fill="#e3fbf0" stroke="#6ad9a6" stroke-width="2"/>
+          <text x="130" y="65" text-anchor="middle" fill="#1e7e4f">应用层</text>
+          <rect x="60" y="86" width="140" height="40" rx="8" fill="#e2f4fd" stroke="#12B7F5" stroke-width="2"/>
+          <text x="130" y="111" text-anchor="middle" fill="#0b7ea8">传输层</text>
+          <rect x="60" y="132" width="140" height="40" rx="8" fill="#f3e9ff" stroke="#8B7CF6" stroke-width="2"/>
+          <text x="130" y="157" text-anchor="middle" fill="#5b4bd6">网络层</text>
+          <rect x="60" y="178" width="140" height="40" rx="8" fill="#ffe9f2" stroke="#FF6B9D" stroke-width="2"/>
+          <text x="130" y="203" text-anchor="middle" fill="#c2185b">链路层</text>
+          <rect x="60" y="224" width="140" height="40" rx="8" fill="#fff8e6" stroke="#f4b942" stroke-width="2"/>
+          <text x="130" y="249" text-anchor="middle" fill="#8a6d00">物理层</text>
+
+          <!-- 右栈 -->
+          <rect x="660" y="40" width="140" height="40" rx="8" fill="#e3fbf0" stroke="#6ad9a6" stroke-width="2"/>
+          <text x="730" y="65" text-anchor="middle" fill="#1e7e4f">应用层</text>
+          <rect x="660" y="86" width="140" height="40" rx="8" fill="#e2f4fd" stroke="#12B7F5" stroke-width="2"/>
+          <text x="730" y="111" text-anchor="middle" fill="#0b7ea8">传输层</text>
+          <rect x="660" y="132" width="140" height="40" rx="8" fill="#f3e9ff" stroke="#8B7CF6" stroke-width="2"/>
+          <text x="730" y="157" text-anchor="middle" fill="#5b4bd6">网络层</text>
+          <rect x="660" y="178" width="140" height="40" rx="8" fill="#ffe9f2" stroke="#FF6B9D" stroke-width="2"/>
+          <text x="730" y="203" text-anchor="middle" fill="#c2185b">链路层</text>
+          <rect x="660" y="224" width="140" height="40" rx="8" fill="#fff8e6" stroke="#f4b942" stroke-width="2"/>
+          <text x="730" y="249" text-anchor="middle" fill="#8a6d00">物理层</text>
+
+          <!-- 同层虚通信（虚线） -->
+          <g stroke="#8B7CF6" stroke-width="1.6" stroke-dasharray="6,4">
+            <line x1="204" y1="60" x2="656" y2="60" marker-end="url(#p1)"/>
+          </g>
+          <g stroke="#8B7CF6" stroke-width="1.2" stroke-dasharray="5,5" opacity=".55">
+            <line x1="204" y1="106" x2="656" y2="106"/>
+            <line x1="204" y1="152" x2="656" y2="152"/>
+            <line x1="204" y1="198" x2="656" y2="198"/>
+          </g>
+          <text x="430" y="52" text-anchor="middle" font-size="11" fill="#5b4bd6">同层之间"看起来"在直接对话（虚拟通信）</text>
+
+          <!-- 实际数据流（U 形实线） -->
+          <path d="M 130 264 L 130 288 L 730 288 L 730 264" fill="none" stroke="#12B7F5" stroke-width="2.4" marker-end="url(#p2)"/>
+          <text x="430" y="306" text-anchor="middle" font-size="11" fill="#0b7ea8">真实的数据流：一路向下到物理层，再一路向上</text>
+        </g>
+      </svg>
+      <div class="cap">虚线 = 逻辑上"直接对话"；实线 = 实际上必须先下后上</div>
+    </div>
+
+    <h3>用"两个公司谈判"理解</h3>
+    <div class="vs">
+      <div class="col a">
+        <h4>表面上</h4>
+        <ul>
+          <li>甲公司的<b>经理</b>和乙公司的<b>经理</b>在谈</li>
+          <li>经理只跟"对方经理"说话</li>
+          <li>这就是<b>同层通信</b>（应用层 ↔ 应用层）</li>
+        </ul>
+      </div>
+      <div class="col b">
+        <h4>实际上</h4>
+        <ul>
+          <li>经理把话交给<b>秘书</b>（传输层）</li>
+          <li>秘书封好交给<b>收发室</b>（网络层）</li>
+          <li>收发室交给<b>快递</b>（链路层），再变成<b>车</b>（物理层）</li>
+          <li>到对方后，一层层往上拆，最后到经理手上</li>
+        </ul>
+      </div>
+    </div>
+    <p><b>所以"同层通信"是一种抽象</b>：写浏览器的程序员只需要关心 HTTP 的另一端也是 HTTP，完全不用管中间经过了几个路由器、走的是 Wi-Fi 还是光纤。<b>这就是分层给程序员省下的最大的力气。</b></p>
+
+    <h3>每一层的"数据单位"叫什么</h3>
+    <p>同层之间传的东西，名字不一样。这也是考试爱考的小知识点：</p>
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:20%">层</th><th style="width:22%">单位</th><th style="width:26%">加的那部分叫什么</th><th>生活类比</th></tr>
+      <tr><td>应用层</td><td><b>报文</b>（message）</td><td>报文头（如 HTTP 请求行）</td><td>你写的<b>信的内容</b></td></tr>
+      <tr><td>传输层</td><td><b>段</b>（segment，TCP）</td><td>TCP 首部（端口、序号）</td><td>装进信封，写上"给谁的、第几封"</td></tr>
+      <tr><td>网络层</td><td><b>分组 / 数据报</b>（packet）</td><td>IP 首部（源/目标 IP）</td><td>写好<b>收件地址</b>，能寄到那座城市</td></tr>
+      <tr><td>链路层</td><td><b>帧</b>（frame）</td><td>帧首部 + 帧尾 FCS</td><td>贴上这一站的<b>转运单</b>，并盖个校验章</td></tr>
+      <tr><td>物理层</td><td><b>比特</b>（bit）</td><td>——</td><td>变成<b>车、船、飞机</b>上的实际运力</td></tr>
+    </table></div>
+    <div class="note soft">
+      <b>记法：</b>从上往下依次是 <b>报文 → 段 → 分组 → 帧 → 比特</b>。一句话："<b>报文分段，包装成帧，最后变比特</b>"。<br>
+      UDP 那一路不叫"段"而叫"数据报"，看题时注意区分。
+    </div>
+
+    <h3>为什么单位要分这么细？</h3>
+    <p>因为每层<b>只处理自己那一段</b>：</p>
+    <ul>
+      <li>网卡只知道"帧怎么发、校验对不对"，它<b>不会</b>去看 IP 和端口；</li>
+      <li>路由器只拆到<b>分组</b>，看完 IP 首部就转发，<b>不会</b>看 TCP 首部；</li>
+      <li>只有到了对方的操作系统，才拆到<b>段</b>，交给对应的程序（这就是端口的作用）。</li>
+    </ul>
+    <p>所以"路由器工作在网络层""交换机工作在链路层"这类题，本质是在问：<b>它拆到哪一层为止。</b></p>
+
+    <div class="note warn">
+      <b>常见误解：</b>"数据是一层层往下传的，所以每一层都要把整个数据复制一遍？"<br>
+      不是。<b>实现上通常是首部接着内存里同一块数据放</b>（只是指针往前挪），并不会真的复制整个正文。分层是逻辑概念，不是物理上的反复拷贝。
+    </div>
+  </section>
+
+  <!-- ============ 封装 ============ -->
+  <section class="glass" id="encap">
+    <h2><span class="num">7</span>封装：数据出门要穿五件衣服</h2>
+    <p class="lead">这是本讲最值得动手的一节。下面这块是<b>可以点</b>的：每点一次，数据就往下走一层，多套一个"信封"。看完你就明白"为什么每个数据包前面都要加一堆头"。</p>
+
+    <div class="cn-encap">
+      <div class="cn-row"><div class="cn-layer">应用层</div><div class="cn-blocks" id="r-app"></div></div>
+      <div class="cn-row"><div class="cn-layer">传输层</div><div class="cn-blocks" id="r-tcp"></div></div>
+      <div class="cn-row"><div class="cn-layer">网络层</div><div class="cn-blocks" id="r-ip"></div></div>
+      <div class="cn-row"><div class="cn-layer">链路层</div><div class="cn-blocks" id="r-mac"></div></div>
+      <div class="cn-row"><div class="cn-layer">物理层</div><div class="cn-blocks" id="r-bits"></div></div>
+
+      <div class="cn-ctrl">
+        <button class="cn-btn-main" id="btnNext">▶ 往下走一层（封装）</button>
+        <button class="cn-btn-sec" id="btnPrev" disabled>◀ 往回退一步</button>
+        <button class="cn-btn-sec" id="btnReset">↺ 重来</button>
+        <span class="cn-step" id="cnStep">第 0 / 4 步</span>
+      </div>
+      <div class="cn-say" id="cnSay">现在只看到应用层的内容：浏览器准备发一个 <code>GET /index.html</code> 请求。点上面的按钮，看它往下走会发生什么。</div>
+    </div>
+
+    <h3>这一步到底发生了什么</h3>
+    <p>每一层都在<b>前面加自己的首部</b>（链路层还会在后面加一个校验尾巴），然后整包交给下一层。这个过程叫<b>封装（encapsulation）</b>。</p>
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:16%">层</th><th style="width:26%">加了什么</th><th>为什么必须要它</th></tr>
+      <tr><td>应用层</td><td>HTTP 请求本身</td><td>这是你真正要传达的内容</td></tr>
+      <tr><td>传输层</td><td>TCP 首部（源端口 / 目标端口 / 序号）</td><td>告诉对方"哪个程序发的、给哪个程序"，以及丢了怎么补</td></tr>
+      <tr><td>网络层</td><td>IP 首部（源 IP / 目标 IP）</td><td>路由器靠它决定"往哪个方向送"</td></tr>
+      <tr><td>链路层</td><td>帧首部（源 MAC / 目标 MAC）+ 帧尾 FCS</td><td>只管这一跳；FCS 用来发现传输中出的错</td></tr>
+      <tr><td>物理层</td><td>不加首部，直接变成 0/1 信号</td><td>把整包变成电/光/电磁波发出去</td></tr>
+    </table></div>
+
+    <div class="note good">
+      <b>到了对方呢？</b>完全反过来：物理层收到信号 → 链路层撕掉帧头帧尾 → 网络层撕掉 IP 首部 → 传输层撕掉 TCP 首部 → 应用层拿到 <code>GET /index.html</code>。<br>
+      这就是<b>解封装</b>。每一层只撕自己那层信封，撕完交给上一层，谁也不多看别人的。
+    </div>
+
+    <div class="note warn">
+      <b>一个常见误解：</b>"加了这么多头，带宽不都浪费了？"<br>
+      实际开销很小（一个 TCP 首部 20 字节，IP 首部 20 字节，帧头帧尾 18 字节，而数据动辄几百上千字节）。用这点代价换来"能寻址、能纠错、能重发"，非常值。
+    </div>
+  </section>
+
+  <!-- ============ 6 ============ -->
+  <section class="glass" id="journey">
+    <h2><span class="num">8</span>一次网页访问，路上到底发生了什么</h2>
+    <p class="lead">把上面五层串起来看一遍。你现在只要知道"有这几步、每一步大概在干嘛"，细节留到后面每一讲。</p>
+
+    <div class="viz">
+      <svg viewBox="0 0 860 340" width="100%" height="340" font-family="Consolas,monospace">
+        <defs>
+          <marker id="a3" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#8B7CF6"/></marker>
+          <marker id="a4" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#e84393"/></marker>
+        </defs>
+        <g font-size="11.5">
+          <!-- 生命线 -->
+          <line x1="70" y1="46" x2="70" y2="300" stroke="#12B7F5" stroke-width="2" stroke-dasharray="5,5"/>
+          <line x1="270" y1="46" x2="270" y2="300" stroke="#8B7CF6" stroke-width="2" stroke-dasharray="5,5"/>
+          <line x1="470" y1="46" x2="470" y2="300" stroke="#f4b942" stroke-width="2" stroke-dasharray="5,5"/>
+          <line x1="660" y1="46" x2="660" y2="300" stroke="#FF6B9D" stroke-width="2" stroke-dasharray="5,5"/>
+          <line x1="800" y1="46" x2="800" y2="300" stroke="#6ad9a6" stroke-width="2" stroke-dasharray="5,5"/>
+
+          <rect x="18" y="20" width="104" height="26" rx="8" fill="#dfefff" stroke="#12B7F5" stroke-width="1.6"/>
+          <text x="70" y="37" text-anchor="middle" font-size="11.5" fill="#1f2447">你的电脑</text>
+          <rect x="218" y="20" width="104" height="26" rx="8" fill="#f3e9ff" stroke="#8B7CF6" stroke-width="1.6"/>
+          <text x="270" y="37" text-anchor="middle" font-size="11.5" fill="#1f2447">家里路由器</text>
+          <rect x="418" y="20" width="104" height="26" rx="8" fill="#fff8e6" stroke="#f4b942" stroke-width="1.6"/>
+          <text x="470" y="37" text-anchor="middle" font-size="11.5" fill="#1f2447">运营商 / 互联网</text>
+          <rect x="608" y="20" width="104" height="26" rx="8" fill="#ffe9f2" stroke="#FF6B9D" stroke-width="1.6"/>
+          <text x="660" y="37" text-anchor="middle" font-size="11.5" fill="#1f2447">网站服务器</text>
+          <text x="800" y="37" text-anchor="middle" font-size="11" fill="#7a80a8">（DNS）</text>
+
+          <!-- 步骤 -->
+          <path d="M 74 72 L 262 72" stroke="#8B7CF6" stroke-width="1.8" marker-end="url(#a3)"/>
+          <text x="168" y="66" text-anchor="middle" font-size="11" fill="#5b4bd6">① 问 DNS：example.com 的 IP 是？</text>
+
+          <path d="M 266 100 L 78 100" stroke="#e84393" stroke-width="1.8" marker-end="url(#a4)"/>
+          <text x="172" y="94" text-anchor="middle" font-size="11" fill="#c2185b">② 回来一个 IP：93.184.216.34</text>
+
+          <path d="M 74 128 L 660 128" stroke="#8B7CF6" stroke-width="1.8" stroke-dasharray="6,4" marker-end="url(#a3)"/>
+          <text x="367" y="122" text-anchor="middle" font-size="11" fill="#5b4bd6">③ TCP 三次握手：先确认"你听得到我、我也听得到你"</text>
+
+          <path d="M 74 158 L 660 158" stroke="#12B7F5" stroke-width="2.2" marker-end="url(#a3)"/>
+          <text x="367" y="152" text-anchor="middle" font-size="11" fill="#0b7ea8">④ 发 HTTP 请求：GET /index.html（被封成一个个包）</text>
+
+          <path d="M 656 188 L 78 188" stroke="#6ad9a6" stroke-width="2.2" marker-end="url(#a3)"/>
+          <text x="367" y="182" text-anchor="middle" font-size="11" fill="#1e7e4f">⑤ 服务器回应：200 OK + 网页内容</text>
+
+          <path d="M 656 216 L 78 216" stroke="#f4b942" stroke-width="1.8" marker-end="url(#a3)"/>
+          <text x="367" y="210" text-anchor="middle" font-size="11" fill="#8a6d00">⑥ 你的浏览器收到 → 解封装 → 渲染出页面</text>
+
+          <line x1="18" y1="240" x2="840" y2="240" stroke="rgba(180,190,230,.5)"/>
+          <text x="18" y="264" font-size="11.5" fill="#5a6088">中间每个岔路口（路由器）只看 IP 首部，决定往哪条线走；</text>
+          <text x="18" y="286" font-size="11.5" fill="#5a6088">它们<b>不需要知道</b>你请求的是网页还是视频——这就是"分层"带来的解耦。</text>
+        </g>
+      </svg>
+      <div class="cap">看上去"一下就打开了"，其实至少有 6 个来回</div>
+    </div>
+
+    <p>再补一句：上面的①（DNS）本身也是一次完整的网络访问。所以"打开一个网页"背后，往往有<b>几十次</b>这样的往返。</p>
+  </section>
+
+  <!-- ============ 7 ============ -->
+  <section class="glass" id="try">
+    <h2><span class="num">9</span>动手：5 分钟看见你自己的网络</h2>
+    <p class="lead">光看会忘。这三件事在你自己的电脑上就能做，做完对"分层"会有实感。</p>
+
+    <h3>① 看自己的 IP 和 MAC（网络层 + 链路层）</h3>
+    <p>Windows 打开 <b>cmd</b>，Mac 打开<b>终端</b>，输入：</p>
+    <pre>ipconfig /all        <span class="cm">// Windows</span>
+ifconfig             <span class="cm">// macOS / Linux</span></pre>
+    <p>找 <code>IPv4 地址</code>（一般是 <code>192.168.x.x</code>）和 <code>物理地址</code>（形如 <code>A4-5E-60-xx-xx-xx</code>，这就是 MAC）。<b>IP 会变，MAC 不会变</b>。</p>
+
+    <h3>② 测一下时延（感受"数据在路上要花时间"）</h3>
+    <pre>ping www.baidu.com</pre>
+    <p>输出里的 <code>time=12ms</code> 就是"一来一回"的时间。这个数字取决于距离、经过多少个路由器、线路拥不拥挤——第 2 讲会专门算它。</p>
+
+    <h3>③ 看一次真实的请求（应用层 + 传输层）</h3>
+    <p>浏览器按 <b>F12</b> → 打开 <b>Network（网络）</b> 面板 → 刷新页面。你会看到一堆请求，点开任意一条：</p>
+    <ul>
+      <li><b>Headers</b> 里能看到 <code>Request URL</code>、<code>Status Code: 200</code> —— 这些是<b>应用层</b>的约定</li>
+      <li><b>Timing</b> 里能看到 <code>DNS Lookup</code>、<code>Initial connection</code>、<code>Content Download</code> —— 你能亲眼看到上面那张图里的每一步各花了多少毫秒</li>
+    </ul>
+
+    <div class="note good">
+      <b>这就是学网络最有意思的地方：</b>所有抽象的东西，都能在你自己的电脑上量出来、看见。以后每学一个协议，都可以回来 F12 里找它的痕迹。
+    </div>
+  </section>
+
+  <!-- ============ 8 ============ -->
+  <section class="glass" id="map">
+    <h2><span class="num">10</span>这门课怎么学：十二讲地图</h2>
+    <p class="lead">先给你整张地图，你就知道现在站在哪、下一步去哪。每讲都是一个"能独立看懂"的知识块，学完一块再做下一块。</p>
+    <div class="cn-map">
+      <div class="m now"><span class="tag-now">本讲</span><b>第 1 讲</b>网络是什么：介质 / 地址 / 协议 + 分层思想</div>
+      <div class="m"><b>第 2 讲</b>性能指标：带宽、时延、往返时间、吞吐量（为什么"100M 宽带"下载只有 12MB/s）</div>
+      <div class="m"><b>第 3 讲</b>物理层与数据链路层：信号、编码、帧、MAC 地址</div>
+      <div class="m"><b>第 4 讲</b>以太网与交换机：同一局域网里怎么找到对方（ARP）</div>
+      <div class="m"><b>第 5 讲</b>IP 地址与子网划分：掩码、网段、为什么要有子网</div>
+      <div class="m"><b>第 6 讲</b>路由与转发：数据包怎么一跳跳找到目的地</div>
+      <div class="m"><b>第 7 讲</b>TCP（上）：三次握手、四次挥手、为什么可靠</div>
+      <div class="m"><b>第 8 讲</b>TCP（下）：滑动窗口、拥塞控制、超时重传</div>
+      <div class="m"><b>第 9 讲</b>UDP 与实时传输：为什么直播、游戏用它</div>
+      <div class="m"><b>第 10 讲</b>应用层：HTTP / HTTPS、DNS 解析全过程</div>
+      <div class="m"><b>第 11 讲</b>网络安全入门：加密、证书、中间人攻击</div>
+      <div class="m"><b>第 12 讲</b>综合实战：一次访问的完整抓包复盘 + 常见故障排查</div>
+    </div>
+    <div class="note soft">
+      <b>学习建议：</b>每讲只求"能用自己的话讲出来"，不要一开始就背细节。网络这门课的特点是——<b>先把地图记住，细节才有地方挂</b>。
+    </div>
+  </section>
+
+  <!-- ============ 术语词典 ============ -->
+  <section class="glass" id="glossary">
+    <h2><span class="num">11</span>术语词典：本讲出现过的 18 个词</h2>
+    <p class="lead">第一遍看不用背。以后哪一讲卡住了，回来查一下"这个词到底指什么"，比重新看一遍书快。</p>
+    <div class="tbl-scroll"><table>
+      <tr><th style="width:20%">术语</th><th>一句话解释</th></tr>
+      <tr><td><b>协议</b></td><td>通信双方约定的规则，包含格式、含义、顺序三部分</td></tr>
+      <tr><td><b>体系结构</b></td><td>把网络分成几层、每层干什么、层间怎么交互，这套"设计图"就叫体系结构</td></tr>
+      <tr><td><b>分层</b></td><td>把复杂问题切成若干"只解决一件事"的层，每层只跟上下相邻的层打交道</td></tr>
+      <tr><td><b>对等层 / 对等实体</b></td><td>两台机器上"同一层"的两个部分，它们逻辑上直接对话</td></tr>
+      <tr><td><b>虚拟通信</b></td><td>同层之间的通信是"看起来"的，实际数据必须先下后上，走完整个栈</td></tr>
+      <tr><td><b>封装</b></td><td>每往下一层就加一个自己的首部，把数据"包"起来</td></tr>
+      <tr><td><b>解封装</b></td><td>接收方每往上一层就撕掉一个首部</td></tr>
+      <tr><td><b>首部（头）</b></td><td>加在数据前面的控制信息（地址、端口、序号等），不是内容本身</td></tr>
+      <tr><td><b>载荷</b></td><td>首部后面那部分真正的数据</td></tr>
+      <tr><td><b>报文</b></td><td>应用层的数据单位；也泛指一段完整的信息</td></tr>
+      <tr><td><b>段 / 分组 / 帧 / 比特</b></td><td>传输层 / 网络层 / 链路层 / 物理层的数据单位</td></tr>
+      <tr><td><b>IP 地址</b></td><td>逻辑地址，会随网络变化；用于在整个互联网里找路</td></tr>
+      <tr><td><b>MAC 地址</b></td><td>物理地址，烧在网卡上；只在同一段链路里用于找下一跳</td></tr>
+      <tr><td><b>端口</b></td><td>一台机器上区分"哪个程序"的编号，如 HTTP 默认 80、HTTPS 443</td></tr>
+      <tr><td><b>路由器</b></td><td>工作在网络层，按 IP 地址在不同网络之间转发</td></tr>
+      <tr><td><b>交换机</b></td><td>工作在链路层，按 MAC 地址在同一局域网内转发</td></tr>
+      <tr><td><b>LAN / WAN</b></td><td>局域网 / 广域网，按覆盖范围分</td></tr>
+      <tr><td><b>带宽</b></td><td>一条链路"每秒最多能送多少比特"，单位是 bit/s（下一讲细讲）</td></tr>
+    </table></div>
+    <div class="note good">
+      <b>怎么用：</b>看到不认识的词，先在这里找；找不到就说明它属于后面的讲次，不用现在纠结——<b>第一讲只需要搭骨架</b>。
+    </div>
+  </section>
+
+  <!-- ============ 小结 ============ -->
+  <section class="glass" id="recap">
+    <h2><span class="num">12</span>本讲小结：记住这五句话</h2>
+    <div class="note good" style="font-size:15px">
+      <b>①</b> 网络要成立，必须有<b>介质 + 地址 + 协议</b>三样，前两个是硬件问题，第三个是约定问题。<br>
+      <b>②</b> 协议 = <b>格式 + 含义 + 顺序</b>（语法 / 语义 / 时序），本质是双方事先约定。<br>
+      <b>③</b> 分层是为了<b>每层只解决一个问题</b>，换掉一层不影响其他层。<br>
+      <b>④</b> 五层：<b>应用 / 传输 / 网络 / 链路 / 物理</b>；交换机认 MAC（链路层），路由器认 IP（网络层）。<br>
+      <b>⑤</b> 你发的每一条消息，都会<b>被套上四五个信封</b>（封装），到对方那里再一层层拆开（解封装）。
+    </div>
+
+    <h3>自测：能答上来就说明这讲过了</h3>
+    <ol style="padding-left:22px;font-size:14.5px;color:#3a3f60">
+      <li>为什么光有网线，两台电脑还是不能传文件？</li>
+      <li>协议的三个要素分别是什么？各举一个例子。</li>
+      <li>把网线换成 Wi-Fi，为什么浏览器不用改代码？——用"分层"解释。</li>
+      <li>交换机和路由器分别在哪一层？各自认识什么地址？</li>
+      <li>一个 HTTP 请求从浏览器发出去，到变成网线上的电信号，一共经过哪几层？每层加了什么？</li>
+    </ol>
+
+    <details class="cn-ans">
+      <summary>对答案（先自己答完再点开）</summary>
+      <ol>
+        <li><b>只有网线不够：</b>还缺"约定"。谁先发、一次发多少字节、怎么算结束、出错怎么办，都要事先说好，这就是协议。</li>
+        <li><b>三要素：</b>语法（格式，如 HTTP 请求行）、语义（含义，如 200 表示成功）、时序（顺序，如 TCP 要先握手）。</li>
+        <li><b>换介质不用改代码：</b>因为介质属于物理层/链路层，浏览器只跟应用层打交道。层与层之间是标准接口，换掉下层不影响上层。</li>
+        <li><b>交换机在链路层</b>（认 MAC），<b>路由器在网络层</b>（认 IP）。</li>
+        <li><b>依次经过：</b>应用层（加 HTTP 请求）→ 传输层（加 TCP 首部：端口、序号）→ 网络层（加 IP 首部：源/目标 IP）→ 链路层（加帧首部 + 帧尾 FCS：MAC、校验）→ 物理层（变成 0/1 信号）。</li>
+      </ol>
+    </details>
+  </section>
+
+  <!-- ============ 10 ============ -->
+  <section class="glass" id="faq">
+    <h2><span class="num">❓</span>你可能想问</h2>
+
+    <div class="cn-q">
+      <div class="q">Q1：为什么不用一层把所有事都干了？看着更简单啊。</div>
+      <div class="a">一层干所有事，意味着<b>任何一处变化都要重写全部</b>：换 Wi-Fi 要重写浏览器的代码，改网页格式要让路由器升级。分层把"变化"隔离在某一层里——这就是它能活几十年的原因。</div>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">Q2：IP 地址和 MAC 地址都是地址，为什么要有两个？</div>
+      <div class="a">因为它们解决的不是同一个问题。<b>IP</b> 是"逻辑地址"，会随着你换网络而变，用来在整个互联网里找路；<b>MAC</b> 是"物理地址"，焊在网卡上，只在<b>同一段链路</b>（比如你家 Wi-Fi 里）用来找下一跳。<br>打个比方：IP 像"城市 + 街道 + 门牌"，MAC 像"你的身份证号"。找路用地址，确认"是不是你"用身份证。</div>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">Q3：为什么每个包都要加那么多首部，不是很浪费吗？</div>
+      <div class="a">算一下就知道不浪费：TCP 首部 20 字节 + IP 首部 20 字节 + 帧头帧尾 18 字节 ≈ 58 字节，而一个满载的包通常是 1500 字节左右，开销不到 4%。用 4% 换"能找路、能纠错、能重传、能区分程序"，非常划算。</div>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">Q4：交换机、路由器、光猫，到底有什么区别？</div>
+      <div class="a">看它工作在哪一层：<b>光猫</b>负责把光纤信号转成网线信号（物理层为主，常带路由功能）；<b>交换机</b>在链路层，用 MAC 地址在同一局域网里转发；<b>路由器</b>在网络层，用 IP 地址在不同网络之间转发。<br>一句话：<b>交换机管"这一屋"，路由器管"出门"。</b></div>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">Q5：OSI 七层还要背吗？考试考哪个？</div>
+      <div class="a">概念上知道有七层即可（多出来的"表示层""会话层"在 TCP/IP 里由应用自己处理）。<b>答题、分析问题一律用五层</b>，因为教材（谢希仁）和实际协议栈都是五层。</div>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">Q6：这一讲好像什么都没深入，正常吗？</div>
+      <div class="a">正常，而且是故意的。<b>第 1 讲的任务是搭骨架</b>：知道网络由哪几块组成、数据怎么被一层层包起来。后面每一讲都是给其中一根骨头长肉——现在不用急着记细节，记不住是应该的。</div>
+    </div>
+
+    <div class="cn-q">
+      <div class="q">Q7：下一讲讲什么？</div>
+      <div class="a">讲<b>性能指标</b>：带宽、时延（发送/传播/排队/处理四种）、往返时间 RTT、吞吐量。会解释一个所有人都疑惑的问题——<b>"我办的 100M 宽带，为什么下载只有 12MB/s？"</b>（答案跟"比特"和"字节"的换算有关，但不止这么简单。）</div>
+    </div>
+  </section>
+
+  <div class="footer">第 1 讲 · 计算机网络入门 · 共 13 节 · 下一讲：性能指标（带宽 / 时延 / 吞吐量）</div>
+
+</div>
+
+<script>
+/* ===== 封装演示 =====
+   5 层，从应用层往下走。每往下走一层，就在最前面加一块首部（链路层还加尾部）。
+   往回退 = 解封装。 */
+(function () {
+  var steps = [
+    {
+      layer: 'app',
+      html: '<span class="cn-blk app pop">HTTP 请求：GET /index.html</span>',
+      say: '第 0 步：应用层。浏览器生成了一条 HTTP 请求。<b>这就是你要传达的全部内容</b>，还没有任何地址信息。'
+    },
+    {
+      layer: 'tcp',
+      html: '<span class="cn-blk tcp pop">TCP 首部<span style="opacity:.65">｜源端口 51234 · 目标端口 80</span></span>' +
+            '<span class="cn-blk data">GET /index.html</span>',
+      say: '第 1 步：传输层加了 <b>TCP 首部</b>。写清"哪个程序发的（51234）、给哪个程序（80 是网站）"，还带上序号，丢了才知道补哪一段。'
+    },
+    {
+      layer: 'ip',
+      html: '<span class="cn-blk ip pop">IP 首部<span style="opacity:.65">｜源 192.168.1.10 · 目标 93.184.216.34</span></span>' +
+            '<span class="cn-blk tcp">TCP 首部</span><span class="cn-blk data">GET /index.html</span>',
+      say: '第 2 步：网络层加了 <b>IP 首部</b>。写上收发双方的 IP——<b>路由器只看这一层</b>就知道该往哪条线送。'
+    },
+    {
+      layer: 'mac',
+      html: '<span class="cn-blk mac pop">帧首部<span style="opacity:.65">｜源 MAC · 下一跳 MAC</span></span>' +
+            '<span class="cn-blk ip">IP 首部</span><span class="cn-blk tcp">TCP 首部</span>' +
+            '<span class="cn-blk data">GET /index.html</span>' +
+            '<span class="cn-blk fcs pop">帧尾 FCS</span>',
+      say: '第 3 步：链路层加了 <b>帧首部和帧尾</b>。它只管"这一跳到下一跳"，所以写的是 MAC 地址；帧尾的 FCS 用来发现传输中出的错（注意：<b>这一层是首尾都加</b>）。'
+    },
+    {
+      layer: 'bits',
+      html: '<span class="cn-blk bits pop">01001000 01010100 01010100 01010000 00101111 ...</span>',
+      say: '第 4 步：物理层。整包（帧头 + IP 头 + TCP 头 + 数据 + 帧尾）变成 <b>0/1 信号</b>，从网卡发出去。<br>到这里，一个"数据包"就上路了。'
+    }
+  ];
+
+  var order = ['app', 'tcp', 'ip', 'mac', 'bits'];
+  var cur = 0;
+  var $ = function (id) { return document.getElementById(id); };
+
+  function render() {
+    order.forEach(function (k) { $('r-' + k).innerHTML = ''; });
+    // 只填"到当前步为止"的层：当前层显示完整内容，上面的层保持自己的样子
+    for (var i = 0; i <= cur; i++) {
+      var st = steps[i];
+      // 找到该层最后一次出现的 step（每层只对应一个 step）
+      if (i === cur) {
+        $('r-' + st.layer).innerHTML = st.html;
+      }
+    }
+    // 把已经"穿过"的层也显示出来（保持各自内容），并压暗
+    order.forEach(function (k, idx) {
+      var mine = steps.findIndex(function (s) { return s.layer === k; });
+      var row = $('r-' + k).parentNode;
+      if (mine > cur) { row.classList.add('dim'); }
+      else { row.classList.remove('dim'); }
+      if (mine < cur && mine >= 0) {
+        // 上面的层显示它当时的样子（不含 pop 动画）
+        $('r-' + k).innerHTML = steps[mine].html.replace(/ pop/g, '');
+      }
+    });
+    $('cnSay').innerHTML = steps[cur].say;
+    $('cnStep').textContent = '第 ' + cur + ' / 4 步';
+    $('btnPrev').disabled = cur === 0;
+    $('btnNext').disabled = cur === steps.length - 1;
+    $('btnNext').textContent = cur === steps.length - 1 ? '✓ 已经发出去了' : '▶ 往下走一层（封装）';
+  }
+
+  $('btnNext').addEventListener('click', function () { if (cur < steps.length - 1) { cur++; render(); } });
+  $('btnPrev').addEventListener('click', function () { if (cur > 0) { cur--; render(); } });
+  $('btnReset').addEventListener('click', function () { cur = 0; render(); });
+
+  render();
+})();
+</script>
+
+</body>
+</html>

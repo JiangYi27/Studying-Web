@@ -1,0 +1,1705 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C语言程序说明题 · 读代码说含义</title>
+<style>
+  :root{
+    --accent:#1d4ed8; --accent-2:#3b82f6; --accent-soft:#eef3ff;
+    --ok:#0f9d6b; --ok-soft:#e9f7f1;
+    --bad:#d92d20; --bad-soft:#fdecea;
+    --warn:#b45309; --warn-soft:#fef4e6;
+    --star:#f59e0b;
+    --bg:#f5f7fb; --card:#fff; --line:#e6e8ec; --line-2:#f0f2f6;
+    --text:#1f2329; --text-2:#5b616e; --muted:#98a1b0;
+    --radius:13px;
+    --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none !important}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+    font-size:16px; line-height:1.7;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  .layout{display:flex; align-items:flex-start}
+  .main{flex:1; min-width:0}
+  .wrap{max-width:920px; margin:0 auto; padding:14px 16px 90px}
+
+  /* 侧栏 */
+  .side{
+    flex:0 0 218px; width:218px;
+    position:sticky; top:0; height:100vh;
+    background:#fff; border-right:1px solid var(--line);
+    display:flex; flex-direction:column;
+    padding:12px 10px 10px; gap:8px;
+    overflow-y:auto; overscroll-behavior:contain;
+  }
+  .side-head{display:flex; align-items:center; gap:6px; padding:0 4px}
+  .side-title{font-size:13px; font-weight:800; letter-spacing:.06em; color:#8a94a6}
+  .side-pct{
+    margin-left:auto; font-size:11.5px; font-weight:800; color:var(--accent);
+    background:var(--accent-soft); border-radius:999px; padding:2px 8px;
+    font-variant-numeric:tabular-nums;
+  }
+  .side-x{display:none; width:24px; height:24px; border:0; background:transparent;
+    color:var(--muted); font-size:18px; line-height:1; cursor:pointer; border-radius:6px}
+  .side-prog{height:3px; border-radius:3px; background:#eef1f6; overflow:hidden; margin:0 4px}
+  .side-prog i{display:block; height:100%; width:0; background:var(--accent); transition:width .3s}
+
+  .side-secs{display:flex; flex-direction:column; gap:2px; margin-top:2px}
+  .side-sec{
+    display:flex; align-items:baseline; gap:6px;
+    padding:7px 8px; border:0; border-radius:8px; background:transparent;
+    font-family:inherit; font-size:13px; font-weight:600; color:#414855;
+    cursor:pointer; text-align:left; line-height:1.35; transition:background .13s, color .13s;
+  }
+  .side-sec:hover{background:#f4f7fc; color:var(--accent)}
+  .side-sec .n{flex:0 0 auto; font-size:11px; font-weight:800; color:#b3bac6; padding-top:1px}
+  .side-sec .t{flex:1; min-width:0}
+  .side-sec .c{flex:0 0 auto; font-size:11px; font-weight:700; color:#b3bac6; font-variant-numeric:tabular-nums}
+  .side-sec .c.full{color:var(--accent)}
+  .side-sec .c.okc{color:var(--ok)}
+
+  .side-block{margin-top:2px; padding-top:9px; border-top:1px solid var(--line-2)}
+  .side-label{display:flex; align-items:baseline; gap:6px;
+    font-size:11.5px; font-weight:800; letter-spacing:.05em; color:#8a94a6; padding:0 4px 7px}
+  .side-label-hint{font-size:10.5px; font-weight:600; letter-spacing:0; color:#c3c9d4; margin-left:auto}
+
+  .grid{display:grid; grid-template-columns:repeat(5, 1fr); gap:4px}
+  .g{
+    height:29px; border:1px solid var(--line); border-radius:6px;
+    background:#fff; color:#8f98a8;
+    font-family:inherit; font-size:11.5px; font-weight:700;
+    font-variant-numeric:tabular-nums; cursor:pointer;
+    display:inline-flex; align-items:center; justify-content:center; transition:all .12s;
+  }
+  .g:hover{border-color:var(--accent); color:var(--accent); background:#fafbff}
+  .g.done{background:var(--accent-soft); border-color:#c9d8f5; color:var(--accent)}
+  .g.ok{background:var(--ok-soft); border-color:#bfe6d5; color:var(--ok)}
+  .g.half{background:var(--warn-soft); border-color:#f0d6ab; color:var(--warn)}
+  .g.no{background:var(--bad-soft); border-color:#f6c9c4; color:var(--bad)}
+
+  .legend{display:flex; flex-wrap:wrap; gap:9px; font-size:11px; color:#9aa3b2; padding:8px 4px 2px; margin-top:auto}
+  .legend span{display:inline-flex; align-items:center; gap:4px}
+  .lg{width:9px; height:9px; border-radius:3px; border:1px solid var(--line); background:#fff}
+  .lg.done{background:var(--accent-soft); border-color:#c9d8f5}
+  .lg.ok{background:var(--ok-soft); border-color:#bfe6d5}
+  .lg.half{background:var(--warn-soft); border-color:#f0d6ab}
+  .lg.no{background:var(--bad-soft); border-color:#f6c9c4}
+
+  .side-toggle{display:none; width:34px; height:34px; flex:0 0 auto;
+    border:1px solid var(--line); background:#fff; border-radius:9px;
+    font-size:16px; line-height:1; color:var(--text-2); cursor:pointer; font-family:inherit}
+  .side-toggle:hover{border-color:var(--accent); color:var(--accent)}
+  .mask{display:none}
+
+  /* 顶部 */
+  .topbar{position:sticky; top:0; z-index:30; background:#fff;
+    border-bottom:1px solid var(--line); box-shadow:0 1px 3px rgba(16,24,40,.04)}
+  .bar-in{max-width:920px; margin:0 auto; padding:10px 16px 8px;
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+  .brand h1{font-size:16.5px; margin:0; font-weight:800; letter-spacing:.01em; line-height:1.35}
+  .brand .sub{font-size:12.5px; color:var(--muted); margin-top:1px}
+  .brand .sub b{color:var(--accent); font-variant-numeric:tabular-nums}
+  .spacer{flex:1}
+  .stat{display:inline-flex; align-items:center; gap:4px;
+    font-size:13px; font-weight:700; color:var(--text-2);
+    background:#f4f6fa; border-radius:999px; padding:4px 10px;
+    font-variant-numeric:tabular-nums; white-space:nowrap}
+  .stat b{color:var(--accent)}
+  .stat .dim{color:#c3c9d4; font-weight:500}
+
+  .btn{border:1px solid var(--line); background:#fff; color:var(--text-2);
+    border-radius:9px; padding:7px 15px; font-size:13.5px; font-weight:700;
+    cursor:pointer; font-family:inherit; transition:all .15s; white-space:nowrap}
+  .btn:hover{border-color:var(--accent); color:var(--accent)}
+  .btn.primary{background:var(--accent); border-color:var(--accent); color:#fff}
+  .btn.primary:hover{filter:brightness(1.08); color:#fff}
+  .btn:disabled{opacity:.45; cursor:not-allowed}
+  .btn:disabled:hover{border-color:var(--line); color:var(--text-2)}
+
+  .prog{height:3px; background:#eef1f6; overflow:hidden}
+  .prog i{display:block; height:100%; width:0; border-radius:0 3px 3px 0;
+    background:linear-gradient(90deg,var(--accent-2),var(--accent)); transition:width .3s ease}
+  .prog.done i{background:linear-gradient(90deg,#34d399,var(--ok))}
+
+  .filters{max-width:920px; margin:0 auto; padding:0 16px 9px;
+    display:flex; gap:7px; flex-wrap:wrap; align-items:center}
+  .chip{border:1px solid var(--line); background:#fff; color:var(--text-2);
+    border-radius:999px; padding:5px 13px; font-size:13px; font-weight:700;
+    cursor:pointer; font-family:inherit; transition:all .15s}
+  .chip:hover{border-color:var(--accent); color:var(--accent)}
+  .chip.on{background:var(--accent); border-color:var(--accent); color:#fff}
+  .chip:disabled{opacity:.4; cursor:not-allowed}
+  .hint{font-size:11.5px; color:#b3bac6; margin-left:auto}
+
+  /* ═════ 存档状态 ═════ */
+  .sync{font-size:11.5px; color:#98a2b3; white-space:nowrap; display:inline-flex; align-items:center; gap:5px}
+  .sync::before{content:''; width:6px; height:6px; border-radius:50%; background:#c3c9d4}
+  .sync[data-s="cloud"]::before{background:var(--ok,#12b76a)}
+  .sync[data-s="local"]::before{background:#f79009}
+  .sync[data-s="fail"]{color:var(--bad,#e5484d); cursor:pointer; text-decoration:underline}
+  .sync[data-s="fail"]::before{background:var(--bad,#e5484d)}
+  @media (max-width:640px){ .sync{display:none} }
+
+  /* 成绩卡 */
+  .result{margin:16px 0 6px; padding:16px 20px; border-radius:var(--radius);
+    background:#fff; border:1px solid var(--line);
+    display:flex; align-items:center; gap:22px; flex-wrap:wrap}
+  .result .score{font-size:40px; font-weight:800; letter-spacing:-.03em; line-height:1}
+  .result .score small{font-size:14px; font-weight:700; color:var(--muted); margin-left:2px}
+  .result .meta{font-size:13.5px; color:var(--text-2); min-width:200px; flex:1}
+  .result .meta b{color:var(--ok)}
+  .result .meta i{color:var(--bad); font-style:normal; font-weight:800}
+  .wronglist{margin-top:7px; font-size:12px; color:var(--muted); line-height:1.9}
+  .jump{display:inline-flex; align-items:center; justify-content:center;
+    min-width:24px; height:22px; padding:0 6px; margin:0 2px;
+    border-radius:6px; background:var(--bad-soft); color:var(--bad);
+    font-weight:700; font-size:12px; text-decoration:none; cursor:pointer;
+    font-variant-numeric:tabular-nums}
+  .jump:hover{background:var(--bad); color:#fff}
+  .more{font-size:11.5px; color:#b3bac6; margin-left:5px}
+  .acts{display:flex; gap:8px; flex-wrap:wrap}
+
+  /* 分区 */
+  .sec{margin-bottom:10px}
+  .sec-head{display:flex; align-items:center; gap:9px; width:100%;
+    padding:11px 14px; margin:12px 0 4px;
+    border:1px solid var(--line); background:#fff; border-radius:11px;
+    font-family:inherit; font-size:14.5px; font-weight:800; color:var(--text);
+    cursor:pointer; text-align:left; transition:all .15s}
+  .sec-head:hover{border-color:#c9d4ee; background:#fbfcff}
+  .sec-head .cv{font-size:9px; color:#b6bec9; transition:transform .2s; flex:0 0 auto}
+  .sec.open .sec-head .cv{transform:rotate(90deg); color:var(--accent)}
+  .sec-head .cnt{margin-left:auto; font-size:11.5px; font-weight:700; color:var(--muted); font-variant-numeric:tabular-nums}
+  .sec-head .cnt b{color:var(--accent)}
+  .sec-head .cnt.ok b{color:var(--ok)}
+  .sec-body{display:none}
+  .sec.open .sec-body{display:block}
+
+  /* 题目 */
+  .q{background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+    padding:14px 16px 12px; margin:10px 0; transition:border-color .2s, box-shadow .2s}
+  .q.flash{border-color:var(--accent); box-shadow:0 0 0 3px rgba(29,78,216,.12)}
+  .q-head{display:flex; align-items:center; gap:8px; margin-bottom:7px}
+  .num{flex:0 0 auto; min-width:27px; height:27px; border-radius:7px;
+    background:#f1f4fa; color:var(--text-2);
+    display:inline-flex; align-items:center; justify-content:center;
+    font-size:13px; font-weight:800; font-variant-numeric:tabular-nums}
+  .q.right .num{background:var(--ok-soft); color:var(--ok)}
+  .q.half .num{background:var(--warn-soft); color:var(--warn)}
+  .q.wrong .num{background:var(--bad-soft); color:var(--bad)}
+  .tag{flex:0 0 auto; font-size:11.5px; font-weight:700; letter-spacing:.03em;
+    color:#8a94a6; background:#f6f8fb; border-radius:5px; padding:2px 7px}
+  .star{margin-left:auto; flex:0 0 auto; width:28px; height:28px; border:0;
+    background:transparent; border-radius:7px; cursor:pointer; color:#cbd1da;
+    font-size:15px; line-height:1; display:inline-flex; align-items:center; justify-content:center;
+    transition:color .15s, background .15s, transform .1s}
+  .star:hover{color:var(--star); background:#fef6e7}
+  .star.on{color:var(--star)}
+
+  .ask{font-size:15.5px; margin:0 0 9px; line-height:1.7}
+  .ask b{color:var(--accent)}
+
+  /* 代码块（带行号） */
+  .code{
+    margin:0 0 11px; border-radius:10px; overflow:hidden;
+    border:1px solid #e3e8f0; background:#fbfcfe;
+    font-family:var(--mono); font-size:13.4px; line-height:1.62;
+  }
+  .cl{display:flex; align-items:flex-start}
+  .cl:nth-child(even){background:#f6f8fc}
+  .cl i{
+    flex:0 0 38px; padding:2px 8px 2px 0; text-align:right;
+    color:#b9c1cf; font-style:normal; font-size:11.5px; user-select:none;
+    border-right:1px solid #e8edf4; background:#f7f9fc;
+  }
+  .cl span{
+    flex:1; min-width:0; padding:2px 12px; white-space:pre-wrap;
+    word-break:break-word; color:#2b3038;
+  }
+  .cl span b{color:#1d4ed8; font-weight:700}   /* 关键字 */
+  .cl span u{color:#0f9d6b; text-decoration:none} /* 字符串/字符 */
+
+  /* 作答区 */
+  .answer{margin-top:2px}
+  .a-in{
+    width:100%; border:1px solid var(--line); border-radius:9px;
+    background:#fbfcfe; color:var(--text); font-family:inherit;
+    font-size:15.5px; font-weight:600; padding:9px 12px;
+    transition:all .15s;
+  }
+  .a-in:focus{outline:none; border-color:var(--accent); background:#fff; box-shadow:0 0 0 3px rgba(29,78,216,.1)}
+  textarea.a-in{font-weight:400; font-size:15px; line-height:1.7; resize:vertical; min-height:76px}
+  .a-in::placeholder{color:#b9c1cf; font-weight:400; font-size:14px}
+  .a-in.ok{border-color:var(--ok); background:var(--ok-soft)}
+  .a-in.half{border-color:#e5b976; background:#fffaf1}
+  .a-in.bad{border-color:var(--bad); background:var(--bad-soft)}
+
+  .refval{margin-top:7px; font-size:14px; color:var(--ok); font-weight:700}
+  .refval i{font-style:normal; color:var(--muted); font-weight:600; margin-right:4px; font-size:13px}
+
+  /* 采分点 */
+  .pts{margin-top:10px; display:flex; flex-direction:column; gap:5px}
+  .pt{
+    display:flex; align-items:flex-start; gap:8px;
+    font-size:13.6px; line-height:1.65; color:var(--text-2);
+    background:#fbfcfe; border:1px solid var(--line-2); border-radius:8px;
+    padding:6px 10px;
+  }
+  .pt i{
+    flex:0 0 auto; width:17px; height:17px; border-radius:50%; margin-top:2px;
+    display:inline-flex; align-items:center; justify-content:center;
+    font-style:normal; font-size:10.5px; font-weight:800; color:#fff; background:#cfd6e0;
+  }
+  .pt.ok{border-color:#c7e9db; background:var(--ok-soft)}
+  .pt.ok i{background:var(--ok)}
+  .pt.no i{background:#c9cfda}
+  .pt.no{color:#9aa3b2}
+
+  .why{
+    margin-top:10px; padding:11px 13px; border-radius:9px;
+    background:#fbfcfe; border:1px solid var(--line-2);
+    font-size:14px; color:var(--text-2); line-height:1.78;
+  }
+  .why .h{display:flex; align-items:center; gap:7px; margin-bottom:6px; font-size:12.8px; font-weight:800}
+  .why .h.ok{color:var(--ok)} .why .h.bad{color:var(--bad)} .why .h.half{color:var(--warn)} .why .h.na{color:var(--muted)}
+  .why code{font-family:var(--mono); font-size:13px; background:#eef1f6; border-radius:4px; padding:1px 4px}
+  .why b{color:#2b3038}
+
+  .empty{text-align:center; color:var(--muted); padding:56px 0; font-size:14px}
+
+  @media (max-width:900px){
+    .side{position:fixed; left:0; top:0; bottom:0; z-index:60;
+      width:252px; flex:0 0 252px; height:100vh;
+      transform:translateX(-100%); transition:transform .24s ease;
+      box-shadow:0 12px 40px rgba(16,24,40,.18)}
+    .side.open{transform:none}
+    .side-x{display:inline-flex; align-items:center; justify-content:center}
+    .side-toggle{display:inline-flex; align-items:center; justify-content:center}
+    .mask{display:block; position:fixed; inset:0; z-index:55;
+      background:rgba(17,24,39,.32); opacity:0; pointer-events:none; transition:opacity .24s}
+    .mask.on{opacity:1; pointer-events:auto}
+  }
+
+  @media (max-width:640px){
+    .wrap{padding:10px 11px 80px}
+    .bar-in{padding:9px 11px 7px; gap:7px}
+    .brand .sub{display:none}
+    .bar-in .stat{display:none}
+    .filters{padding:0 11px 8px; gap:6px}
+    .chip{padding:4px 11px; font-size:12.5px}
+    .q{padding:12px 12px 10px; margin:9px 0}
+    .ask{font-size:15px}
+    .code{font-size:12.4px}
+    .cl i{flex:0 0 30px; font-size:10.5px}
+    .cl span{padding:2px 9px}
+    .a-in{font-size:15px}
+    .result .score{font-size:32px}
+  }
+
+  /* ═══════════ 2026-12-04 外壳统一（与 choice / fill 同一套语言） ═══════════
+     14px 圆角 + 1px 边框 + 一层很轻的投影。本页是改造前的旧结构，
+     所以这一段放在 <style> 末尾做覆盖，只改外壳，不碰题型逻辑。 */
+  :root{ --shell-pad:14px; --shell-r:14px; --surface:#fff; }
+
+  .layout{padding:10px var(--shell-pad) 0; gap:14px}
+
+  .side{
+    flex:0 0 218px; width:218px;
+    position:sticky; top:10px; height:calc(100vh - 20px);
+    background:var(--surface);
+    border:1px solid var(--line); border-radius:var(--shell-r);
+    box-shadow:0 1px 2px rgba(15,23,42,.04);
+  }
+  .side-foot{margin-top:6px; padding:8px 4px 0; border-top:1px solid var(--line-2)}
+  .side-foot a{
+    display:inline-flex; align-items:center; gap:5px;
+    padding:4px 6px; border-radius:7px;
+    font-size:12px; font-weight:600; color:var(--muted); text-decoration:none;
+  }
+  .side-foot a:hover{background:var(--accent-soft); color:var(--accent)}
+  .side-foot i{font-style:normal}
+
+  /* 顶栏：整块吸顶容器保持 --bg 不透明，里面那张卡才是圆角白卡 */
+  .topbar{
+    position:sticky; top:0; z-index:30;
+    padding:10px 0 0; background:var(--bg);
+    border:0; box-shadow:none;
+  }
+  /* 920 是 .wrap 的外宽，减掉左右各 16px 内边距，内容宽 888 —— 
+     顶栏卡必须按 888 走，否则比题卡两边各宽 16px，看着歪 */
+  .bar-in{
+    max-width:888px; margin:0 auto; padding:0 12px;
+    height:56px; flex-wrap:nowrap; gap:10px;
+    background:var(--surface);
+    border:1px solid var(--line); border-radius:var(--shell-r);
+    box-shadow:0 1px 2px rgba(15,23,42,.04), 0 8px 22px rgba(15,23,42,.05);
+  }
+  /* flex 项的默认最小宽度是 auto，不加 min-width:0 长标题会把别的元素挤出去 */
+  .brand{min-width:0; display:flex; flex-direction:column; justify-content:center}
+  .brand h1{font-size:15.5px; line-height:1.3; white-space:nowrap;
+            overflow:hidden; text-overflow:ellipsis}
+  .brand .sub{font-size:12.5px; margin-top:1px;
+              white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .brand .sub b{color:var(--text-2)}
+
+  .exam-back{
+    display:inline-flex; align-items:center; gap:5px; flex:0 0 auto;
+    height:30px; padding:0 10px; border-radius:9px;
+    border:1px solid var(--line); background:transparent;
+    color:var(--text-2); font-size:12.5px; font-weight:600;
+    font-family:inherit; text-decoration:none; cursor:pointer;
+    transition:background .15s, color .15s;
+  }
+  .exam-back:hover{background:var(--line-2); color:var(--text)}
+  .exam-back i{font-style:normal}
+
+  .prog{max-width:888px; margin:8px auto 0; height:3px;
+        border-radius:999px; background:var(--line-2)}
+  .prog i{border-radius:999px}
+
+  .filters{
+    max-width:888px; margin:10px auto 0; padding:4px;
+    background:var(--surface);
+    border:1px solid var(--line); border-radius:var(--shell-r);
+    box-shadow:0 1px 2px rgba(15,23,42,.03);
+  }
+  .filters .chip{height:30px; padding:0 13px; border-radius:9px;
+                 display:inline-flex; align-items:center}
+  .filters .hint{padding-right:8px}
+
+  /* ── 手机：侧栏回到抽屉，别被上面的 sticky 覆盖 ── */
+  @media (max-width:900px){
+    .layout{padding:0}
+    .side{
+      position:fixed; left:0; top:0; bottom:0; z-index:60;
+      width:252px; flex:0 0 252px; height:100vh;
+      border-radius:0 var(--shell-r) var(--shell-r) 0;
+      border-left:0; border-top:0; border-bottom:0;
+      transform:translateX(-100%); transition:transform .24s ease;
+      box-shadow:0 12px 40px rgba(16,24,40,.18);
+    }
+    .side.open{transform:none}
+    .topbar{padding:8px 12px 0}
+    .bar-in{height:50px; padding:0 10px; gap:8px}
+    .brand h1{font-size:14.5px}
+    .exam-back{width:30px; height:30px; padding:0; justify-content:center; border:0}
+    .exam-back span{display:none}
+    .exam-back i{font-size:15px}
+    .filters{margin-top:8px}
+  }
+
+  @media (max-width:400px){
+    /* 360px 下「C语言程序说明题」会被挤成省略号：收紧内边距与间距 */
+    .bar-in{padding:0 8px; gap:6px}
+    .brand h1{font-size:13.6px}
+    .topbar .btn{padding:0 10px; font-size:12.5px}
+  }
+
+  @media (max-width:640px){
+    .wrap{padding:12px 12px 80px}
+    /* 这句只是说明给分方式，窄屏把它甩到第二行会让筛选条翻倍高 */
+    .filters .hint{display:none}
+    .bar-in{padding:0 10px}
+    .filters{padding:4px}
+    .filters .chip{height:28px; padding:0 11px; font-size:12.5px}
+  }
+
+  /* ═══════════ 2026-12-05 暗色（选择器口径与 choice / fill 一致） ═══════════
+     本页变量体系是 --bg/--card/--line（不是 --surface），所以单独一套；
+     但「对/错」整组换色的理由相同：深色字压暗底不够，浅色底就是亮斑。 */
+  html.exam-dark{
+    --bg:#0b1220; --card:#111e30; --surface:#111e30;
+    --line:#2b3a52; --line-2:#1c2a40;
+    --text:#e8edf6; --text-2:#b9c4d6; --muted:#8d9bb0;
+    /* #3b82f6 是两用都过线的那支：白字压它 3.77:1（UI 底线 3:1），
+       它自己压暗底 4.51:1（正文底线 4.5:1）。再亮一档白字就不够了。 */
+    --accent:#3b82f6; --accent-2:#60a5fa;
+    --accent-soft:rgba(59,130,246,.16);
+    --ok:#4ade80; --ok-soft:rgba(74,222,128,.15);
+    --bad:#f87171; --bad-soft:rgba(248,113,113,.16);
+    --warn:#fbbf24; --warn-soft:rgba(251,191,36,.14);
+    --star:#fbbf24;
+  }
+
+  /* 侧栏 / 顶栏 / 题卡：已经走 var(--surface)/var(--card)，变量换了就跟着换 */
+  html.exam-dark .side-sec:hover{background:#16243a; color:var(--accent)}
+  html.exam-dark .side-toggle{background:#16243a; border-color:var(--line); color:var(--text-2)}
+
+  /* 答题卡格子与图例 */
+  html.exam-dark .g{background:var(--card); color:#8f98a8}
+  html.exam-dark .g:hover{background:#16243a; color:var(--accent)}
+  /* 图例方块不能用 --card：那是侧栏自己的颜色，方块会整个消失 */
+  html.exam-dark .lg{background:#243451; border-color:#3a4d6b}
+  html.exam-dark .legend{color:#8392a9}
+
+  /* 工具条
+     ⚠️ 这里必须把 .btn.primary / .chip.on 重新写一遍：
+     `html.exam-dark .btn`(0,2,1) 的优先级高于 `.btn.primary`(0,2,0)，
+     不补的话「交卷」和当前筛选会全部退化成普通灰色按钮。 */
+  html.exam-dark .btn{background:#16243a; border-color:var(--line); color:var(--text-2)}
+  html.exam-dark .btn:hover{border-color:var(--accent); color:#9fc0ff}
+  html.exam-dark .btn.primary{background:var(--accent); border-color:var(--accent); color:#fff}
+  html.exam-dark .btn.primary:hover{filter:brightness(1.08); color:#fff}
+  html.exam-dark .chip{background:#16243a; border-color:var(--line); color:var(--text-2)}
+  html.exam-dark .chip.on{background:var(--accent); border-color:var(--accent); color:#fff}
+  html.exam-dark .sync-pill, html.exam-dark .spacer + .sync{color:#8392a9}
+  html.exam-dark .stat .dim{color:#6b7a90}
+  /* 数字强调：--accent(#3b82f6) 压暗底只有 4.5:1，做小字偏暗，换成亮一档 */
+  html.exam-dark .stat b, html.exam-dark .side-pct,
+  html.exam-dark .sec-head .cnt b{color:#93c5fd}
+
+  /* 成绩卡 / 分区头 */
+  html.exam-dark .result, html.exam-dark .sec-head{background:var(--card); border-color:var(--line)}
+  html.exam-dark .sec-head:hover{background:#16243a; border-color:#3a4d6b}
+  html.exam-dark .sec-head .cv{color:#8392a9}
+  html.exam-dark .more{color:#8392a9}
+  html.exam-dark .jump:hover{color:#08120e}   /* 亮红底上的白字只有 1.7:1 */
+
+  /* 题号 / 标签 / 星标 */
+  html.exam-dark .num{background:#1c2b42; color:var(--text-2)}
+  html.exam-dark .q.right .num{background:var(--ok-soft); color:var(--ok)}
+  html.exam-dark .q.half .num{background:var(--warn-soft); color:var(--warn)}
+  html.exam-dark .q.wrong .num{background:var(--bad-soft); color:var(--bad)}
+  html.exam-dark .tag{background:#1c2b42; color:#8d9bb0}
+  html.exam-dark .star{color:#8ea6cc}
+  html.exam-dark .star:hover{background:rgba(251,191,36,.14); color:var(--star)}
+
+  /* 代码块：模块有自己的浅底和写死的高亮色，必须单独换一套 */
+  html.exam-dark .code{background:#0f1a2b; border-color:var(--line)}
+  html.exam-dark .cl:nth-child(even){background:#111f33}
+  html.exam-dark .cl i{background:#0c1626; border-right-color:#22314a; color:#6b7a90}
+  html.exam-dark .cl span{color:#cfe0f5}
+  html.exam-dark .cl span b{color:#7ea6ff}
+  html.exam-dark .cl span u{color:#4ade80}
+
+  /* 作答框 */
+  html.exam-dark .a-in{background:#16243a; border-color:var(--line); color:var(--text)}
+  html.exam-dark .a-in::placeholder{color:#6b7a90}
+  html.exam-dark .a-in:focus{background:#16243a; border-color:var(--accent); box-shadow:0 0 0 3px rgba(59,130,246,.18)}
+  html.exam-dark .a-in.half{background:#2a2318; border-color:#7a5a20; color:#f5d9a6}
+  html.exam-dark .a-in.ok{background:var(--ok-soft); border-color:var(--ok)}
+</style>
+</head>
+<body>
+
+<div class="layout">
+
+  <aside class="side" id="side">
+    <div class="side-head">
+      <span class="side-title">目录</span>
+      <span class="side-pct" id="sidePct">0%</span>
+      <button class="side-x" id="sideClose" title="收起">×</button>
+    </div>
+    <div class="side-prog"><i id="sideProg"></i></div>
+    <nav class="side-secs" id="sideSecs"></nav>
+    <div class="side-block">
+      <div class="side-label">答题卡 <span class="side-label-hint">点题号直达</span></div>
+      <div class="grid" id="grid"></div>
+    </div>
+    <div class="legend">
+      <span><i class="lg"></i>未答</span>
+      <span><i class="lg done"></i>已答</span>
+      <span><i class="lg ok"></i>全对</span>
+      <span><i class="lg half"></i>部分</span>
+      <span><i class="lg no"></i>没得分</span>
+    </div>
+    <div class="side-foot"><a href="/home"><i>←</i> 返回主页</a></div>
+  </aside>
+
+  <div class="mask" id="mask"></div>
+
+  <main class="main">
+    <div class="topbar">
+      <div class="bar-in">
+        <button class="side-toggle" id="sideOpen" title="打开目录">☰</button>
+        <a class="exam-back" href="/home" title="返回 C 语言主页" aria-label="返回主页"><i>←</i><span>返回</span></a>
+        <div class="brand">
+          <h1>C语言程序说明题</h1>
+          <div class="sub">读代码 · 说输出 · 讲功能 · 找毛病 —— 共 <b id="total">0</b> 题 / <b id="totalPt">0</b> 采分点，<b>交卷后才给答案</b></div>
+        </div>
+        <div class="spacer"></div>
+        <span class="sync" id="syncDot" data-s="local" title="点一下立即把当前卷的作答传到账号">已存本机</span>
+        <span class="stat">已答 <b id="done">0</b><span class="dim"> / </span><span id="total2">0</span></span>
+        <button class="btn" id="btnReview" type="button" title="复习本：看一直在错的题">复习</button>
+        <button class="btn primary" id="btnSubmit">交卷</button>
+      </div>
+      <div class="prog" id="prog"><i id="progBar"></i></div>
+      <div class="filters" id="filters">
+        <button class="chip on" data-f="all">全部</button>
+        <button class="chip" data-f="todo">未答</button>
+        <button class="chip" data-f="star">只看收藏</button>
+        <button class="chip" data-f="wrong" disabled>只看没得分</button>
+        <span class="hint">说明题按采分点给分，意思对就行</span>
+      </div>
+    </div>
+
+    <div class="wrap">
+      <div id="result"></div>
+      <div id="list"></div>
+    </div>
+  </main>
+</div>
+
+<!-- 存档 + 复习（云端同步 / 交卷记录 / 错题榜）—— 必须在页面脚本之前 -->
+
+<!-- 首屏主题同步（2026-12-05）：与 choice / fill 同一口径 —— 静态页拿不到主站的 html class，
+     只能从外观缓存取。读不到就保持本页默认亮色，不影响答题。 -->
+<script>
+(function () {
+  var root = document.documentElement;
+  try {
+    var a = JSON.parse(localStorage.getItem('cstudy:appearance') || '{}');
+    if (a && a.accent) {
+      root.style.setProperty('--accent', a.accent);
+      root.style.setProperty('--accent-2', 'color-mix(in srgb, ' + a.accent + ' 78%, #fff)');
+      root.style.setProperty('--accent-soft', 'color-mix(in srgb, ' + a.accent + ' 12%, #fff)');
+    }
+  } catch (e) {
+    root.style.removeProperty('--accent');
+  }
+  try {
+    var m = JSON.parse(localStorage.getItem('cstudy:bgmode') || '{}');
+    if (m && m.mode === 'particle' && !m.light) root.classList.add('exam-dark');
+    else root.classList.remove('exam-dark');
+  } catch (e) {
+    root.classList.remove('exam-dark');
+  }
+})();
+</script>
+<script src="./exam-sync.js"></script>
+
+<script>
+/* ══════════════════════════════════════════════════════════
+   C 语言程序说明题 · 38 题 / 88 个采分点
+   A 看结果（12 题，答案精确匹配）
+   B 说功能（14 题，按关键词踩点）
+   C 找问题（12 题，按关键词踩点）
+   —— 范围仍是谭浩强第 1~4 章（到 switch 为止）
+   —— A 组 12 个输出全部用 TCC 跑过
+   ══════════════════════════════════════════════════════════ */
+
+const SECS = [
+  { key:'out', name:'A. 写出运行结果', short:'看结果', desc:'给一段程序，写出它输出什么' },
+  { key:'fn',  name:'B. 说明程序功能', short:'说功能', desc:'这段代码到底在干什么' },
+  { key:'bug', name:'C. 找出问题',     short:'找毛病', desc:'错在哪、为什么不对' },
+];
+
+const Q = [
+/* ═══════════ A. 写出运行结果 ═══════════ */
+{ id:'a1', sec:'out', tag:'交换', mode:'exact',
+  code:String.raw`int a = 5, b = 3, t;
+t = a;
+a = b;
+b = t;
+printf("%d,%d", a, b);`,
+  ask:'这段程序<b>输出什么</b>？（照原样写，含逗号）',
+  points:[{ label:'输出 3,5', a:['3,5','3, 5'], w:'100%' }],
+  why:'t 是"中转站"：先把 a 的 5 存进 t，a 被 b 的 3 覆盖，再把 t 的 5 还给 b。所以输出 <code>3,5</code>。\n不加 t 直接 <code>a = b; b = a;</code>，两个都会变成 3 —— 这是最经典的错法。' },
+
+{ id:'a2', sec:'out', tag:'整除取余', mode:'exact',
+  code:'printf("%d %d", 5 / 2, 5 % 2);',
+  ask:'输出什么？（两个数用空格隔开）',
+  points:[{ label:'输出 2 1', a:['2 1'], w:'100%' }],
+  why:'两边都是 int，<code>5/2</code> 做**整数除法**得 2（不是 2.5）；<code>5%2</code> 取余数得 1。\n想得到 2.5 必须写 <code>5.0/2</code>。' },
+
+{ id:'a3', sec:'out', tag:'字符与ASCII', mode:'exact',
+  code:String.raw`char c = 'A';
+printf("%d %c", c, c + 32);`,
+  ask:'输出什么？（数字和字母用空格隔开）',
+  points:[{ label:'输出 65 a', a:['65 a'], w:'100%' }],
+  why:'<code>%d</code> 把字符按 ASCII 码输出 → 65；<code>c + 32</code> 是 65+32=97，对应小写 <code>a</code>，用 <code>%c</code> 打出来。\n大写与小写正好差 32，这条是大小写转换的基础。' },
+
+{ id:'a4', sec:'out', tag:'自增', mode:'exact',
+  code:String.raw`int i = 3;
+printf("%d ", i++);
+printf("%d", ++i);`,
+  ask:'两行分别输出什么？（用空格隔开）',
+  points:[{ label:'输出 3 5', a:['3 5'], w:'100%' }],
+  why:'<code>i++</code> 后置：**先取值 3 输出**，再让 i 变成 4；<code>++i</code> 前置：先加到 5，再输出 5。\n所以是 3 和 5，中间的 4 被跳过了。' },
+
+{ id:'a5', sec:'out', tag:'sizeof', mode:'exact',
+  code:'printf("%d", sizeof(char) + sizeof(int) + sizeof(double));',
+  ask:'假设 int 占 4 字节，输出什么？',
+  points:[{ label:'输出 13', a:['13'], w:'100%' }],
+  why:'1 + 4 + 8 = **13**。<code>sizeof</code> 求的是**字节数**，不是"有几个变量"。\n注意 <code>sizeof</code> 的结果是 <code>size_t</code>（无符号），严格说该用 <code>%zu</code>。' },
+
+{ id:'a6', sec:'out', tag:'三目', mode:'exact',
+  code:String.raw`int a = 3, b = 4;
+printf("%d", a > b ? a : b);`,
+  ask:'输出什么？',
+  points:[{ label:'输出 4', a:['4'], w:'100%' }],
+  why:'<code>a &gt; b</code> 为假（3 &gt; 4 不成立），取冒号**后面**的 b，输出 4。\n三目就是"条件成立取前面，不成立取后面"。' },
+
+{ id:'a7', sec:'out', tag:'逻辑', mode:'exact',
+  code:String.raw`int x = 1, y = 0;
+printf("%d %d", x && y, x || y);`,
+  ask:'输出什么？（两个数用空格隔开）',
+  points:[{ label:'输出 0 1', a:['0 1'], w:'100%' }],
+  why:'逻辑运算的结果**只有 0 和 1**。<code>1 &amp;&amp; 0</code> 得 0；<code>1 || 0</code> 得 1。\n不是"输出较小的那个值"——<code>3 &amp;&amp; 5</code> 也是 1，不是 5。' },
+
+{ id:'a8', sec:'out', tag:'格式宽度', mode:'exact',
+  code:'printf("[%5.2f]", 3.14159);',
+  ask:'输出什么？<b>注意方括号里前面的空格</b>。',
+  points:[{ label:'输出 [ 3.14]（前面 1 个空格）', a:['[ 3.14]'], w:'100%' }],
+  why:'5 是**总宽度**（含小数点两位小数）：<code>3.14</code> 占 4 格，补 1 个空格凑满 5。\n所以方括号里是"一个空格 + 3.14"。这也是最容易把宽度数错的地方。' },
+
+{ id:'a9', sec:'out', tag:'复合赋值', mode:'exact',
+  code:String.raw`int a = 10;
+a *= 2 + 3;
+printf("%d", a);`,
+  ask:'输出什么？',
+  points:[{ label:'输出 50', a:['50'], w:'100%' }],
+  why:'<code>a *= 2 + 3</code> 等价于 <code>a = a * (2 + 3)</code> —— 右边整体先算成 5，再 10×5 = **50**。\n如果理解成 <code>(a*2)+3</code> 就会算成 23，这是复合赋值最典型的坑。' },
+
+{ id:'a10', sec:'out', tag:'赋值作条件', mode:'exact',
+  code:String.raw`int x = 5;
+if (x = 0) printf("A");
+else printf("B");`,
+  ask:'输出什么？',
+  points:[{ label:'输出 B', a:['B','b'], w:'100%' }],
+  why:'<code>x = 0</code> 是**赋值**（不是比较）：x 被改成 0，整个表达式的值也是 0 → 假 → 走 else，输出 B。\n写成 <code>x == 0</code> 才是在判断。编译器一般只给警告，照样能跑。' },
+
+{ id:'a11', sec:'out', tag:'switch穿透', mode:'exact',
+  code:String.raw`int x = 2;
+switch (x) {
+  case 1: printf("1");
+  case 2: printf("2");
+  case 3: printf("3"); break;
+}`,
+  ask:'输出什么？',
+  points:[{ label:'输出 23', a:['23'], w:'100%' }],
+  why:'从 <code>case 2</code> 进入后**没有 break 就继续往下执行**（穿透），打出 2 再打出 3，遇到 break 才停。\n所以是 **23**，不是 2。' },
+
+{ id:'a12', sec:'out', tag:'悬垂else', mode:'exact',
+  code:String.raw`int a = 1, b = 0;
+if (a)
+    if (b) printf("A");
+    else   printf("B");`,
+  ask:'输出什么？',
+  points:[{ label:'输出 B', a:['B','b'], w:'100%' }],
+  why:'else 与**最近的、还没配对的 if** 配对，也就是内层 <code>if (b)</code>。\na 为真进入外层，b 为假，所以走内层的 else，输出 B。缩进骗人，编译器不看缩进。' },
+
+/* ═══════════ B. 说明程序功能 ═══════════ */
+{ id:'b1', sec:'fn', tag:'交换', mode:'key',
+  code:String.raw`int a, b, t;
+scanf("%d%d", &a, &b);
+t = a;
+a = b;
+b = t;
+printf("%d %d\n", a, b);`,
+  ask:'这段程序的功能是什么？<b>用一句话说清</b>（提到关键点即可）。',
+  points:[
+    { label:'交换两个变量的值', keys:['交换','互换','对调','换过来'] },
+    { label:'借助中间变量 t 完成', keys:['中间变量','临时变量','第三个变量','借助t','用t','通过t'] },
+  ],
+  why:'标准表述：**输入两个整数，借助中间变量 t 交换它们的值，再输出**。\n为什么必须有 t？因为没有 t 时 <code>a = b</code> 已经把 a 的旧值冲掉了，后面 <code>b = a</code> 拿到的只是 b 自己。' },
+
+{ id:'b2', sec:'fn', tag:'求最大值', mode:'key',
+  code:String.raw`int a, b, c, max;
+scanf("%d%d%d", &a, &b, &c);
+max = a;
+if (b > max) max = b;
+if (c > max) max = c;
+printf("%d\n", max);`,
+  ask:'这段程序在做什么？',
+  points:[
+    { label:'求最大值', keys:['最大值','最大数','最大的','最大者'] },
+    { label:'三个数里挑最大的', keys:['三个数','3个数','三个整数','a、b、c','abc'] },
+  ],
+  why:'先假定 a 最大，然后**依次拿 b、c 去挑战**这个"擂主"，谁大谁上位。\n这是"打擂台"算法，也是求最值最朴素的写法 —— 注意初始值取第一个元素，不能取 0（否则全是负数时会出错）。' },
+
+{ id:'b3', sec:'fn', tag:'闰年', mode:'key',
+  code:String.raw`int y;
+scanf("%d", &y);
+if ((y % 4 == 0 && y % 100 != 0) || y % 400 == 0)
+    printf("是闰年\n");
+else
+    printf("不是闰年\n");`,
+  ask:'这段程序判断的是什么？说出它的判断规则。',
+  points:[
+    { label:'判断闰年', keys:['闰年'] },
+    { label:'能被 4 整除且不能被 100 整除', keys:['4整除','4==0','%4','4 整除'] },
+    { label:'或者能被 400 整除', keys:['400'] },
+  ],
+  why:'闰年规则：**能被 4 整除且不能被 100 整除，或者能被 400 整除**。\n所以 2000 是闰年（能被 400），1900 不是（能被 100 但不能被 400），2024 是（4 的倍数且不是 100 的倍数）。\n括号不能省：<code>&amp;&amp;</code> 优先级高于 <code>||</code>，但少了括号读起来就分不清谁跟谁一组。' },
+
+{ id:'b4', sec:'fn', tag:'分段函数', mode:'key',
+  code:String.raw`float x, y;
+scanf("%f", &x);
+if (x < 0)        y = 0;
+else if (x < 10)  y = x;
+else              y = 3 * x - 5;
+printf("%f\n", y);`,
+  ask:'这段程序实现的是什么？分几段？',
+  points:[
+    { label:'分段函数 / 按 x 的范围取不同的式子', keys:['分段','不同的','按范围','分情况'] },
+    { label:'x < 0 时 y = 0', keys:['小于0','x<0','负数','小于 0'] },
+    { label:'0 ≤ x < 10 时 y = x', keys:['0到10','0-10','小于10','0≤','0<='] },
+  ],
+  why:'典型的分段函数：**x&lt;0 时 y=0；0≤x&lt;10 时 y=x；x≥10 时 y=3x−5**。\n注意第二个分支只写 <code>x &lt; 10</code> 就够了 —— 能走到这里说明前面的 <code>x &lt; 0</code> 已经不成立，隐含了 x≥0。这就是 if-else 链"层层排除"的写法。' },
+
+{ id:'b5', sec:'fn', tag:'字符分类', mode:'key',
+  code:String.raw`char c;
+scanf("%c", &c);
+if (c >= 'A' && c <= 'Z')      printf("大写字母\n");
+else if (c >= 'a' && c <= 'z') printf("小写字母\n");
+else if (c >= '0' && c <= '9') printf("数字\n");
+else                           printf("其他\n");`,
+  ask:'这段程序对输入的字符做了什么判断？',
+  points:[
+    { label:'判断字符属于哪一类', keys:['判断','分类','属于','类型'] },
+    { label:'大写字母', keys:['大写'] },
+    { label:'小写字母', keys:['小写'] },
+    { label:'数字字符', keys:['数字'] },
+  ],
+  why:'把字符和它的 ASCII 码区间比：<code>\'A\'~\'Z\'</code> 是 65~90，<code>\'a\'~\'z\'</code> 是 97~122，<code>\'0\'~\'9\'</code> 是 48~57。\n注意每个条件都要**两头都写**（<code>c &gt;= \'A\' &amp;&amp; c &lt;= \'Z\'</code>），写成 <code>\'A\' &lt;= c &lt;= \'Z\'</code> 是错的 —— 那是数学写法，C 里不成立。' },
+
+{ id:'b6', sec:'fn', tag:'成绩等级', mode:'key',
+  code:String.raw`int s;
+scanf("%d", &s);
+switch (s / 10) {
+  case 10:
+  case 9:  printf("A\n"); break;
+  case 8:  printf("B\n"); break;
+  case 7:  printf("C\n"); break;
+  default: printf("D\n");
+}`,
+  ask:'这段程序根据什么给出等级？为什么用 s / 10？',
+  points:[
+    { label:'按分数段给出等级', keys:['等级','档次','级别','分数段'] },
+    { label:'用 s/10 把分数变成十位数', keys:['除以10','s/10','除10','十位','/10'] },
+    { label:'90 分及以上是 A', keys:['90','9和10','case 9','90分'] },
+  ],
+  why:'<code>s/10</code> 把百分制压成 0~10 的整数：95→9、87→8、73→7。\n<code>case 10</code> 和 <code>case 9</code> 共用一段代码（中间不写 break），就是利用穿透把 90~100 分合并成 A。\n**这是 switch 穿透唯一的"正当用途"**，考试里经常考这一手。' },
+
+{ id:'b7', sec:'fn', tag:'大小写', mode:'key',
+  code:String.raw`char c;
+c = getchar();
+if (c >= 'a' && c <= 'z')
+    c = c - 32;
+putchar(c);`,
+  ask:'输入一个小写字母，这段程序输出什么？它是怎么做到的？',
+  points:[
+    { label:'把小写字母转成大写', keys:['小写','转成大写','变成大写','转换为大写','大写字母'] },
+    { label:'减去 32（ASCII 码差）', keys:['32'] },
+  ],
+  why:'小写比大写大 32：<code>\'a\'</code>=97，<code>\'A\'</code>=65。所以 <code>c - 32</code> 就是小写转大写。\n反过来 <code>c + 32</code> 是大写转小写。前提是先判断它在不在小写区间内，否则其他字符会被改坏。' },
+
+{ id:'b8', sec:'fn', tag:'排序', mode:'key',
+  code:String.raw`int a, b, c, t;
+scanf("%d%d%d", &a, &b, &c);
+if (a > b) { t = a; a = b; b = t; }
+if (a > c) { t = a; a = c; c = t; }
+if (b > c) { t = b; b = c; c = t; }
+printf("%d %d %d\n", a, b, c);`,
+  ask:'这段程序把三个数怎么了？输出是什么顺序？',
+  points:[
+    { label:'把三个数排序', keys:['排序','从小到大','升序','由小到大'] },
+    { label:'用三次比较交换完成', keys:['三次','3次','两两比较','逐个比较','交换'] },
+  ],
+  why:'三次"两两比较 + 交换"，把最小的顶到 a、次小的顶到 b：\n① a、b 比，小的放 a；② a、c 比，小的放 a（此时 a 一定是三者最小）；③ b、c 比，小的放 b。\n输出是**从小到大**。这是冒泡排序在 n=3 时的展开形式。' },
+
+{ id:'b9', sec:'fn', tag:'绝对值', mode:'key',
+  code:String.raw`int x, y;
+scanf("%d", &x);
+y = x >= 0 ? x : -x;
+printf("%d\n", y);`,
+  ask:'这段程序求的是什么？用了什么运算符？',
+  points:[
+    { label:'求绝对值', keys:['绝对值'] },
+    { label:'用条件运算符 ?: ', keys:['三目','条件运算符','?:','? :','问号'] },
+    { label:'负数取相反数', keys:['负数','相反数','取反','小于0'] },
+  ],
+  why:'<code>x &gt;= 0 ? x : -x</code>：非负就原样输出，负数就取相反数 —— 这就是绝对值。\n对应的库函数是 <code>fabs()</code>（浮点）和 <code>abs()</code>（整型），但条件运算符不用包含头文件。' },
+
+{ id:'b10', sec:'fn', tag:'奇偶', mode:'key',
+  code:String.raw`int n;
+scanf("%d", &n);
+if (n % 2 == 0)
+    printf("偶数\n");
+else
+    printf("奇数\n");`,
+  ask:'这段程序判断什么？依据是什么？',
+  points:[
+    { label:'判断奇偶', keys:['奇偶','奇数','偶数'] },
+    { label:'看除以 2 的余数', keys:['%2','余数','取余','除以2','整除2'] },
+  ],
+  why:'<code>n % 2</code> 余 0 就是偶数，余 1（或 -1）就是奇数。\n注意负数：<code>-3 % 2</code> 在 C 里是 **-1**，不是 1。所以不要写 <code>n % 2 == 1</code> 判奇数 —— 负数会漏。写 <code>!= 0</code> 才安全。' },
+
+{ id:'b11', sec:'fn', tag:'求差', mode:'key',
+  code:String.raw`int a, b;
+scanf("%d%d", &a, &b);
+if (a > b) printf("%d\n", a - b);
+else       printf("%d\n", b - a);`,
+  ask:'不论输入什么，这段程序输出的都是什么？',
+  points:[
+    { label:'两个数的差的绝对值（大减小）', keys:['差','大减小','绝对值','距离'] },
+  ],
+  why:'先比较大小，永远用**大的减小的**，所以结果一定非负 —— 等价于 <code>|a - b|</code>。\n如果直接写 <code>a - b</code>，输入 3 和 5 会得到 -2。' },
+
+{ id:'b12', sec:'fn', tag:'输入输出', mode:'key',
+  code:String.raw`int a;
+float b;
+scanf("%d%f", &a, &b);
+printf("a=%d, b=%.2f\n", a, b);`,
+  ask:'这段程序读入什么、又以什么形式输出？',
+  points:[
+    { label:'读入一个整数和一个实数', keys:['整数','整型','一个数','实数','浮点'] },
+    { label:'按 "a=… b=…" 的格式输出', keys:['格式','a=','b='] },
+    { label:'b 保留两位小数', keys:['两位小数','2位小数','.2f','小数'] },
+  ],
+  why:'<code>scanf("%d%f", &amp;a, &amp;b)</code> 读一个 int 和一个 float（注意都要加 &amp;）；\n<code>printf("a=%d, b=%.2f\\n", a, b)</code> 里 <code>%.2f</code> 表示保留 2 位小数，反斜杠 n 换行。\n这题考的是"读进来什么类型，就要用对应的格式符打出去"。' },
+
+{ id:'b13', sec:'fn', tag:'判断字母', mode:'key',
+  code:String.raw`char c;
+c = getchar();
+if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'))
+    printf("是字母\n");
+else
+    printf("不是字母\n");`,
+  ask:'这段程序判断什么？为什么用 || 而不是 &&？',
+  points:[
+    { label:'判断是不是字母（大小写都算）', keys:['字母'] },
+    { label:'两个区间任意一个成立即可', keys:['或','||','任一','任意一个'] },
+  ],
+  why:'小写区间和大写区间是**两个不相交的范围**，落在其中任意一个就是字母，所以用 <code>||</code>。\n用 <code>&amp;&amp;</code> 就变成"既 ≥a 又 ≤Z"，而 a(97) 不可能 ≤ Z(90)，条件永远为假 —— 这是逻辑运算符用错方向的典型。' },
+
+{ id:'b14', sec:'fn', tag:'字符转换', mode:'key',
+  code:String.raw`char c;
+scanf("%c", &c);
+c = (c >= 'a' && c <= 'z') ? c - 32 : c;
+printf("%c", c);`,
+  ask:'这段程序对输入的字符做了什么处理？如果不是小写字母会怎样？',
+  points:[
+    { label:'小写转大写', keys:['小写','大写','转'] },
+    { label:'其他字符原样输出', keys:['原样','不变','保持','不是小写'] },
+  ],
+  why:'条件运算符做了"有则改之、无则加勉"：是小写就减 32 变大写，不是就保持原样。<br>和 B7 的区别：B7 用 if 改，这里用 <code>?:</code> 改 —— 同一个效果，两种写法。' },
+
+/* ═══════════ C. 找出问题 ═══════════ */
+{ id:'c1', sec:'bug', tag:'多分号', mode:'key',
+  code:String.raw`int x = -1;
+if (x > 0);
+    printf("A");`,
+  ask:'这段程序<b>有什么问题</b>？实际会输出什么？',
+  points:[
+    { label:'if 后面多了分号，语句体为空', keys:['分号',';','空语句'] },
+    { label:'printf 变成无条件执行，照样输出 A', keys:['无条件','总是执行','照样','都会输出','输出A'] },
+  ],
+  why:'<code>if (x &gt; 0);</code> 的分号让 if 的语句体变成**空语句**，printf 成了独立语句，永远执行。\n这类错误编译器不报（有些给"空语句"警告），是排查时最费劲的一种。' },
+
+{ id:'c2', sec:'bug', tag:'scanf漏&', mode:'key',
+  code:String.raw`int n;
+scanf("%d", n);
+printf("%d", n);`,
+  ask:'这段程序错在哪？运行会怎样？',
+  points:[
+    { label:'scanf 漏了取地址符 &', keys:['&','取地址','地址符'] },
+    { label:'会把 n 的值当地址用，未定义/崩溃', keys:['崩溃','段错误','未定义','乱写','写到别处','内存'] },
+  ],
+  why:'<code>scanf</code> 要的是**地址**。传 <code>n</code> 的值过去，它会把那个数当地址去写 —— 常见结果是段错误，也可能悄悄改坏别的内存。<br>语法完全合法，编译器一般只给警告。正确写法：<code>scanf("%d", &amp;n)</code>。' },
+
+{ id:'c3', sec:'bug', tag:'赋值当比较', mode:'key',
+  code:String.raw`int a = 3;
+if (a = 5)
+    printf("等");
+else
+    printf("不等");`,
+  ask:'这段程序<b>本意</b>是判断 a 是否等于 5，但写错了。错在哪？实际输出什么？',
+  points:[
+    { label:'把 == 写成了 =（赋值不是比较）', keys:['赋值','=','少一个等号','比较'] },
+    { label:'赋值结果非 0，条件恒为真，输出"等"', keys:['恒真','总是真','永远成立','输出等'] },
+  ],
+  why:'<code>a = 5</code> 是赋值：a 被改成 5，表达式的值也是 5（非 0 → 真），所以输出"等"。\n它"碰巧"看起来对，换成 <code>a = 0</code> 就永远走 else —— 这种 bug 测不出来。' },
+
+{ id:'c4', sec:'bug', tag:'漏break', mode:'key',
+  code:String.raw`int x = 2;
+switch (x) {
+  case 1: printf("1");
+  case 2: printf("2");
+  case 3: printf("3");
+}
+printf("\n");`,
+  ask:'这段程序想只输出 2，但结果不对。问题在哪？实际输出什么？',
+  points:[
+    { label:'case 后面漏了 break', keys:['break'] },
+    { label:'发生穿透，会接着执行后面的 case', keys:['穿透','继续执行','往下执行','落空'] },
+    { label:'实际输出 123', keys:['123','输出123'] },
+  ],
+  why:'从 <code>case 1</code> 开始没有 break，一路穿透；即使从 case 2 进，也会继续打到 case 3。这题 x=2，输出 **23**；如果 x=1 则是 **123**。\n**每个 case 末尾都要 break**（要合并分支时才故意不写）。' },
+
+{ id:'c5', sec:'bug', tag:'格式不匹配', mode:'key',
+  code:String.raw`double d = 3.5;
+printf("%d", d);`,
+  ask:'这段程序错在哪？输出会是什么？',
+  points:[
+    { label:'用 %d 打 double，格式符和类型不匹配', keys:['%d','格式','不匹配','类型'] },
+    { label:'输出的是垃圾值 / 未定义行为', keys:['乱码','垃圾','未定义','不对','错误的值'] },
+  ],
+  why:'<code>printf</code> 是可变参数函数，**编译器不检查格式符和实参是否对得上**。double 被按 int 去读内存，打出的是垃圾值。\n正确写法：<code>printf("%f", d)</code>（double 在 printf 里也用 %f）。' },
+
+{ id:'c6', sec:'bug', tag:'截断', mode:'key',
+  code:String.raw`double d = 3.9;
+int n = d;
+printf("%d", n);`,
+  ask:'输出是什么？这是"四舍五入"吗？',
+  points:[
+    { label:'输出 3（截断小数部分）', keys:['3','截断','取整','舍去'] },
+    { label:'不是四舍五入，是直接砍掉小数', keys:['不是四舍五入','截断','直接舍去','不是'] },
+  ],
+  why:'double 赋给 int 是**截断**（向零取整）：3.9 → 3，−3.9 → −3。**不四舍五入**。\n要四舍五入得写 <code>(int)(d + 0.5)</code> 或用 <code>round()</code>。' },
+
+{ id:'c7', sec:'bug', tag:'getchar', mode:'key',
+  code:String.raw`char c;
+while ((c = getchar()) != EOF) {
+    putchar(c);
+}`,
+  ask:'这段"读一个字符就输出一个"的代码有个隐患，是什么？',
+  points:[
+    { label:'c 声明成 char，接不住 EOF', keys:['char','类型','int'] },
+    { label:'EOF 通常是 -1，char 可能存不下/撞车', keys:['EOF','-1','结束符'] },
+  ],
+  why:'<code>getchar()</code> 返回 **int**，因为要能表示 <code>EOF</code>（通常是 −1）。\n存进 <code>char</code> 时，某些平台上 −1 会和某个字节值相同，导致 <code>!= EOF</code> 永远成立 —— 循环停不下来。\n正确写法：<code>int c;</code>' },
+
+{ id:'c9', sec:'bug', tag:'无符号', mode:'key',
+  code:String.raw`int i = -1;
+unsigned u = 1;
+if (i < u)
+    printf("i 小");
+else
+    printf("i 大");`,
+  ask:'−1 明明比 1 小，为什么输出"i 大"？',
+  points:[
+    { label:'int 和 unsigned 混算时，int 被转成 unsigned', keys:['无符号','unsigned','转换','转成'] },
+    { label:'−1 变成最大的无符号数，反而更大', keys:['最大','4294967295','变正','负数变'] },
+  ],
+  why:'有符号和无符号混算时，**int 会被提升为 unsigned**：−1 变成 4294967295，当然比 1 大。\n这叫"负数比正数大"的陷阱，编译器一般只给警告。避免办法：不要在同一个表达式里混用有符号和无符号。' },
+
+{ id:'c10', sec:'bug', tag:'重复case', mode:'key',
+  code:String.raw`int x = 1;
+switch (x) {
+  case 1: printf("A"); break;
+  case 1: printf("B"); break;
+}`,
+  ask:'这段程序编译能过吗？为什么？',
+  points:[
+    { label:'编译错误：case 的值重复', keys:['重复','相同','同一个值'] },
+    { label:'case 后面的值必须互不相同', keys:['互不相同','不能重复','必须不同'] },
+  ],
+  why:'同一个 switch 里 <code>case</code> 的值**不能重复**，重复是**编译期错误**（不是警告，不是"第二个不执行"）。\n编译器在编译时就能发现两个标签相同，直接拒绝生成代码。' },
+
+{ id:'c11', sec:'bug', tag:'逻辑写错', mode:'key',
+  code:String.raw`int x = 5;
+if (x == 1 || 2)
+    printf("命中");`,
+  ask:'本意是"x 等于 1 或 2"，但条件永远成立。错在哪？该怎么写？',
+  points:[
+    { label:'|| 右边写成常数 2，非 0 恒为真', keys:['2','恒真','总是真','永远成立'] },
+    { label:'应该写成 x==1 || x==2', keys:['x==1||x==2','x == 1 || x == 2','分别判断'] },
+  ],
+  why:'<code>x == 1 || 2</code> 是"（x==1）或（2）"—— 2 是非 0 值，永远为真，整个条件恒成立。\n正确写法：<code>x == 1 || x == 2</code>，**每个分支都要写完整的比较**。这是把数学符号"x=1或2"直接翻译成 C 的典型错误。' },
+
+{ id:'c12', sec:'bug', tag:'缺花括号', mode:'key',
+  code:String.raw`int x = -1;
+if (x > 0)
+    printf("正");
+    printf("数");`,
+  ask:'本意是 x 大于 0 才输出"正数"，但条件不成立时仍然输出了"数"。为什么？',
+  points:[
+    { label:'缺花括号，if 只管住第一条语句', keys:['花括号','{}','大括号'] },
+    { label:'第二条 printf 无条件执行', keys:['无条件','总是','第二条','第二个'] },
+  ],
+  why:'不加花括号时，if 只控制**紧跟的那一条**语句；第二条变成独立语句，永远执行。\n正确写法：<code>if (x &gt; 0) { printf("正"); printf("数"); }</code>\n这类错误不会报错、结果"看起来差不多"，是排查起来最费劲的一种。' },
+];
+
+/* ═════════ 工具 ═════════ */
+const QMAP = new Map(Q.map((q) => [q.id, q]));
+const TOTAL_PT = Q.reduce((n, q) => n + q.points.length, 0);
+
+const toHalf = (s) => String(s).replace(/[\uFF01-\uFF5E]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+const stripCN = (s) => s.replace(/[，。；：、？！“”‘’【】《》…—·]/g, '');
+
+// 精确匹配用：保留内部空格（%5.2f 补的那个空格不能丢）
+function normExact(s) {
+  return stripCN(toHalf(s)).trim().replace(/\s+/g, ' ').toLowerCase();
+}
+// 关键词匹配用：去掉所有空白
+function normKey(s) {
+  return stripCN(toHalf(s)).replace(/\s+/g, '').toLowerCase();
+}
+
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const escAttr = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+
+/* ═════════ 状态 ═════════ */
+const K_ANS = 'cp_ans_v1';
+const K_FAV = 'cp_fav_v1';
+const K_SUB = 'cp_sub_v1';
+const K_LOG = 'cp_log_v1';   // 交卷记录（复习本的数据源）
+const K_AT  = 'cp_at_v1';    // 最后一次改动的时间戳，云端按它比新旧
+const PAPER_KEY = 'A';       // 说明题目前只有一套，卷名统一记 A
+
+const state = {
+  ans: {},
+  fav: new Set(),
+  submitted: false,
+  filter: 'all',
+  open: new Set(SECS.map((s) => s.key)),
+  at: 0,
+};
+
+function loadState() {
+  state.ans = ExamSync.lsGet(K_ANS, PAPER_KEY, {}) || {};
+  state.fav = new Set(ExamSync.lsGet(K_FAV, PAPER_KEY, []) || []);
+  // 旧版把交卷标志存成 '1'/'0' 字符串，JSON.parse 后是数字 —— 必须按真假值判断，
+  // 否则升级后老用户会变成「没交过卷」，答案还在但成绩卡消失
+  const subFlag = ExamSync.lsGet(K_SUB, PAPER_KEY, false);
+  state.submitted = subFlag === true || subFlag === 1 || subFlag === '1';
+  state.at = ExamSync.lsGet(K_AT, PAPER_KEY, 0) || 0;
+}
+loadState();
+
+const getLogs = () => ExamSync.lsGet(K_LOG, PAPER_KEY, []) || [];
+function addLog(rec) {
+  const all = getLogs();
+  all.push(rec);
+  all.sort((a, b) => a.at - b.at);
+  ExamSync.lsSet(K_LOG, PAPER_KEY, all.slice(-120));
+}
+
+function touch() {
+  state.at = Date.now();
+  ExamSync.lsSet(K_AT, PAPER_KEY, state.at);
+  ExamSync.schedule(getSyncOpt());
+}
+
+const saveAns = () => { ExamSync.lsSet(K_ANS, PAPER_KEY, state.ans); touch(); };
+const saveFav = () => { ExamSync.lsSet(K_FAV, PAPER_KEY, [...state.fav]); touch(); };
+const saveSub = () => { ExamSync.lsSet(K_SUB, PAPER_KEY, state.submitted); touch(); };
+
+function getSyncOpt() {
+  return {
+    paper: 'explain',
+    getPayload: () => ({
+      key: PAPER_KEY,
+      ans: state.ans,
+      fav: [...state.fav],
+      sub: state.submitted,
+      at: state.at,
+      log: getLogs(),
+    }),
+  };
+}
+
+const $ = (s) => document.querySelector(s);
+const el = {
+  list: $('#list'), result: $('#result'), prog: $('#prog'), progBar: $('#progBar'),
+  done: $('#done'), total: $('#total'), total2: $('#total2'), totalPt: $('#totalPt'),
+  submit: $('#btnSubmit'), filters: $('#filters'),
+  side: $('#side'), sideSecs: $('#sideSecs'), grid: $('#grid'),
+  sidePct: $('#sidePct'), sideProg: $('#sideProg'),
+  sideOpen: $('#sideOpen'), sideClose: $('#sideClose'), mask: $('#mask'),
+  btnReview: $('#btnReview'), syncDot: $('#syncDot'),
+};
+
+/* ═════════ 判分 ═════════ */
+function valOf(id) {
+  const v = state.ans[id];
+  return v == null ? '' : String(v);
+}
+function hitPoint(q, pi) {
+  const raw = valOf(q.id);
+  if (!raw.trim()) return false;
+  const p = q.points[pi];
+  if (q.mode === 'exact') {
+    const v = normExact(raw);
+    return p.a.some((x) => normExact(x) === v);
+  }
+  const t = normKey(raw);
+  return p.keys.some((k) => t.includes(normKey(k)));
+}
+function hitCount(q) {
+  let n = 0;
+  q.points.forEach((_, i) => { if (hitPoint(q, i)) n++; });
+  return n;
+}
+
+/* ═════════ 侧栏 ═════════ */
+const SEC_NUM = ['A', 'B', 'C'];
+
+function buildSide() {
+  el.sideSecs.innerHTML = SECS.map((s, i) =>
+    '<button class="side-sec" data-sec="' + s.key + '" type="button">' +
+      '<span class="n">' + SEC_NUM[i] + '</span>' +
+      '<span class="t">' + (s.short || s.name) + '</span>' +
+      '<span class="c" id="sc-' + s.key + '">0/0</span>' +
+    '</button>'
+  ).join('');
+  el.grid.innerHTML = Q.map((q) =>
+    '<button class="g" data-id="' + q.id + '" type="button" title="第 ' + q.no + ' 题">' + q.no + '</button>'
+  ).join('');
+}
+
+function syncSide() {
+  const answered = Q.filter((q) => valOf(q.id).trim() !== '').length;
+  const pct = Math.round((answered / Q.length) * 100);
+  el.sidePct.textContent = pct + '%';
+  el.sideProg.style.width = pct + '%';
+
+  SECS.forEach((s) => {
+    const qs = Q.filter((q) => q.sec === s.key);
+    const pts = qs.reduce((n, q) => n + q.points.length, 0);
+    let got = 0;
+    qs.forEach((q) => q.points.forEach((_, i) => { if (hitPoint(q, i)) got++; }));
+    const box = document.getElementById('sc-' + s.key);
+    if (!box) return;
+    box.textContent = state.submitted ? (got + '/' + pts) : (qs.filter((q) => valOf(q.id).trim() !== '').length + '/' + qs.length + ' 题');
+    box.className = 'c' + (state.submitted ? (got === pts ? ' okc' : '') : '');
+  });
+
+  document.querySelectorAll('.g').forEach((b) => {
+    const q = QMAP.get(b.dataset.id);
+    if (!q) return;
+    const has = valOf(q.id).trim() !== '';
+    const got = hitCount(q);
+    b.classList.toggle('done', has && !state.submitted);
+    b.classList.toggle('ok', state.submitted && got === q.points.length);
+    b.classList.toggle('half', state.submitted && got > 0 && got < q.points.length);
+    b.classList.toggle('no', state.submitted && has && got === 0);
+  });
+}
+
+function jumpTo(id) {
+  const q = QMAP.get(id);
+  if (!q) return;
+  state.open.add(q.sec);
+  if (!pass(q)) {
+    state.filter = 'all';
+    el.filters.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c.dataset.f === 'all'));
+  }
+  render();
+  const card = document.getElementById('card-' + id);
+  if (!card) return;
+  card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  card.classList.add('flash');
+  setTimeout(() => card.classList.remove('flash'), 1600);
+  closeSide();
+}
+function goSec(key) {
+  state.open.add(key);
+  render();
+  const head = document.querySelector('.sec-head[data-sec="' + key + '"]');
+  if (!head) return;
+  const barH = document.querySelector('.topbar').offsetHeight || 110;
+  const top = head.getBoundingClientRect().top + window.scrollY - barH - 12;
+  window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+  closeSide();
+}
+function openSide() { el.side.classList.add('open'); el.mask.classList.add('on'); }
+function closeSide() { el.side.classList.remove('open'); el.mask.classList.remove('on'); }
+
+/* ═════════ 筛选 ═════════ */
+function pass(q) {
+  if (state.filter === 'star') return state.fav.has(q.id);
+  if (state.filter === 'todo') return valOf(q.id).trim() === '';
+  if (state.filter === 'wrong') return state.submitted && hitCount(q) < q.points.length;
+  return true;
+}
+
+/* ═════════ 渲染 ═════════ */
+const KW = /\b(int|char|float|double|void|if|else|switch|case|default|break|return|continue|printf|scanf|putchar|getchar|sizeof|unsigned)\b/g;
+
+function codeHTML(code) {
+  return code.split('\n').map((line, i) => {
+    if (line.trim() === '') {
+      return '<div class="cl"><i>' + (i + 1) + '</i><span> </span></div>';
+    }
+    // 先转义，再给关键字加粗（不会碰到 &lt; 这类实体）
+    let s = esc(line);
+    s = s.replace(KW, '<b>$1</b>');
+    // 字符串与字符常量上色（简单处理：双引号串、单引号字符）
+    s = s.replace(/&quot;[^&]*?&quot;|"[^"]*?"/g, (m) => '<u>' + m + '</u>');
+    s = s.replace(/'[^']{1,4}'/g, (m) => '<u>' + m + '</u>');
+    return '<div class="cl"><i>' + (i + 1) + '</i><span>' + s + '</span></div>';
+  }).join('');
+}
+
+function cardOf(q) {
+  const card = document.createElement('div');
+  card.className = 'q';
+  card.id = 'card-' + q.id;
+
+  const got = hitCount(q);
+  const has = valOf(q.id).trim() !== '';
+  if (state.submitted) {
+    if (got === q.points.length) card.classList.add('right');
+    else if (got === 0) card.classList.add('wrong');
+    else card.classList.add('half');
+  }
+
+  const head = document.createElement('div');
+  head.className = 'q-head';
+  head.innerHTML =
+    '<span class="num">' + q.no + '</span>' +
+    '<span class="tag">' + q.tag + '</span>' +
+    '<button class="star' + (state.fav.has(q.id) ? ' on' : '') + '" data-id="' + q.id + '" title="收藏这题">' +
+      (state.fav.has(q.id) ? '★' : '☆') +
+    '</button>';
+  card.appendChild(head);
+
+  const ask = document.createElement('p');
+  ask.className = 'ask';
+  ask.innerHTML = q.ask;
+  card.appendChild(ask);
+
+  const code = document.createElement('div');
+  code.className = 'code';
+  code.innerHTML = codeHTML(q.code);
+  card.appendChild(code);
+
+  const ansWrap = document.createElement('div');
+  ansWrap.className = 'answer';
+
+  const v = valOf(q.id);
+  let cls = 'a-in';
+  if (state.submitted) {
+    if (got === q.points.length) cls += ' ok';
+    else if (got > 0) cls += ' half';
+    else if (has) cls += ' bad';
+  }
+
+  if (q.mode === 'exact') {
+    const inp = document.createElement('input');
+    inp.className = cls;
+    inp.type = 'text';
+    inp.value = v;
+    inp.dataset.id = q.id;
+    inp.placeholder = '写出输出结果';
+    inp.autocomplete = 'off';
+    inp.spellcheck = false;
+    if (state.submitted) inp.readOnly = true;
+    ansWrap.appendChild(inp);
+  } else {
+    const ta = document.createElement('textarea');
+    ta.className = cls;
+    ta.value = v;
+    ta.dataset.id = q.id;
+    ta.rows = 3;
+    ta.placeholder = '用自己的话说一遍：这段代码在做什么？提到关键点就行，不必逐字相同。';
+    ta.spellcheck = false;
+    if (state.submitted) ta.readOnly = true;
+    ansWrap.appendChild(ta);
+  }
+  card.appendChild(ansWrap);
+
+  if (state.submitted) {
+    // 精确题：直接给正确答案
+    if (q.mode === 'exact' && got < q.points.length) {
+      const rv = document.createElement('div');
+      rv.className = 'refval';
+      rv.innerHTML = '<i>正确答案：</i>' + esc(q.points[0].a[0]);
+      card.appendChild(rv);
+    }
+
+    // 采分点清单（只给说明题；精确题答案已在输入框和「正确答案」里，再列一遍是重复）
+    if (q.mode === 'key') {
+      const pts = document.createElement('div');
+      pts.className = 'pts';
+      q.points.forEach((p, i) => {
+        const ok = hitPoint(q, i);
+        const d = document.createElement('div');
+        d.className = 'pt ' + (ok ? 'ok' : 'no');
+        d.innerHTML = '<i>' + (ok ? '✓' : '✗') + '</i><span>' + esc(p.label) + '</span>';
+        pts.appendChild(d);
+      });
+      card.appendChild(pts);
+    }
+
+    const why = document.createElement('div');
+    why.className = 'why';
+    const hcls = got === q.points.length ? 'ok' : (got === 0 && !has ? 'na' : 'bad');
+    let htxt, htail;
+    if (q.mode === 'exact') {
+      // 精确题只有一个答案，不说"采分点"，直接说对错
+      htxt = got ? '✓ 答对了' : (!has ? '— 没作答' : '✗ 答错了');
+      htail = '';
+    } else {
+      htxt = got === q.points.length ? '✓ 全对'
+        : (!has ? '— 没作答' : (got === 0 ? '✗ 一个采分点都没提到' : '部分正确'));
+      htail = '　拿到 ' + got + ' / ' + q.points.length + ' 个采分点';
+    }
+    why.innerHTML =
+      '<div class="h ' + hcls + '">' + htxt + htail + '</div>' +
+      q.why.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+    card.appendChild(why);
+  }
+
+  return card;
+}
+
+function render() {
+  const y = window.scrollY;
+  el.list.innerHTML = '';
+  let shown = 0;
+
+  SECS.forEach((sec) => {
+    const qs = Q.filter((q) => q.sec === sec.key && pass(q));
+    if (!qs.length) return;
+    shown += qs.length;
+
+    const secEl = document.createElement('section');
+    secEl.className = 'sec' + (state.open.has(sec.key) ? ' open' : '');
+
+    const totalQ = Q.filter((q) => q.sec === sec.key);
+    const pts = totalQ.reduce((n, q) => n + q.points.length, 0);
+    let got = 0;
+    totalQ.forEach((q) => q.points.forEach((_, i) => { if (hitPoint(q, i)) got++; }));
+    const ansN = totalQ.filter((q) => valOf(q.id).trim() !== '').length;
+
+    const head = document.createElement('button');
+    head.className = 'sec-head';
+    head.type = 'button';
+    head.dataset.sec = sec.key;
+    head.innerHTML =
+      '<span class="cv">▶</span><span>' + sec.name + '</span>' +
+      '<span class="cnt' + (state.submitted ? ' ok' : '') + '"><b>' +
+        (state.submitted ? got : ansN) + '</b> / ' + (state.submitted ? pts + ' 分' : totalQ.length + ' 题') + '</span>';
+    secEl.appendChild(head);
+
+    const body = document.createElement('div');
+    body.className = 'sec-body';
+    qs.forEach((q) => body.appendChild(cardOf(q)));
+    secEl.appendChild(body);
+    el.list.appendChild(secEl);
+  });
+
+  if (!shown) el.list.innerHTML = '<div class="empty">这个筛选下没有题目</div>';
+  window.scrollTo(0, y);
+  syncSide();
+}
+
+/* ═════════ 统计 ═════════ */
+function syncBar() {
+  const answered = Q.filter((q) => valOf(q.id).trim() !== '').length;
+  el.done.textContent = answered;
+  el.progBar.style.width = (answered / Q.length) * 100 + '%';
+  el.prog.classList.toggle('done', answered === Q.length);
+  syncSide();
+}
+
+/* ═════════ 交互 ═════════ */
+el.list.addEventListener('click', (e) => {
+  const head = e.target.closest('.sec-head');
+  if (head) {
+    const k = head.dataset.sec;
+    if (state.open.has(k)) state.open.delete(k); else state.open.add(k);
+    head.closest('.sec').classList.toggle('open', state.open.has(k));
+    return;
+  }
+  const star = e.target.closest('.star');
+  if (star) {
+    const id = star.dataset.id;
+    if (state.fav.has(id)) state.fav.delete(id); else state.fav.add(id);
+    saveFav();
+    star.classList.toggle('on', state.fav.has(id));
+    star.textContent = state.fav.has(id) ? '★' : '☆';
+    if (state.filter === 'star') render();
+  }
+});
+
+// 输入：不重绘（否则丢焦点），只同步状态
+el.list.addEventListener('input', (e) => {
+  const f = e.target.closest('.a-in');
+  if (!f) return;
+  state.ans[f.dataset.id] = f.value;
+  saveAns();
+  syncBar();
+});
+
+el.filters.addEventListener('click', (e) => {
+  const b = e.target.closest('.chip');
+  if (!b || b.disabled) return;
+  state.filter = b.dataset.f;
+  el.filters.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c.dataset.f === state.filter));
+  render();
+});
+
+/* ═════════ 交卷 ═════════ */
+function jumpsHTML(list) {
+  const MAX = 30;
+  const head = list.slice(0, MAX).map((q) => '<a class="jump" data-id="' + q.id + '">' + q.no + '</a>').join('');
+  const rest = list.length > MAX ? '<span class="more">…还有 ' + (list.length - MAX) + ' 题</span>' : '';
+  return head + rest;
+}
+
+function resultHTML(gotPt, wrongQs, answered) {
+  const pct = Math.round((gotPt / TOTAL_PT) * 100);
+  const tail = wrongQs.length
+    ? '<div class="wronglist">没拿满分（点题号直达）：' + jumpsHTML(wrongQs) + '</div>'
+    : '<div class="wronglist">全部拿到，这套题可以放一边了。</div>';
+  return '<div class="result">' +
+      '<div class="score">' + gotPt + '<small>/' + TOTAL_PT + '</small></div>' +
+      '<div class="meta">' +
+        '得分率 <b>' + pct + '%</b>　·　没拿满分 <i>' + wrongQs.length + '</i> 题　·　未答 ' + (Q.length - answered) + ' 题' +
+        tail +
+        '<div class="wronglist" style="margin-top:4px;color:#b3bac6">说明题不是逐字比对：每题下面列出「采分点」，说到点子上就算。</div>' +
+      '</div>' +
+      '<div class="acts"><button class="btn" id="btnRetry">重做</button></div>' +
+    '</div>';
+}
+
+function bindResultActions() {
+  const rb = document.getElementById('btnRetry');
+  if (rb) rb.addEventListener('click', retry);
+  el.result.querySelectorAll('.jump').forEach((a) => {
+    a.addEventListener('click', () => {
+      const card = document.getElementById('card-' + a.dataset.id);
+      if (!card) return;
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      card.classList.add('flash');
+      setTimeout(() => card.classList.remove('flash'), 1600);
+    });
+  });
+}
+
+function computeScore() {
+  let gotPt = 0;
+  const wrongQs = [];
+  Q.forEach((q) => {
+    const g = hitCount(q);
+    gotPt += g;
+    if (g < q.points.length) wrongQs.push(q);
+  });
+  const answered = Q.filter((q) => valOf(q.id).trim() !== '').length;
+  return { gotPt, wrongQs, answered };
+}
+
+function grade() {
+  const empty = Q.filter((q) => valOf(q.id).trim() === '').length;
+  if (empty > 0 && !confirm('还有 ' + empty + ' 题没答，确定交卷吗？')) return;
+
+  state.submitted = true;
+  saveSub();
+
+  const { gotPt, wrongQs, answered } = computeScore();
+
+  // 交卷记录进复习本：只存 id（题号会随卷内顺序变）
+  // 只记「答了但没拿满」的：空白题不该进复盘榜
+  const wrongAnswered = wrongQs.filter((q) => valOf(q.id).trim() !== '');
+  addLog({ at: Date.now(), right: gotPt, total: TOTAL_PT, wrong: wrongAnswered.map((q) => q.id) });
+  state.at = Date.now();
+  ExamSync.lsSet(K_AT, PAPER_KEY, state.at);
+  ExamSync.push(getSyncOpt()); // 交卷立即上云，不等防抖
+
+  el.result.innerHTML = resultHTML(gotPt, wrongQs, answered);
+  bindResultActions();
+
+  el.submit.textContent = '已交卷';
+  el.submit.disabled = true;
+  el.filters.querySelector('[data-f="wrong"]').disabled = false;
+
+  state.filter = 'all';
+  el.filters.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c.dataset.f === 'all'));
+  syncBar();
+  render();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function retry() {
+  state.submitted = false;
+  state.ans = {};
+  saveAns(); saveSub();
+  el.result.innerHTML = '';
+  el.submit.textContent = '交卷';
+  el.submit.disabled = false;
+  el.filters.querySelector('[data-f="wrong"]').disabled = true;
+  state.filter = 'all';
+  el.filters.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c.dataset.f === 'all'));
+  syncBar();
+  render();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+el.submit.addEventListener('click', grade);
+
+/* ═════════ 云端存档 / 复习本 ═════════ */
+function restoreResult() {
+  const wrongChip = el.filters.querySelector('[data-f="wrong"]');
+  if (state.submitted) {
+    el.submit.textContent = '已交卷';
+    el.submit.disabled = true;
+    wrongChip.disabled = false;
+    const { gotPt, wrongQs, answered } = computeScore();
+    el.result.innerHTML = resultHTML(gotPt, wrongQs, answered);
+    bindResultActions();
+  } else {
+    el.submit.textContent = '交卷';
+    el.submit.disabled = false;
+    wrongChip.disabled = true;
+    el.result.innerHTML = '';
+  }
+}
+
+function absorbCloud(all) {
+  const doc = all && all[PAPER_KEY];
+  // 云端没有、本地有 → 以前没传上去，顺手补传
+  if (!doc) {
+    if (Object.keys(state.ans).length) ExamSync.push(getSyncOpt());
+    return;
+  }
+  if ((Number(doc.at) || 0) <= (state.at || 0)) return;
+
+  ExamSync.lsSet(K_ANS, PAPER_KEY, doc.ans || {});
+  ExamSync.lsSet(K_FAV, PAPER_KEY, doc.fav || []);
+  ExamSync.lsSet(K_SUB, PAPER_KEY, !!doc.sub);
+  ExamSync.lsSet(K_AT, PAPER_KEY, Number(doc.at) || 0);
+
+  if (Array.isArray(doc.log) && doc.log.length) {
+    const local = ExamSync.lsGet(K_LOG, PAPER_KEY, []) || [];
+    const seen = new Set(local.map((x) => x.at));
+    const merged = local.concat(doc.log.filter((x) => !seen.has(x.at)));
+    merged.sort((a, b) => a.at - b.at);
+    ExamSync.lsSet(K_LOG, PAPER_KEY, merged.slice(-120));
+  }
+
+  loadState();
+  buildSide();
+  restoreResult();
+  syncBar();
+  render();
+}
+
+function setSyncState(s) {
+  if (!el.syncDot) return;
+  el.syncDot.dataset.s = s;
+  el.syncDot.textContent = s === 'cloud' ? '云端已同步'
+    : s === 'fail' ? '没存上·重试'
+    : s === 'off' ? '仅存本机' : '已存本机';
+}
+
+function exportBackup() {
+  ExamSync.download('C语言说明题存档-' + new Date().toISOString().slice(0, 10) + '.json', {
+    v: 1,
+    paper: 'explain',
+    exportedAt: Date.now(),
+    doc: {
+      A: {
+        ans: ExamSync.lsGet(K_ANS, PAPER_KEY, {}) || {},
+        fav: ExamSync.lsGet(K_FAV, PAPER_KEY, []) || [],
+        sub: ExamSync.lsGet(K_SUB, PAPER_KEY, false) === true,
+        at: ExamSync.lsGet(K_AT, PAPER_KEY, 0) || 0,
+        log: ExamSync.lsGet(K_LOG, PAPER_KEY, []) || [],
+      },
+    },
+  });
+}
+
+function importMerge(input) {
+  const doc = input && input.doc ? input.doc : input;
+  const d = doc && doc.A;
+  if (!d || typeof d !== 'object') return false;
+
+  const ans = Object.assign({}, ExamSync.lsGet(K_ANS, PAPER_KEY, {}) || {}, d.ans || {});
+  const fav = Array.from(new Set([].concat(ExamSync.lsGet(K_FAV, PAPER_KEY, []) || [], d.fav || [])));
+  const seen = new Set();
+  const log = [];
+  (ExamSync.lsGet(K_LOG, PAPER_KEY, []) || []).concat(d.log || [])
+    .sort((a, b) => a.at - b.at)
+    .forEach((x) => { if (x && x.at && !seen.has(x.at)) { seen.add(x.at); log.push(x); } });
+
+  ExamSync.lsSet(K_ANS, PAPER_KEY, ans);
+  ExamSync.lsSet(K_FAV, PAPER_KEY, fav);
+  ExamSync.lsSet(K_LOG, PAPER_KEY, log.slice(-120));
+  ExamSync.lsSet(K_SUB, PAPER_KEY, !!(ExamSync.lsGet(K_SUB, PAPER_KEY, false) || d.sub));
+  ExamSync.lsSet(K_AT, PAPER_KEY, Math.max(ExamSync.lsGet(K_AT, PAPER_KEY, 0) || 0, Number(d.at) || 0));
+
+  loadState();
+  buildSide();
+  restoreResult();
+  syncBar();
+  render();
+  ExamSync.push(getSyncOpt());
+  return true;
+}
+
+function importBackup() {
+  const inp = document.createElement('input');
+  inp.type = 'file';
+  inp.accept = '.json,application/json';
+  inp.addEventListener('change', () => {
+    const f = inp.files && inp.files[0];
+    if (!f) return;
+    const fr = new FileReader();
+    fr.onload = () => {
+      try {
+        const ok = importMerge(JSON.parse(String(fr.result)));
+        alert(ok ? '导入完成，已和本机记录合并。' : '这个文件里没有能识别的答题记录。');
+      } catch (e) {
+        alert('文件读不出来：' + e.message);
+      }
+    };
+    fr.readAsText(f);
+  });
+  inp.click();
+}
+
+function openReview() {
+  ExamSync.openReview({
+    papers: [{ key: PAPER_KEY, name: '说明题', Q: Q }],
+    logs: { A: ExamSync.lsGet(K_LOG, PAPER_KEY, []) || [] },
+    jump: (paperKey, id) => setTimeout(() => jumpTo(id), 60),
+    onExport: exportBackup,
+    onImport: importBackup,
+  });
+}
+
+/* ═════════ 侧栏事件 ═════════ */
+el.sideOpen.addEventListener('click', openSide);
+el.sideClose.addEventListener('click', closeSide);
+el.mask.addEventListener('click', closeSide);
+el.sideSecs.addEventListener('click', (e) => {
+  const b = e.target.closest('.side-sec');
+  if (b) goSec(b.dataset.sec);
+});
+el.grid.addEventListener('click', (e) => {
+  const b = e.target.closest('.g');
+  if (b) jumpTo(b.dataset.id);
+});
+
+/* ═════════ 启动 ═════════ */
+Q.forEach((q, i) => { q.no = i + 1; });
+buildSide();
+el.total.textContent = Q.length;
+el.total2.textContent = Q.length;
+el.totalPt.textContent = TOTAL_PT;
+
+if (el.btnReview) el.btnReview.addEventListener('click', openReview);
+
+restoreResult();
+syncBar();
+render();
+
+// 本地先秒开，再拉一次云端：云端更新就覆盖，拉不到就明确告诉用户「只存本机」
+ExamSync.init({
+  paper: 'explain',
+  applyDoc: (all) => absorbCloud(all),
+  onStatus: (s) => setSyncState(s),
+  onFail: () => setSyncState('fail'),
+});
+
+// 点了「没存上」就当场重推一次，别让用户去猜
+if (el.syncDot) {
+  el.syncDot.addEventListener('click', () => {
+    ExamSync.schedule(getSyncOpt());
+    ExamSync.flush().then((r) => setSyncState(r && r.ok ? 'cloud' : 'fail'));
+  });
+}
+</script>
+</body>
+</html>

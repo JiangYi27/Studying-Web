@@ -1,0 +1,2498 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C语言填空题 · 术语与概念</title>
+<style>
+  :root{
+    --accent:#1d4ed8; --accent-2:#3b82f6; --accent-soft:#eef3ff;
+    --ok:#0f9d6b; --ok-soft:#e9f7f1;
+    --bad:#d92d20; --bad-soft:#fdecea;
+    --star:#f59e0b;
+    --bg:#f5f7fb; --card:#fff; --line:#e6e8ec; --line-2:#f0f2f6;
+    --text:#1f2329; --text-2:#5b616e; --muted:#98a1b0;
+    --radius:13px;
+    --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none !important}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+    font-size:16px; line-height:1.7;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* ═════ 布局 ═════ */
+  .layout{display:flex; align-items:flex-start}
+  .main{flex:1; min-width:0}
+  .wrap{max-width:920px; margin:0 auto; padding:14px 16px 90px}
+
+  .side{
+    flex:0 0 218px; width:218px;
+    position:sticky; top:0; height:100vh;
+    background:#fff; border-right:1px solid var(--line);
+    display:flex; flex-direction:column;
+    padding:12px 10px 10px; gap:8px;
+    overflow-y:auto; overscroll-behavior:contain;
+  }
+  .side-head{display:flex; align-items:center; gap:6px; padding:0 4px}
+  .side-title{font-size:13px; font-weight:800; letter-spacing:.06em; color:#8a94a6}
+  .side-pct{
+    margin-left:auto; font-size:11.5px; font-weight:800; color:var(--accent);
+    background:var(--accent-soft); border-radius:999px; padding:2px 8px;
+    font-variant-numeric:tabular-nums;
+  }
+  .side-x{
+    display:none; width:24px; height:24px; border:0; background:transparent;
+    color:var(--muted); font-size:18px; line-height:1; cursor:pointer; border-radius:6px;
+  }
+  .side-x:hover{background:#f1f4fa; color:var(--text)}
+  .side-prog{height:3px; border-radius:3px; background:#eef1f6; overflow:hidden; margin:0 4px}
+  .side-prog i{display:block; height:100%; width:0; background:var(--accent); transition:width .3s}
+
+  .side-secs{display:flex; flex-direction:column; gap:2px; margin-top:2px}
+  .side-sec{
+    display:flex; align-items:baseline; gap:6px;
+    padding:7px 8px; border:0; border-radius:8px; background:transparent;
+    font-family:inherit; font-size:13px; font-weight:600; color:#414855;
+    cursor:pointer; text-align:left; line-height:1.35;
+    transition:background .13s, color .13s;
+  }
+  .side-sec:hover{background:#f4f7fc; color:var(--accent)}
+  .side-sec .n{flex:0 0 auto; font-size:11px; font-weight:800; color:#b3bac6; padding-top:1px}
+  .side-sec .t{flex:1; min-width:0}
+  .side-sec .c{flex:0 0 auto; font-size:11px; font-weight:700; color:#b3bac6; font-variant-numeric:tabular-nums}
+  .side-sec .c.full{color:var(--accent)}
+  .side-sec .c.okc{color:var(--ok)}
+
+  .side-block{margin-top:2px; padding-top:9px; border-top:1px solid var(--line-2)}
+  .side-label{
+    display:flex; align-items:baseline; gap:6px;
+    font-size:11.5px; font-weight:800; letter-spacing:.05em; color:#8a94a6;
+    padding:0 4px 7px;
+  }
+  .side-label-hint{font-size:10.5px; font-weight:600; letter-spacing:0; color:#c3c9d4; margin-left:auto}
+
+  .grid{display:grid; grid-template-columns:repeat(5, 1fr); gap:4px}
+  .g{
+    height:29px; border:1px solid var(--line); border-radius:6px;
+    background:#fff; color:#8f98a8;
+    font-family:inherit; font-size:11.5px; font-weight:700;
+    font-variant-numeric:tabular-nums; cursor:pointer;
+    display:inline-flex; align-items:center; justify-content:center;
+    transition:all .12s;
+  }
+  .g:hover{border-color:var(--accent); color:var(--accent); background:#fafbff}
+  .g.done{background:var(--accent-soft); border-color:#c9d8f5; color:var(--accent)}
+  .g.ok{background:var(--ok-soft); border-color:#bfe6d5; color:var(--ok)}
+  .g.no{background:var(--bad-soft); border-color:#f6c9c4; color:var(--bad)}
+
+  .legend{
+    display:flex; flex-wrap:wrap; gap:9px;
+    font-size:11px; color:#9aa3b2; padding:8px 4px 2px; margin-top:auto;
+  }
+  .legend span{display:inline-flex; align-items:center; gap:4px}
+  .lg{width:9px; height:9px; border-radius:3px; border:1px solid var(--line); background:#fff}
+  .lg.done{background:var(--accent-soft); border-color:#c9d8f5}
+  .lg.ok{background:var(--ok-soft); border-color:#bfe6d5}
+  .lg.no{background:var(--bad-soft); border-color:#f6c9c4}
+
+  .side-toggle{
+    display:none; width:34px; height:34px; flex:0 0 auto;
+    border:1px solid var(--line); background:#fff; border-radius:9px;
+    font-size:16px; line-height:1; color:var(--text-2); cursor:pointer; font-family:inherit;
+  }
+  .side-toggle:hover{border-color:var(--accent); color:var(--accent)}
+  .mask{display:none}
+
+  /* ═════ 顶部 ═════ */
+  .topbar{
+    position:sticky; top:0; z-index:30;
+    background:#fff; border-bottom:1px solid var(--line);
+    box-shadow:0 1px 3px rgba(16,24,40,.04);
+  }
+  .bar-in{
+    max-width:920px; margin:0 auto; padding:10px 16px 8px;
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+  }
+  .brand h1{font-size:16.5px; margin:0; font-weight:800; letter-spacing:.01em; line-height:1.35}
+  .brand .sub{font-size:12.5px; color:var(--muted); margin-top:1px}
+  .brand .sub b{color:var(--accent); font-variant-numeric:tabular-nums}
+  .spacer{flex:1}
+  .stat{
+    display:inline-flex; align-items:center; gap:4px;
+    font-size:13px; font-weight:700; color:var(--text-2);
+    background:#f4f6fa; border-radius:999px; padding:4px 10px;
+    font-variant-numeric:tabular-nums; white-space:nowrap;
+  }
+  .stat b{color:var(--accent)}
+  .stat .dim{color:#c3c9d4; font-weight:500}
+  .stat.fav{color:#a86a00; background:#fef8ec}
+
+  .btn{
+    border:1px solid var(--line); background:#fff; color:var(--text-2);
+    border-radius:9px; padding:7px 15px; font-size:13.5px; font-weight:700;
+    cursor:pointer; font-family:inherit; transition:all .15s; white-space:nowrap;
+  }
+  .btn:hover{border-color:var(--accent); color:var(--accent)}
+  .btn.primary{background:var(--accent); border-color:var(--accent); color:#fff}
+  .btn.primary:hover{filter:brightness(1.08); color:#fff}
+  .btn:disabled{opacity:.45; cursor:not-allowed}
+  .btn:disabled:hover{border-color:var(--line); color:var(--text-2)}
+
+  .prog{height:3px; background:#eef1f6; overflow:hidden}
+  .prog i{display:block; height:100%; width:0; border-radius:0 3px 3px 0;
+    background:linear-gradient(90deg,var(--accent-2),var(--accent)); transition:width .3s ease}
+  .prog.done i{background:linear-gradient(90deg,#34d399,var(--ok))}
+
+  .filters{
+    max-width:920px; margin:0 auto; padding:0 16px 9px;
+    display:flex; gap:7px; flex-wrap:wrap; align-items:center;
+  }
+  .chip{
+    border:1px solid var(--line); background:#fff; color:var(--text-2);
+    border-radius:999px; padding:5px 13px; font-size:13px; font-weight:700;
+    cursor:pointer; font-family:inherit; transition:all .15s;
+  }
+  .chip:hover{border-color:var(--accent); color:var(--accent)}
+  .chip.on{background:var(--accent); border-color:var(--accent); color:#fff}
+  .chip:disabled{opacity:.4; cursor:not-allowed}
+  .chip:disabled:hover{border-color:var(--line); color:var(--text-2)}
+  .hint{font-size:11.5px; color:#b3bac6; margin-left:auto}
+
+  /* ═════ 卷册切换 + 存档状态 ═════ */
+  .papers{display:inline-flex; background:#f4f6fa; border-radius:999px; padding:2px; gap:2px}
+  .paper{
+    border:0; background:transparent; color:var(--text-2); font-family:inherit;
+    font-size:12.5px; font-weight:700; padding:4px 12px; border-radius:999px; cursor:pointer;
+    white-space:nowrap;
+  }
+  .paper.on{background:#fff; color:var(--accent); box-shadow:0 1px 3px rgba(16,24,40,.10)}
+  .paper.empty{color:#c3c9d4; cursor:not-allowed}
+  .vsep{width:1px; height:16px; background:var(--line); margin:0 2px}
+  .sync{font-size:11.5px; color:#98a2b3; white-space:nowrap; display:inline-flex; align-items:center; gap:5px}
+  .sync::before{content:''; width:6px; height:6px; border-radius:50%; background:#c3c9d4}
+  .sync[data-s="cloud"]::before{background:var(--ok,#12b76a)}
+  .sync[data-s="local"]::before{background:#f79009}
+  .sync[data-s="fail"]{color:var(--bad,#e5484d); cursor:pointer; text-decoration:underline}
+  .sync[data-s="fail"]::before{background:var(--bad,#e5484d)}
+  @media (max-width:640px){ .sync{display:none} .paper{padding:4px 10px; font-size:12px} }
+
+  /* ═════ 成绩卡 ═════ */
+  .result{
+    margin:16px 0 6px; padding:16px 20px; border-radius:var(--radius);
+    background:#fff; border:1px solid var(--line);
+    display:flex; align-items:center; gap:22px; flex-wrap:wrap;
+  }
+  .result .score{font-size:40px; font-weight:800; letter-spacing:-.03em; line-height:1}
+  .result .score small{font-size:14px; font-weight:700; color:var(--muted); margin-left:2px}
+  .result .meta{font-size:13.5px; color:var(--text-2); min-width:200px; flex:1}
+  .result .meta b{color:var(--ok)}
+  .result .meta i{color:var(--bad); font-style:normal; font-weight:800}
+  .wronglist{margin-top:7px; font-size:12px; color:var(--muted); line-height:1.9}
+  .jump{
+    display:inline-flex; align-items:center; justify-content:center;
+    min-width:24px; height:22px; padding:0 6px; margin:0 2px;
+    border-radius:6px; background:var(--bad-soft); color:var(--bad);
+    font-weight:700; font-size:12px; text-decoration:none; cursor:pointer;
+    font-variant-numeric:tabular-nums;
+  }
+  .jump:hover{background:var(--bad); color:#fff}
+  .more{font-size:11.5px; color:#b3bac6; margin-left:5px}
+  .acts{display:flex; gap:8px; flex-wrap:wrap}
+
+  /* ═════ 分区 ═════ */
+  .sec{margin-bottom:10px}
+  .sec-head{
+    display:flex; align-items:center; gap:9px; width:100%;
+    padding:11px 14px; margin:12px 0 4px;
+    border:1px solid var(--line); background:#fff; border-radius:11px;
+    font-family:inherit; font-size:14.5px; font-weight:800; color:var(--text);
+    cursor:pointer; text-align:left; transition:all .15s;
+  }
+  .sec-head:hover{border-color:#c9d4ee; background:#fbfcff}
+  .sec-head .cv{font-size:9px; color:#b6bec9; transition:transform .2s; flex:0 0 auto}
+  .sec.open .sec-head .cv{transform:rotate(90deg); color:var(--accent)}
+  .sec-head .cnt{margin-left:auto; font-size:11.5px; font-weight:700; color:var(--muted); font-variant-numeric:tabular-nums}
+  .sec-head .cnt b{color:var(--accent)}
+  .sec-head .cnt.ok b{color:var(--ok)}
+  .sec-body{display:none}
+  .sec.open .sec-body{display:block}
+
+  /* ═════ 题目 ═════ */
+  .q{
+    background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+    padding:14px 16px 12px; margin:10px 0;
+    transition:border-color .2s, box-shadow .2s;
+  }
+  .q.flash{border-color:var(--accent); box-shadow:0 0 0 3px rgba(29,78,216,.12)}
+  .q-head{display:flex; align-items:center; gap:8px; margin-bottom:7px}
+  .num{
+    flex:0 0 auto; min-width:27px; height:27px; border-radius:7px;
+    background:#f1f4fa; color:var(--text-2);
+    display:inline-flex; align-items:center; justify-content:center;
+    font-size:13px; font-weight:800; font-variant-numeric:tabular-nums;
+  }
+  .q.right .num{background:var(--ok-soft); color:var(--ok)}
+  .q.wrong .num{background:var(--bad-soft); color:var(--bad)}
+  .q.half .num{background:#fef4e6; color:#b45309}
+  .tag{
+    flex:0 0 auto; font-size:11.5px; font-weight:700; letter-spacing:.03em;
+    color:#8a94a6; background:#f6f8fb; border-radius:5px; padding:2px 7px;
+  }
+  .star{
+    margin-left:auto; flex:0 0 auto; width:28px; height:28px; border:0;
+    background:transparent; border-radius:7px; cursor:pointer; color:#cbd1da;
+    font-size:15px; line-height:1; display:inline-flex; align-items:center; justify-content:center;
+    transition:color .15s, background .15s, transform .1s;
+  }
+  .star:hover{color:var(--star); background:#fef6e7}
+  .star.on{color:var(--star)}
+  .star:active{transform:scale(.88)}
+
+  .stem{font-size:16px; margin:0 0 10px; line-height:2.05}
+  .stem code{font-family:var(--mono); font-size:14px; background:#f1f4f9; border-radius:5px; padding:1px 5px}
+  .stem b{color:#2b3038}
+
+  /* 填空框 */
+  .blank{
+    display:inline-block; vertical-align:baseline;
+    border:0; border-bottom:2px solid #c3cfe2; border-radius:5px 5px 0 0;
+    background:#f8fafd; color:#1e3a8a;
+    font-family:inherit; font-size:15px; font-weight:700;
+    padding:1px 6px; margin:0 2px; text-align:center;
+    transition:all .15s;
+  }
+  .blank::placeholder{color:#c6ccd8; font-weight:500; font-size:13px}
+  .blank:hover{background:#f2f6ff; border-bottom-color:#9db6e0}
+  .blank:focus{outline:none; background:#fff; border-bottom-color:var(--accent); box-shadow:0 2px 0 -1px rgba(29,78,216,.18)}
+  .blank.filled{background:#eef3ff; border-bottom-color:var(--accent); color:#15307a}
+  .blank.ok{background:var(--ok-soft); border-bottom-color:var(--ok); color:#0b6b4d}
+  .blank.bad{background:var(--bad-soft); border-bottom-color:var(--bad); color:#a11c12; text-decoration:line-through; text-decoration-thickness:1px}
+  .blank.na{background:#f4f6f9; border-bottom:1px dashed #b6bec9; color:#98a1b0; font-weight:500}
+  .blank.ok:focus,.blank.bad:focus{outline:none; box-shadow:none}
+  .fix{
+    display:inline-block; margin:0 6px 0 3px;
+    font-size:13px; font-weight:700; color:var(--ok);
+    font-style:normal; background:var(--ok-soft);
+    border-radius:5px; padding:0 6px; line-height:1.6;
+    vertical-align:baseline;
+  }
+  .fix::before{content:'→ '; color:#7fb6a1; font-weight:400}
+
+  .why{
+    margin-top:10px; padding:11px 13px; border-radius:9px;
+    background:#fbfcfe; border:1px solid var(--line-2);
+    font-size:14px; color:var(--text-2); line-height:1.78;
+  }
+  .why .h{display:flex; align-items:center; gap:7px; margin-bottom:6px; font-size:12.8px; font-weight:800}
+  .why .h.ok{color:var(--ok)} .why .h.bad{color:var(--bad)} .why .h.na{color:var(--muted)}
+  .why code{font-family:var(--mono); font-size:13px; background:#eef1f6; border-radius:4px; padding:1px 4px}
+  .why b{color:#2b3038}
+
+  .empty{text-align:center; color:var(--muted); padding:56px 0; font-size:14px}
+
+  /* ═════ 术语表面板 ═════ */
+  .term-panel{
+    position:fixed; top:0; right:0; bottom:0; width:min(520px, 92vw); z-index:70;
+    background:#fff; border-left:1px solid var(--line);
+    box-shadow:-12px 0 40px rgba(16,24,40,.16);
+    transform:translateX(100%); transition:transform .26s ease;
+    display:flex; flex-direction:column;
+  }
+  .term-panel.open{transform:none}
+  .term-head{
+    display:flex; align-items:center; gap:10px;
+    padding:14px 16px; border-bottom:1px solid var(--line);
+  }
+  .term-head h2{font-size:15px; margin:0; font-weight:800}
+  .term-head .sub{font-size:11.5px; color:var(--muted)}
+  .term-body{flex:1; overflow-y:auto; padding:10px 16px 40px}
+  .term{
+    padding:9px 0; border-bottom:1px dashed var(--line-2);
+  }
+  .term:last-child{border-bottom:0}
+  .term-q{font-size:13.5px; color:var(--text-2); line-height:1.7}
+  .term-q b{color:#b3bac6; font-weight:700; margin-right:4px}
+  .term-a{font-size:13.5px; color:var(--ok); font-weight:700; margin-top:3px; line-height:1.7}
+  .term-a span{display:inline-block; margin-right:12px}
+  .term-a i{color:#b3bac6; font-style:normal; font-weight:600; font-size:12px; margin-right:3px}
+
+  @media (max-width:900px){
+    .side{
+      position:fixed; left:0; top:0; bottom:0; z-index:60;
+      width:252px; flex:0 0 252px; height:100vh;
+      transform:translateX(-100%);
+      transition:transform .24s ease;
+      box-shadow:0 12px 40px rgba(16,24,40,.18);
+    }
+    .side.open{transform:none}
+    .side-x{display:inline-flex; align-items:center; justify-content:center}
+    .side-toggle{display:inline-flex; align-items:center; justify-content:center}
+    .mask{
+      display:block; position:fixed; inset:0; z-index:55;
+      background:rgba(17,24,39,.32); opacity:0; pointer-events:none;
+      transition:opacity .24s;
+    }
+    .mask.on{opacity:1; pointer-events:auto}
+  }
+
+  @media (max-width:640px){
+    .wrap{padding:10px 11px 80px}
+    .bar-in{padding:9px 11px 7px; gap:7px}
+    .brand .sub{display:none}
+    /* 手机端把「已填」和「术语表」从顶栏拿掉：顶栏会挤成两行，占掉 1/6 屏 */
+    .bar-in .stat{display:none}
+    .bar-in #btnTerms{display:none}
+    .hint{display:none}
+    .filters{padding:0 11px 8px; gap:6px}
+    .chip{padding:4px 11px; font-size:12.5px}
+    .q{padding:12px 12px 10px; margin:9px 0}
+    .stem{font-size:15px; line-height:2}
+    .blank{font-size:14px}
+    .result .score{font-size:32px}
+  }
+
+  /* ═════════ 视觉精修（2026-12-03）═════════
+     只增强观感，不改功能；集中在此便于回滚。 */
+
+  /* 内容区放宽，减少右侧留白 */
+  .wrap, .bar-in, .filters{max-width:1040px}
+
+  /* 顶栏：更透气 + 品牌可收缩，修掉「交卷」换行 */
+  .bar-in{padding:12px 20px 10px; gap:12px}
+  .brand{min-width:0}
+  .brand h1{font-size:17.5px; letter-spacing:.005em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .brand .sub{white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%}
+  .btn{padding:8px 16px; box-shadow:0 1px 2px rgba(16,24,40,.04)}
+  .btn.primary{box-shadow:0 2px 8px rgba(29,78,216,.26)}
+  .btn.primary:hover{box-shadow:0 4px 14px rgba(29,78,216,.32)}
+  .stat{background:#f1f4fa}
+
+  /* 题目卡：柔阴影 + hover 微浮 */
+  .q{
+    border-radius:14px; padding:16px 18px 14px;
+    box-shadow:0 1px 2px rgba(16,24,40,.04), 0 1px 3px rgba(16,24,40,.05);
+    transition:border-color .2s, box-shadow .2s;
+  }
+  .q:hover{border-color:#d7deec; box-shadow:0 2px 6px rgba(16,24,40,.06), 0 8px 24px rgba(16,24,40,.06)}
+  .q.flash{border-color:var(--accent); box-shadow:0 0 0 3px rgba(29,78,216,.14), 0 8px 24px rgba(29,78,216,.12)}
+
+  /* 题号更醒目 */
+  .num{min-width:30px; height:30px; border-radius:9px; font-size:13.5px; font-weight:800;
+       box-shadow:inset 0 0 0 1px rgba(16,24,40,.04)}
+  .q.right .num{box-shadow:inset 0 0 0 1px rgba(15,157,107,.18)}
+  .q.wrong .num{box-shadow:inset 0 0 0 1px rgba(217,45,32,.18)}
+  .q.half .num{box-shadow:inset 0 0 0 1px rgba(180,83,9,.18)}
+  .tag{background:#eef2f8; color:#7b8598; font-weight:700}
+
+  /* 题干稍收紧，填空框更清晰 */
+  .stem{font-size:16.5px; line-height:1.95; margin-bottom:12px}
+  .blank{border-bottom-width:2.5px; padding:2px 8px; font-size:15.5px}
+
+  /* 解析块、分节头 */
+  .why{border-radius:11px; padding:12px 14px}
+  .sec-head{
+    border-radius:12px; padding:13px 16px; margin:16px 0 6px; font-size:15px;
+    background:linear-gradient(180deg,#fff,#fcfdff);
+    box-shadow:0 1px 2px rgba(16,24,40,.03);
+  }
+  .sec-head:hover{border-color:#c2d0ec; box-shadow:0 2px 8px rgba(16,24,40,.06)}
+
+  /* 结果卡 / 面板柔阴影 */
+  .result, .diag, .term-panel{box-shadow:0 1px 2px rgba(16,24,40,.04), 0 1px 3px rgba(16,24,40,.05)}
+
+  /* 桌面端顶栏不换行（交卷按钮不再掉第二行） */
+  @media (min-width:901px){
+    .bar-in{flex-wrap:nowrap}
+    .bar-in .btn, .bar-in .stat, .bar-in .sync{flex:0 0 auto}
+  }
+  /* 手机端顶栏收紧：标题缩一号、按钮变小，争取一行放下 */
+  @media (max-width:640px){
+    .brand h1{font-size:15px}
+    .btn{padding:6px 11px; font-size:12.5px}
+    .bar-in{gap:8px}
+  }
+
+  /* ═══════════ 2026-12-04 v2 外壳重构 ═══════════
+     一条原则：全页只留一种视觉语言 —— 14px 圆角 + 1px 边框 + 一层很轻的投影。
+     顶栏不再做全宽直角通栏，改成和侧栏同款的悬浮圆角卡；卷册从筛选行搬进侧栏，
+     筛选行收成一条 segmented 控件。改前备份 *.bak_20261204_shell2 */
+  :root{ --surface:#fff; --shell-pad:14px; --shell-r:14px; --headh:66px; }
+
+  /* ── 顶栏：悬浮圆角卡 ── */
+  .exam-header{
+    position:sticky; top:0; z-index:45;
+    padding:10px var(--shell-pad) 0;
+    background:var(--bg);
+  }
+  .eh-in{
+    position:relative; overflow:hidden;
+    height:56px; padding:0 12px;
+    display:flex; align-items:center; gap:10px;
+    background:var(--surface);
+    border:1px solid var(--line); border-radius:var(--shell-r);
+    box-shadow:0 1px 2px rgba(15,23,42,.04), 0 8px 22px rgba(15,23,42,.05);
+  }
+  .eh-in .prog{
+    position:absolute; left:0; right:0; bottom:0;
+    height:2px; background:var(--line-2);
+  }
+  .eh-in .prog i{display:block; height:100%; border-radius:0}
+
+  .exam-back{
+    display:inline-flex; align-items:center; gap:5px; flex:0 0 auto;
+    height:30px; padding:0 10px; border-radius:9px;
+    border:1px solid var(--line); background:transparent;
+    color:var(--text-2); font-size:12.5px; font-weight:600;
+    font-family:inherit; text-decoration:none; cursor:pointer;
+    transition:background .15s, color .15s, border-color .15s;
+  }
+  .exam-back:hover{background:var(--line-2); color:var(--text)}
+  .exam-back i{font-style:normal}
+  .eh-div{flex:0 0 auto; width:1px; height:18px; background:var(--line)}
+  .eh-brand{flex:0 0 auto; font-size:15.5px; font-weight:800; color:var(--text);
+            letter-spacing:.01em; white-space:nowrap}
+  .eh-sub{flex:0 1 auto; min-width:0; font-size:12.5px; color:var(--muted);
+          white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .eh-sub b{color:var(--text-2); font-weight:700; font-variant-numeric:tabular-nums}
+  .eh-spacer{flex:1 1 auto; min-width:0}
+  .eh-in .stat{flex:0 0 auto; padding:3px 9px; font-size:12.5px}
+  .eh-in .btn{flex:0 0 auto; height:32px; padding:0 14px; font-size:13px;
+              border-radius:9px; display:inline-flex; align-items:center; justify-content:center}
+  .eh-in .sync{flex:0 0 auto}
+
+  /* ── 侧栏卡：与顶栏同一套圆角/边框/阴影 ── */
+  .side{
+    flex:0 0 232px; width:232px;
+    position:sticky; top:calc(var(--headh) + 12px);
+    height:calc(100vh - var(--headh) - 24px);
+    margin:12px 0 12px var(--shell-pad);
+    padding:12px 10px 10px;
+    display:flex; flex-direction:column; gap:9px;
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:var(--shell-r);
+    box-shadow:0 1px 2px rgba(15,23,42,.04), 0 8px 22px rgba(15,23,42,.05);
+    overflow-y:auto; overscroll-behavior:contain;
+  }
+  .side-head{display:flex; align-items:center; gap:6px; padding:0 2px}
+  .side-title{font-size:12.5px; font-weight:800; letter-spacing:.08em; color:var(--muted)}
+  .side-prog{height:3px; border-radius:3px; background:var(--line-2); margin:0 2px; overflow:hidden}
+  .side-prog i{display:block; height:100%; width:0; background:var(--accent); transition:width .3s}
+
+  /* 卷册：小格子比横滚胶囊省地方，也只在这里出现一份 */
+  .side-papers{display:flex; flex-direction:column; gap:6px;
+               padding:9px 2px 2px; border-top:1px solid var(--line-2)}
+  .side-cap{display:flex; align-items:center; gap:6px;
+            font-size:11px; font-weight:800; letter-spacing:.06em; color:var(--muted)}
+  .side-cap-hint{margin-left:auto; font-size:10px; font-weight:600; letter-spacing:0; color:#c3c9d4}
+  /* auto-fill 而不是 auto-fit：只有两卷时也保持 4 列，不会把格子拉成两条长条 */
+  .side .papers{display:grid; grid-template-columns:repeat(auto-fill,minmax(44px,1fr));
+                gap:4px; background:transparent; padding:0; border-radius:0}
+  .side .paper{height:26px; padding:0 4px; border-radius:7px;
+               background:var(--line-2); color:var(--text-2);
+               font-size:11.5px; font-weight:700; letter-spacing:0;
+               display:inline-flex; align-items:center; justify-content:center;
+               white-space:nowrap; overflow:hidden; box-shadow:none}
+  .side .paper:hover{background:#e8edf6; color:var(--text)}
+  .side .paper.on, .side .paper.on:hover{background:var(--accent); color:#fff}
+  /* 待出的卷：格子里上下两行，名字在上、「待出」在下 */
+  .side .paper.empty{height:34px; flex-direction:column; gap:0;
+                     background:transparent; border:1px dashed var(--line); color:var(--muted)}
+  .side .paper.empty::after{content:'待出'; font-size:8.5px; line-height:1.1; opacity:.85}
+
+  .side-secs{display:flex; flex-direction:column; gap:1px; margin-top:2px}
+  .side-sec{padding:6px 8px; border-radius:8px; font-size:12.5px; font-weight:600;
+            color:var(--text-2); border:0; background:transparent; font-family:inherit;
+            display:flex; align-items:baseline; gap:6px; cursor:pointer; text-align:left;
+            line-height:1.35; transition:background .13s, color .13s}
+  .side-sec .n{flex:0 0 auto; font-size:10.5px; font-weight:800; color:var(--muted);
+               font-variant-numeric:tabular-nums; padding-top:1px}
+  .side-sec .t{flex:1; min-width:0}
+  .side-sec .c{flex:0 0 auto; font-size:10.5px; font-weight:700; color:var(--muted);
+               font-variant-numeric:tabular-nums}
+  .side-sec:hover{background:var(--line-2); color:var(--text)}
+  .side-sec .c.full{color:var(--accent)}
+  .side-sec .c.okc{color:var(--ok)}
+
+  .side-block{margin-top:4px; padding-top:9px; border-top:1px solid var(--line-2)}
+  .side-label{display:flex; align-items:baseline; gap:6px;
+              font-size:11px; font-weight:800; letter-spacing:.06em; color:var(--muted);
+              padding:0 4px 7px}
+  .side-label-hint{font-size:10.5px; font-weight:600; letter-spacing:0; color:#c3c9d4; margin-left:auto}
+  .side-block > summary{cursor:pointer; list-style:none}
+  .side-block > summary::-webkit-details-marker{display:none}
+  .side-block > summary .ans-caret{display:inline-block; font-size:10px; color:var(--muted);
+    transition:transform .16s; transform-origin:30% 50%}
+  .side-block[open] > summary .ans-caret{transform:rotate(90deg)}
+  .side-block > summary:hover{color:var(--accent)}
+
+  .side-foot{display:none; margin-top:auto; padding-top:10px; border-top:1px solid var(--line-2)}
+  .side-foot a{display:flex; align-items:center; gap:6px; font-size:12.5px; font-weight:600;
+               color:var(--text-2); text-decoration:none; padding:7px 8px; border-radius:8px}
+  .side-foot a:hover{background:var(--line-2); color:var(--text)}
+
+  /* ── 筛选条：一条 segmented 控件，不再和卷签挤一行 ── */
+  .topbar{
+    position:sticky; top:var(--headh); z-index:35;
+    padding:12px 16px 8px;
+    background:var(--bg); border:0; box-shadow:none;
+  }
+  .filters{
+    max-width:908px; margin:0 auto; padding:4px;
+    display:flex; align-items:center; gap:3px; flex-wrap:wrap;
+    background:var(--surface);
+    border:1px solid var(--line); border-radius:14px;
+    box-shadow:0 1px 2px rgba(15,23,42,.03);
+  }
+  .chip{border:0; background:transparent; border-radius:8px;
+        padding:6px 12px; font-size:12.8px; font-weight:700; color:var(--text-2);
+        box-shadow:none; font-family:inherit; cursor:pointer; transition:background .14s, color .14s}
+  .chip:hover{background:var(--line-2); color:var(--text)}
+  .chip.on{background:var(--accent); color:#fff; box-shadow:0 1px 4px rgba(29,78,216,.22)}
+  .chip:disabled{opacity:.4; cursor:not-allowed}
+  .chip:disabled:hover{background:transparent; color:var(--text-2)}
+  .hint{margin-left:auto; padding:0 8px; font-size:11.5px; color:var(--muted)}
+
+  /* 收藏星标：原来的 #cbd1da 在白卡上几乎不可见 */
+  .star{color:#98a1b0}
+  /* 窄屏填空/长句换行时，别把句号、逗号甩到下一行当孤儿 */
+  .stem{text-wrap:pretty}
+  .nb{white-space:nowrap}
+
+  /* ── 内容区 ── */
+  .main{padding-right:var(--shell-pad)}
+  .wrap{max-width:940px; padding:6px 16px 90px}
+  .sec-head{scroll-margin-top:calc(var(--headh) + 62px)}
+  .q{scroll-margin-top:calc(var(--headh) + 56px)}
+
+  /* 分批渲染占位卡 */
+  .q-ph{
+    min-height:140px; margin-bottom:12px;
+    border:1px dashed var(--line); border-radius:14px;
+    background:rgba(255,255,255,.55);
+  }
+  .result-back{margin:14px 0 -4px}
+
+  /* ── 错题集：给一条明确的返回出口 ── */
+  .wb-bar{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:0 0 12px}
+  .wb-exit{display:inline-flex; align-items:center; gap:6px;
+           background:var(--accent-soft); border-color:#c9d8f5; color:var(--accent)}
+  .wb-exit:hover{background:#e3ecff; border-color:var(--accent); color:var(--accent)}
+  .wb-exit i{font-style:normal}
+  .wb-bar-hint{font-size:11.5px; color:var(--muted)}
+  .wb-head, .wb-q{border-radius:14px}
+  /* 只读视图里「共 82 题 · 交卷后给答案」和进度条都不再成立 */
+  body.mode-wrong .eh-sub, body.mode-wrong .eh-in .prog{display:none !important}
+  body.mode-wrong .wrap{padding-top:14px}
+  body.mode-wrong .side-papers::after{
+    content:'错题集是只读汇总。点上面的卷名，就能回到那一卷接着做。';
+    display:block; margin-top:8px; font-size:11px; line-height:1.65; color:var(--muted);
+  }
+  html.exam-dark .wb-exit{background:rgba(59,130,246,.16); border-color:#2f4a7a; color:#9fc0ff}
+  html.exam-dark .wb-exit:hover{background:rgba(59,130,246,.24); color:#c3d7ff}
+
+  /* ── 手机：单行顶栏 + 抽屉 + 四等分筛选 ── */
+  @media (max-width:900px){
+    :root{ --headh:60px; --shell-pad:10px; --shell-r:13px; }
+    .exam-header{padding:8px var(--shell-pad) 0}
+    .eh-in{height:52px; padding:0 8px; gap:7px; border-radius:12px}
+    /* 返回按钮不能藏：手机上没有它，用户得先点 ☰ 再拉到底才找得到出口 */
+    .eh-in > .exam-back{display:inline-flex; width:30px; height:30px; padding:0;
+      justify-content:center; border:0; background:transparent; flex:0 0 auto}
+    .eh-in > .exam-back span{display:none}
+    .eh-in > .exam-back i{font-size:15px}
+    .eh-div, .eh-sub, .eh-in .sync{display:none}
+    /* 顶栏加了返回图标后，390px 下品牌名会被挤成省略号。
+       「已答 x/y」让位——抽屉顶部有百分比进度，成绩卡里也有统计。 */
+    .eh-in .stat{display:none}
+    .eh-brand{flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; font-size:13.5px}
+    .eh-in .btn{height:30px; padding:0 12px; font-size:12.5px}
+    .eh-in .stat{padding:2px 7px; font-size:12px}
+    /* 「术语表」交卷前是禁用的，手机顶栏让位给「已填 x/y」；交卷后成绩卡里还有一份 */
+    #btnTerms{display:none}
+
+    .main{padding-right:0}
+    .topbar{padding:8px 0 6px}
+    .filters{max-width:none; margin:0 10px; padding:4px; flex-wrap:nowrap; gap:2px}
+    .filters .chip{flex:1 1 0; padding:6px 0; text-align:center; font-size:12.5px}
+    .hint{display:none}
+    .wrap{padding:4px 10px 80px}
+
+    /* 抽屉从顶栏下方拉开，不盖顶栏 */
+    .side{
+      position:fixed; left:0; top:var(--headh); bottom:0; z-index:60;
+      width:min(272px,84vw); height:auto;
+      margin:0; padding:12px 10px 14px;
+      border-left:0; border-radius:0 var(--shell-r) var(--shell-r) 0;
+      transform:translateX(-100%); transition:transform .24s ease;
+      box-shadow:0 18px 50px rgba(16,24,40,.22);
+    }
+    .side.open{transform:none}
+    .side-foot{display:block}
+    .side-x, .side-toggle{display:inline-flex; align-items:center; justify-content:center}
+    .mask{
+      display:block; position:fixed; left:0; right:0; top:var(--headh); bottom:0; z-index:55;
+      background:rgba(17,24,39,.32); opacity:0; pointer-events:none;
+      transition:opacity .24s;
+    }
+    .mask.on{opacity:1; pointer-events:auto}
+  }
+  @media (max-width:360px){
+    .eh-in .stat{display:none}
+    .eh-brand{font-size:12.8px}
+  }
+
+  /* ═════ 暗色：同一套变量，不许有白底残留 ═════ */
+  html.exam-dark{
+    --surface:#111e30; --text:#e8edf6; --text-2:#b9c4d6; --muted:#8d9bb0;
+    --line:#2b3a52; --line-2:#1c2a40; --bg:#0b1220;
+    /* 「对」这一族在暗色要整组换：深绿字只有 4.76:1，浅绿底(#e9f7f1)
+       压上去就是一块亮斑。换成亮绿 + 半透明绿底，字底对比度 9.8:1。 */
+    --ok:#4ade80; --ok-soft:rgba(74,222,128,.15);
+    /* 「错」同理：--bad-soft(#fdecea) 压上去是浅红亮斑，深红字压暗底只有 3.65:1 */
+    --bad:#f87171; --bad-soft:rgba(248,113,113,.16);
+    /* 主蓝也要换：亮色的 #1d4ed8 压暗底只有 2.51:1，链接/强调数字全糊。
+       #3b82f6 是两用都过线的那支（当底色配白字 3.77:1，当字色 4.51:1）。 */
+    --accent:#3b82f6; --accent-2:#60a5fa; --accent-soft:rgba(59,130,246,.16);
+  }
+  /* 图例小方块的浅绿描边跟着换 */
+  html.exam-dark .g.ok, html.exam-dark .lg.ok{border-color:rgba(74,222,128,.38)}
+  /* 填对的空格原来写死 #0b6b4d（深绿），压在暗底上等于看不见 */
+  html.exam-dark .blank.ok{color:#4ade80}
+  html.exam-dark .g.no, html.exam-dark .lg.no{border-color:rgba(248,113,113,.40)}
+  /* 红底上的白字改深字，否则 1.7:1 */
+  html.exam-dark .jump:hover{color:#08120e}
+  html.exam-dark .eh-in, html.exam-dark .side, html.exam-dark .filters,
+  html.exam-dark .q, html.exam-dark .sec-head, html.exam-dark .result,
+  html.exam-dark .diag, html.exam-dark .opt, html.exam-dark .wb-head,
+  html.exam-dark .wb-q, html.exam-dark .kb-wrap, html.exam-dark .wb-empty{
+    background:var(--surface); border-color:var(--line); color:var(--text);
+  }
+  /* 术语表是 fixed 浮层，不在上面那组的选择器里，单独补一条 */
+  html.exam-dark .term-panel{background:var(--surface); border-color:var(--line); color:var(--text)}
+  html.exam-dark .eh-brand{color:var(--text)}
+  html.exam-dark .eh-sub{color:var(--muted)}
+  html.exam-dark .eh-sub b{color:var(--text-2)}
+  html.exam-dark .exam-back{color:var(--text-2); border-color:var(--line)}
+  html.exam-dark .exam-back:hover{background:rgba(148,163,184,.14); color:var(--text)}
+  html.exam-dark .side-sec{color:var(--text-2)}
+  html.exam-dark .side-sec:hover{background:rgba(148,163,184,.12); color:var(--text)}
+  html.exam-dark .side-title, html.exam-dark .side-cap, html.exam-dark .side-label,
+  html.exam-dark .side-sec .n, html.exam-dark .side-sec .c, html.exam-dark .hint,
+  html.exam-dark .side-label-hint, html.exam-dark .legend, html.exam-dark .wb-bar-hint{color:#8392a9}
+  html.exam-dark .side .paper{background:#1a2940; color:var(--text-2)}
+  html.exam-dark .side .paper:hover{background:#22334e; color:var(--text)}
+  html.exam-dark .side .paper.on, html.exam-dark .side .paper.on:hover{background:var(--accent); color:#fff}
+  html.exam-dark .side .paper.empty{background:transparent; border-color:var(--line)}
+  html.exam-dark .chip{color:var(--text-2)}
+  html.exam-dark .chip:hover{background:rgba(148,163,184,.12); color:var(--text)}
+  html.exam-dark .chip.on{background:var(--accent); color:#fff}
+  html.exam-dark .stat{background:#1a2940; color:var(--text-2)}
+  html.exam-dark .stat b{color:#8fb3ff}
+  html.exam-dark .stat .dim{color:#7c8ea8}
+  /* 选项和题卡同色会糊成一片，抬一档亮度 */
+  html.exam-dark .opt{background:#16243a}
+  html.exam-dark .opt:hover{background:#1b2b45}
+  /* 分批渲染的占位块：基础样式是白底半透明，暗色下滚动会闪一片白 */
+  html.exam-dark .q-ph{background:rgba(255,255,255,.045); border-color:#26364f}
+  html.exam-dark .btn{background:#16243a; border-color:var(--line); color:var(--text-2)}
+  html.exam-dark .btn:hover{border-color:var(--accent); color:#9fc0ff}
+  html.exam-dark .btn.primary{background:var(--accent); border-color:var(--accent); color:#fff}
+  html.exam-dark .g{background:#152238; border-color:var(--line); color:var(--text-2)}
+  html.exam-dark .opt .k, html.exam-dark .num, html.exam-dark .tag,
+  html.exam-dark .wb-o .k{background:#1c2b42; color:var(--text-2)}
+  html.exam-dark .opt.chosen{background:rgba(59,130,246,.16); border-color:var(--accent)}
+  html.exam-dark .opt.right{background:rgba(74,222,128,.16); border-color:var(--ok)}
+  html.exam-dark .opt.wrong{background:rgba(248,113,113,.16); border-color:var(--bad)}
+  html.exam-dark .opt.chosen .k, html.exam-dark .opt.right .k, html.exam-dark .opt.wrong .k{color:#fff}
+  html.exam-dark .stem code, html.exam-dark .why code, html.exam-dark .kb-i code,
+  html.exam-dark .wb-why code{background:#1c2b42; color:#dbe6f7}
+  html.exam-dark pre, html.exam-dark .wb-code{background:#0f1a2b; border-color:var(--line); color:#cfe0f5}
+  html.exam-dark .why{background:#0f1a2b; border-color:var(--line); color:var(--text-2)}
+  html.exam-dark .why b{color:var(--text)}
+  html.exam-dark .wb-why{border-top-color:var(--line); color:var(--text-2)}
+  html.exam-dark .wb-why b{color:var(--text)}
+  html.exam-dark .wb-o{color:var(--text-2)}
+  html.exam-dark .wb-o.correct{background:rgba(18,183,106,.14); border-color:rgba(18,183,106,.4); color:#8ee0b8}
+  html.exam-dark .wb-o.mine{background:rgba(229,72,77,.14); border-color:rgba(229,72,77,.4); color:#ffa9a4}
+  html.exam-dark .wb-o.mine.correct{background:rgba(18,183,106,.14); border-color:rgba(18,183,106,.4); color:#8ee0b8}
+  html.exam-dark .prog, html.exam-dark .side-prog{background:#1c2a40}
+  html.exam-dark .blank{background:#152238; border-bottom-color:#40587a; color:#dce8ff}
+  html.exam-dark .blank.filled{background:#1c3155; border-bottom-color:var(--accent); color:#e8f0ff}
+  html.exam-dark .blank.ok{background:#12372e; border-bottom-color:var(--ok); color:#a9e8d0}
+  html.exam-dark .blank.bad{background:#3a1d21; border-bottom-color:var(--bad); color:#ffbbb5}
+  html.exam-dark .result .score{color:var(--text)}
+  html.exam-dark .wb-mis{background:rgba(240,180,41,.12); color:#f0cf8a; border-left-color:#c08a1e}
+  html.exam-dark .wb-mis b{color:#ffd98a}
+  html.exam-dark .wb-pill{background:#1a2940; color:var(--text-2)}
+  html.exam-dark .wb-pill b{color:#8fb3ff}
+  html.exam-dark .wb-pill.hot{background:rgba(229,72,77,.18); color:#ff9b96}
+  html.exam-dark .kb-note, html.exam-dark .papers{background:#1a2940; color:var(--text-2)}
+  html.exam-dark .kb-i{border-bottom-color:var(--line)}
+  html.exam-dark .sec-head:hover, html.exam-dark .q:hover{border-color:#3d5475}
+</style>
+</head>
+<body>
+
+<header class="exam-header">
+  <div class="eh-in">
+    <button class="side-toggle" id="sideOpen" title="打开目录" aria-label="打开目录">☰</button>
+    <a class="exam-back" href="/home" title="返回 C 语言主页" aria-label="返回主页"><i>←</i><span>返回</span></a>
+    <span class="eh-div"></span>
+    <span class="eh-brand">C语言填空题</span>
+    <span class="eh-sub">共 <b id="total">0</b> 题 / <b id="totalBlank">0</b> 空 · 交卷后给答案</span>
+    <span class="eh-spacer"></span>
+    <span class="sync" id="syncDot" data-s="local" title="点一下立即把当前卷的作答传到账号">已存本机</span>
+    <span class="stat"><span class="lbl">已填 </span><b id="done">0</b><span class="dim">/</span><span id="total2">0</span></span>
+    <span class="stat fav" id="favStat" hidden>★ <b id="favN">0</b></span>
+    <button class="btn" id="btnTerms" disabled title="交卷后可查看">术语表</button>
+    <button class="btn" id="btnReview" type="button" title="复习本：看一直在错的题">复习</button>
+    <button class="btn primary" id="btnSubmit">交卷</button>
+    <div class="prog" id="prog"><i id="progBar"></i></div>
+  </div>
+</header>
+
+<div class="layout">
+
+  <aside class="side" id="side">
+    <div class="side-head">
+      <span class="side-title">目录</span>
+      <span class="side-pct" id="sidePct">0%</span>
+      <button class="side-x" id="sideClose" title="收起">×</button>
+    </div>
+    <div class="side-prog"><i id="sideProg"></i></div>
+
+    <div class="side-papers">
+      <div class="side-cap">卷册 <span class="side-cap-hint">点一下切换</span></div>
+      <span class="papers" id="papers">
+          <button class="paper on" data-p="A" type="button">A 卷</button>
+          <button class="paper empty" data-p="B" type="button">B 卷（待出）</button>
+        </span>
+    </div>
+
+    <nav class="side-secs" id="sideSecs"></nav>
+
+    <details class="side-block">
+      <summary class="side-label">答题卡 <span class="side-label-hint">点题号直达</span><span class="ans-caret">▸</span></summary>
+      <div class="grid" id="grid"></div>
+      <div class="legend">
+        <span><i class="lg"></i>未填</span>
+        <span><i class="lg done"></i>已填</span>
+        <span><i class="lg ok"></i>对</span>
+        <span><i class="lg no"></i>错</span>
+      </div>
+    </details>
+
+    <div class="side-foot"><a href="/home"><i>←</i> 返回主页</a></div>
+  </aside>
+
+  <div class="mask" id="mask"></div>
+
+  <main class="main">
+    <div class="topbar">
+      <div class="filters" id="filters">
+        <button class="chip on" data-f="all">全部</button>
+        <button class="chip" data-f="todo">未填完</button>
+        <button class="chip" data-f="star">只看收藏</button>
+        <button class="chip" data-f="wrong" disabled>只看错题</button>
+        <span class="hint">按 Tab 跳到下一空</span>
+      </div>
+    </div>
+
+    <div class="wrap">
+      <div id="result"></div>
+      <div id="list"></div>
+    </div>
+  </main>
+</div>
+
+<!-- 术语表 -->
+<div class="term-panel" id="termPanel">
+  <div class="term-head">
+    <div>
+      <h2>术语表</h2>
+      <div class="sub">全部标准答案 · 按题号排序 · 可直接背</div>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn" id="termClose">关闭</button>
+  </div>
+  <div class="term-body" id="termBody"></div>
+</div>
+
+<!-- 存档 + 复习（云端同步 / 交卷记录 / 错题榜）—— 必须在页面脚本之前 -->
+<script>
+/* 首屏主题同步（2026-12-04）：静态页拿不到主站的 html class，只能从外观缓存取。
+   accent 来自 cstudy:appearance（theme.js 写入）；暗色来自 cstudy:bgmode（bgWallpaper.js 写入）。
+   读不到就保持试卷自己的默认亮色，不影响答题。 */
+(function () {
+  var root = document.documentElement;
+  try {
+    var a = JSON.parse(localStorage.getItem('cstudy:appearance') || '{}');
+    if (a && a.accent) {
+      root.style.setProperty('--accent', a.accent);
+      root.style.setProperty('--accent-2', 'color-mix(in srgb, ' + a.accent + ' 78%, #fff)');
+      root.style.setProperty('--accent-soft', 'color-mix(in srgb, ' + a.accent + ' 12%, #fff)');
+    }
+  } catch (e) {
+    root.style.removeProperty('--accent'); /* 缓存坏了就回默认蓝 */
+  }
+  try {
+    var m = JSON.parse(localStorage.getItem('cstudy:bgmode') || '{}');
+    if (m && m.mode === 'particle' && !m.light) root.classList.add('exam-dark');
+    else root.classList.remove('exam-dark');
+  } catch (e) {
+    root.classList.remove('exam-dark'); /* 读不到按亮色走 */
+  }
+})();
+</script>
+
+<script src="./exam-sync.js"></script>
+
+<script>
+/* ══════════════════════════════════════════════════════════
+   C 语言填空题 · A 卷 86 题 / 99 空 + B 卷 70 题
+   范围：谭浩强《C程序设计》第 1~4 章（到 switch 为止）
+   答案按教材原话给的，解析里写了"教材怎么说"和容易写错的变体。
+   ⚠️ 判分做了归一化：忽略空格 / 全角半角 / 中文标点 / 大小写，
+      但保留 % & * ! 这些符号 —— 少写一个 % 就算错（术语要准）。
+   ══════════════════════════════════════════════════════════ */
+
+const SECS = [
+  { key:'basic', name:'一、程序设计与算法',   short:'程序与算法', desc:'源程序 / 编译 / 连接 / 算法的特性' },
+  { key:'data',  name:'二、数据类型与常量变量', short:'数据类型',   desc:'整型实型字符型 / 标识符 / 关键字' },
+  { key:'op',    name:'三、运算符与表达式',   short:'运算符',     desc:'算术 / 关系 / 逻辑 / 赋值 / 逗号' },
+  { key:'io',    name:'四、顺序程序设计与输入输出', short:'输入输出', desc:'putchar / printf / scanf / 格式字符' },
+  { key:'sel',   name:'五、选择结构',       short:'选择结构',   desc:'if / switch / 复合语句 / 条件运算符' },
+];
+
+const PAPER_A = [
+/* ═══════ 一、程序设计与算法 ═══════ */
+{ id:'b1', sec:'basic', tag:'文件',
+  q:'C 语言源程序文件的扩展名是 {{1}}。',
+  blanks:[{ a:['.c','c'], w:70 }],
+  why:'源程序是 <code>.c</code>；编译后生成目标文件 <code>.obj</code>（Unix 下 <code>.o</code>）；再经连接才得到可执行文件 <code>.exe</code>。这三个后缀是第一章的送分点。' },
+
+{ id:'b2', sec:'basic', tag:'编译',
+  q:'C 源程序经过编译后生成的文件称为 {{1}} 文件，其扩展名是 {{2}}。',
+  blanks:[{ a:['目标','目标程序','目标代码'], w:96 },{ a:['.obj','obj','.o','o'], w:76 }],
+  why:'教材原话：编译程序把源程序翻译成**目标程序**（目标文件）。注意"编译"只做到这一步，**不生成可执行文件**。' },
+
+{ id:'b3', sec:'basic', tag:'连接',
+  q:'目标文件经过 {{1}} 后，才生成可执行文件，其扩展名是 {{2}}。',
+  blanks:[{ a:['连接','链接','连接程序'], w:96 },{ a:['.exe','exe'], w:76 }],
+  why:'**连接**（链接）把目标文件和系统库函数连接起来，生成 <code>.exe</code>。谭浩强把这一步叫"连接"。' },
+
+{ id:'b4', sec:'basic', tag:'程序结构',
+  q:'一个 C 程序总是从 {{1}} 函数开始执行的。',
+  blanks:[{ a:['main','主'], w:90 }],
+  why:'不论 main 写在文件开头还是末尾、甚至在另一个源文件里，程序都从 main 进入、到 main 结束。' },
+
+{ id:'b5', sec:'basic', tag:'程序结构',
+  q:'C 语言程序是由 {{1}} 组成的。',
+  blanks:[{ a:['函数'], w:110 }],
+  why:'C 程序全部由函数构成，其中有且只有一个主函数 main，其余都是普通函数。' },
+
+{ id:'b6', sec:'basic', tag:'程序结构',
+  q:'函数体是由一对 {{1}} 括起来的。',
+  blanks:[{ a:['{}','花括号','大括号','{ }'], w:110 }],
+  why:'函数体 = 一对花括号 + 里面的若干语句。只写 <code>void f();</code> 而没花括号，那是**声明**不是定义。' },
+
+{ id:'b7', sec:'basic', tag:'语句',
+  q:'C 语言中，每条语句必须以 {{1}} 结束。',
+  blanks:[{ a:[';','分号'], w:76 }],
+  why:'分号是语句结束符，**不能省**（漏了就报 expected \';\'），也不能随手多写（多写会变成空语句）。' },
+
+{ id:'b8', sec:'basic', tag:'算法',
+  q:'一个算法应具有五个特性：有穷性、确定性、{{1}}、零个或多个输入、一个或多个输出。',
+  blanks:[{ a:['可行性'], w:110 }],
+  why:'教材列的五个特性：**有穷性、确定性、可行性、输入、输出**。其中"有穷性"最容易漏 —— 算法必须在执行有限步后结束。' },
+
+{ id:'b9', sec:'basic', tag:'结构化',
+  q:'结构化程序设计的三种基本结构是顺序结构、{{1}} 结构和循环结构。',
+  blanks:[{ a:['选择','分支','选取'], w:100 }],
+  why:'顺序、选择（分支）、循环 —— 这三种结构可以组合出任何复杂程序，是结构化程序设计的核心。' },
+
+{ id:'b10', sec:'basic', tag:'算法',
+  q:'表示算法的常用工具有传统流程图、{{1}} 图和伪代码。',
+  blanks:[{ a:['N-S','NS','N-S流程','盒'], w:96 }],
+  why:'N-S 图（盒图）把顺序、选择、循环画成一个个矩形盒，**取消了流程线**，比传统流程图更能强制结构化。' },
+
+{ id:'b11', sec:'basic', tag:'算法',
+  q:'一个算法可以有零个或多个输入，但必须有 {{1}} 个或多个输出。',
+  blanks:[{ a:['一','1'], w:76 }],
+  why:'**没有输出的算法没有意义** —— 算完什么都不给，等于没算。这是算法五特性里最容易被忽略的一条。' },
+
+/* ═══════ 二、数据类型与常量变量 ═══════ */
+{ id:'d1', sec:'data', tag:'数据类型',
+  q:'C 语言的数据类型分为四大类：基本类型、构造类型、{{1}} 类型和空类型。',
+  blanks:[{ a:['指针'], w:96 }],
+  why:'四类：**基本类型、构造类型、指针类型、空类型（void）**。基本类型包括整型、实型、字符型和枚举型。' },
+
+{ id:'d2', sec:'data', tag:'数据类型',
+  q:'基本类型包括整型、实型（浮点型）、{{1}} 型和枚举型。',
+  blanks:[{ a:['字符'], w:96 }],
+  why:'整型 <code>int</code>、实型 <code>float / double</code>、字符型 <code>char</code>、枚举型 <code>enum</code>。' },
+
+{ id:'d3', sec:'data', tag:'整型常量',
+  q:'整型常量可以用三种形式表示：十进制、八进制和 {{1}}。',
+  blanks:[{ a:['十六进制'], w:110 }],
+  why:'十进制 <code>123</code>、八进制 <code>017</code>（以 0 开头）、十六进制 <code>0x1F</code>（以 0x 开头）。' },
+
+{ id:'d4', sec:'data', tag:'整型常量',
+  q:'八进制整型常量以数字 {{1}} 开头。',
+  blanks:[{ a:['0'], w:70 }],
+  why:'<code>017</code> 是八进制的 15，不是十进制的 17。看到前面带 0 的整数，先按八进制读。' },
+
+{ id:'d5', sec:'data', tag:'整型常量',
+  q:'十六进制整型常量以 {{1}} 开头。',
+  blanks:[{ a:['0x','0X'], w:80 }],
+  why:'<code>0x1F</code> = 31。x 可以大写，<code>0X1F</code> 也合法。' },
+
+{ id:'d6', sec:'data', tag:'实型',
+  q:'实型常量又称 {{1}}。',
+  blanks:[{ a:['浮点数','实数','浮点型常量'], w:110 }],
+  why:'教材：实型常量又称**浮点数**。因为它的小数点位置可以浮动（用指数形式表示时）。' },
+
+{ id:'d7', sec:'data', tag:'实型',
+  q:'实型常量有两种表示形式：小数形式和 {{1}} 形式。',
+  blanks:[{ a:['指数'], w:100 }],
+  why:'小数形式 <code>1.5</code>；指数形式 <code>1.5e3</code>（= 1500）。指数必须是**整数**，<code>2e4.2</code> 是错的。' },
+
+{ id:'d8', sec:'data', tag:'字符常量',
+  q:'字符常量是用一对 {{1}} 括起来的一个字符。',
+  blanks:[{ a:['单引号',"'"], w:96 }],
+  why:'单引号是字符常量的定界符。写成 <code>"a"</code> 就变成字符串了 —— 这是最常错的一处。' },
+
+{ id:'d9', sec:'data', tag:'字符',
+  q:'字符数据在内存中存放的是该字符的 {{1}} 码。',
+  blanks:[{ a:['ASCII','ascii码','ASCII码'], w:100 }],
+  why:'字符以 **ASCII 码的二进制形式**存放，占 1 个字节。所以 <code>\'A\'</code> 存的其实是 65。' },
+
+{ id:'d10', sec:'data', tag:'字符串',
+  q:'字符串常量是用一对 {{1}} 括起来的字符序列。',
+  blanks:[{ a:['双引号','"'], w:96 }],
+  why:'双引号是字符串的定界符。注意 <code>\'a\'</code> 是字符（1 字节），<code>"a"</code> 是字符串（2 字节）。' },
+
+{ id:'d11', sec:'data', tag:'字符串',
+  q:'字符串常量在内存中存储时，系统自动在末尾加一个 {{1}} 作为字符串结束标志。',
+  blanks:[{ a:["'\\0'",'\\0','空字符','字符串结束标志'], w:110 }],
+  why:'结束标志是 <code>\'\\0\'</code>（ASCII 码为 0 的字符）。所以 <code>"ABC"</code> 占 4 个字节：3 个字母 + 1 个 <code>\'\\0\'</code>。' },
+
+{ id:'d12', sec:'data', tag:'转义字符',
+  q:'转义字符 {{1}} 表示换行。',
+  blanks:[{ a:['\\n',"'\\n'"], w:86 }],
+  why:'<code>\\n</code> 是一个字符（换行符），占 1 字节；写成 <code>"\\n"</code> 才占 2 字节（换行符 + <code>\\0</code>）。' },
+
+{ id:'d13', sec:'data', tag:'转义字符',
+  q:'转义字符 {{1}} 表示水平制表符。',
+  blanks:[{ a:['\\t',"'\\t'"], w:86 }],
+  why:'<code>\\t</code> 跳到下一个制表位，常用于对齐输出。和 <code>\\n</code> 一样都只占 1 字节。' },
+
+{ id:'d14', sec:'data', tag:'标识符',
+  q:'用来标识变量名、符号常量名、函数名、数组名、类型名、文件名的有效字符序列，称为 {{1}}。',
+  blanks:[{ a:['标识符'], w:110 }],
+  why:'这是教材对**标识符**的完整定义。注意它只是"名字"，不是变量本身。' },
+
+{ id:'d15', sec:'data', tag:'标识符',
+  q:'标识符只能由字母、数字和 {{1}} 三种字符组成，且第一个字符必须为字母或下划线。',
+  blanks:[{ a:['下划线','_'], w:100 }],
+  why:'三要素：字母、数字、下划线。**不能以数字开头**（<code>2a</code> 非法），也不能含 <code>-</code>、<code>+</code>、空格。' },
+
+{ id:'d16', sec:'data', tag:'关键字',
+  q:'C 语言中具有特定含义、专门用作语言特定成分的名字，称为 {{1}}。',
+  blanks:[{ a:['关键字','保留字'], w:110 }],
+  why:'关键字（也叫保留字）**不能用作标识符**。C89 有 32 个，比如 <code>int</code>、<code>if</code>、<code>return</code>、<code>sizeof</code>。' },
+
+{ id:'d17', sec:'data', tag:'常量',
+  q:'在程序运行过程中，其值不能被改变的量称为 {{1}}。',
+  blanks:[{ a:['常量'], w:96 }],
+  why:'常量分两类：**字面常量**（<code>123</code>、<code>\'a\'</code>）和**符号常量**（用 <code>#define</code> 定义的宏）。' },
+
+{ id:'d18', sec:'data', tag:'变量',
+  q:'在程序运行过程中，其值可以被改变的量称为 {{1}}。',
+  blanks:[{ a:['变量'], w:96 }],
+  why:'变量有名字、有类型、有存储单元。**必须先定义后使用** —— 没定义就用的名字，编译器会当成未声明标识符报错。' },
+
+{ id:'d19', sec:'data', tag:'sizeof',
+  q:'变量的存储单元所占的字节数，可以用 {{1}} 运算符求得。',
+  blanks:[{ a:['sizeof'], w:110 }],
+  why:'<code>sizeof</code> 是**运算符**不是函数，在**编译期**就求值。所以 <code>sizeof(i++)</code> 不会让 i 自增。' },
+
+{ id:'d20', sec:'data', tag:'符号常量',
+  q:'符号常量通常用预处理命令 {{1}} 来定义。',
+  blanks:[{ a:['#define','define'], w:110 }],
+  why:'写法：<code>#define PI 3.14159</code>。注意**不加分号**、宏名习惯用大写，预处理阶段直接做文本替换。' },
+
+/* ═══════ 三、运算符与表达式 ═══════ */
+{ id:'o1', sec:'op', tag:'算术运算符',
+  q:'运算符 % 称为 {{1}} 运算符，它的两个运算对象都必须是整型。',
+  blanks:[{ a:['求余','取模','模','取余'], w:110 }],
+  why:'<code>5 % 2</code> 得 1。两边必须都是整型，<code>5.5 % 2</code> 直接编译报错。求浮点余数要用 <code>fmod()</code>。' },
+
+{ id:'o2', sec:'op', tag:'取地址',
+  q:'符号 & 是 {{1}} 运算符，&a 表示变量 a 的 {{2}}。',
+  blanks:[{ a:['取地址'], w:100 },{ a:['地址','存储地址','内存地址'], w:110 }],
+  why:'<code>&a</code> 取的是变量 a 在内存中的**起始地址**。<code>scanf</code> 里必须写 <code>&a</code>，因为它要往这个地址里写数据。' },
+
+{ id:'o3', sec:'op', tag:'自增',
+  q:'自增运算符 ++ 写在变量前面时称为 {{1}} 自增，写在后面时称为 {{2}} 自增。',
+  blanks:[{ a:['前置','前缀','前'], w:96 },{ a:['后置','后缀','后'], w:96 }],
+  why:'<code>++i</code> 前置：先加 1 再取值；<code>i++</code> 后置：先取值再加 1。考试里几乎所有"i 和 k 各是几"的题都考这个。' },
+
+{ id:'o4', sec:'op', tag:'类型转换',
+  q:'把不同类型的数据转换为同一类型的过程，称为 {{1}}。',
+  blanks:[{ a:['类型转换'], w:110 }],
+  why:'分两种：**自动类型转换**（编译器隐式完成，如 <code>int + double</code> 提升为 double）和**强制类型转换**。' },
+
+{ id:'o5', sec:'op', tag:'强制转换',
+  q:'强制类型转换的一般形式是在表达式前加上 {{1}}。',
+  blanks:[{ a:['(类型名)','(类型)','类型名'], w:120 }],
+  why:'写法：<code>(int)3.9</code>。注意括号只作用于**紧跟其后的一个表达式**，<code>(int)a + b</code> 只转 a。' },
+
+{ id:'o6', sec:'op', tag:'逗号',
+  q:'逗号表达式的值是其中 {{1}} 的值。',
+  blanks:[{ a:['最后一个表达式','最后一个','最后一个子表达式','最后一个逗号右边的表达式'], w:150 }],
+  why:'<code>(1, 2, 3)</code> 的值是 3。逗号运算符的优先级**最低**，所以 <code>a = 1, 2</code> 是先把 1 赋给 a，整个式子的值是 2。' },
+
+{ id:'o7', sec:'op', tag:'关系运算符',
+  q:'C 语言中共有 {{1}} 个关系运算符。',
+  blanks:[{ a:['6','六'], w:70 }],
+  why:'六兄弟：<code>&lt;</code> <code>&lt;=</code> <code>&gt;</code> <code>&gt;=</code> <code>==</code> <code>!=</code>。' },
+
+{ id:'o8', sec:'op', tag:'关系运算符',
+  q:'表示"不等于"的关系运算符是 {{1}}。',
+  blanks:[{ a:['!='], w:86 }],
+  why:'<code>!=</code> 是"不等于"，<code>==</code> 才是"等于"。只写一个 <code>=</code> 是**赋值** —— 这是最经典的手滑。' },
+
+{ id:'o9', sec:'op', tag:'逻辑运算符',
+  q:'逻辑运算符 && 称为 {{1}} 运算。',
+  blanks:[{ a:['逻辑与','与'], w:100 }],
+  why:'<code>&&</code> 逻辑与：**两边都真才真**。左边为假时右边不再执行（短路）。' },
+
+{ id:'o10', sec:'op', tag:'逻辑运算符',
+  q:'逻辑运算符 || 称为 {{1}} 运算。',
+  blanks:[{ a:['逻辑或','或'], w:100 }],
+  why:'<code>||</code> 逻辑或：**有一边真就真**。左边为真时右边不再执行（短路）。' },
+
+{ id:'o11', sec:'op', tag:'逻辑运算符',
+  q:'逻辑运算符 ! 称为 {{1}} 运算。',
+  blanks:[{ a:['逻辑非','非'], w:100 }],
+  why:'<code>!</code> 逻辑非：真变假、假变真。它是**单目**运算符，优先级比 <code>==</code> 还高。' },
+
+{ id:'o12', sec:'op', tag:'短路',
+  q:'在求解逻辑表达式时，并不是所有的逻辑运算符都被执行，这种特性称为 {{1}}。',
+  blanks:[{ a:['短路','短路求值','短路特性'], w:110 }],
+  why:'<code>a && b</code>：a 为假，b 不执行；<code>a || b</code>：a 为真，b 不执行。所以右边如果有 <code>++</code>，它可能**根本没跑**。' },
+
+{ id:'o13', sec:'op', tag:'优先级',
+  q:'算术运算符、关系运算符、赋值运算符的优先级从高到低依次为 {{1}}、{{2}}、{{3}}。',
+  blanks:[{ a:['算术','算术运算符'], w:96 },{ a:['关系','关系运算符'], w:96 },{ a:['赋值','赋值运算符'], w:96 }],
+  why:'口诀：**算术 > 关系 > 逻辑 > 赋值**。赋值几乎永远最低，所以 <code>a = b + 1 &gt; c</code> 等价于 <code>a = ((b + 1) &gt; c)</code>。' },
+
+{ id:'o14', sec:'op', tag:'结合方向',
+  q:'赋值运算符的结合方向是 {{1}}。',
+  blanks:[{ a:['自右至左','从右到左','右结合','自右向左','从右往左'], w:130 }],
+  why:'所以 <code>a = b = c = 5</code> 等价于 <code>a = (b = (c = 5))</code>，从右往左依次赋 5。' },
+
+{ id:'o15', sec:'op', tag:'优先级',
+  q:'三种逻辑运算符中，优先级最高的是 {{1}}，最低的是 {{2}}。',
+  blanks:[{ a:['!','逻辑非'], w:90 },{ a:['||','逻辑或'], w:90 }],
+  why:'顺序：<code>!</code> &gt; <code>&&</code> &gt; <code>||</code>。所以 <code>!a && !b || !c</code> 等价于 <code>((!a) && (!b)) || (!c)</code>。' },
+
+/* ═══════ 四、顺序程序设计与输入输出 ═══════ */
+{ id:'i1', sec:'io', tag:'putchar',
+  q:'putchar 函数的作用是 {{1}}。',
+  blanks:[{ a:['输出一个字符','向终端输出一个字符','输出单个字符','输出字符','向终端输出字符'], w:170 }],
+  why:'教材原话：putchar 函数的作用是**向终端输出一个字符**。它只能输出一个字符，不能输出字符串。' },
+
+{ id:'i2', sec:'io', tag:'getchar',
+  q:'getchar 函数的作用是 {{1}}。',
+  blanks:[{ a:['从终端输入一个字符','输入一个字符','从键盘输入一个字符','从终端输入字符','输入字符'], w:170 }],
+  why:'教材：从终端（或系统隐含指定的输入设备）**输入一个字符**。它一次只拿一个字符，连回车也会被它读走。' },
+
+{ id:'i3', sec:'io', tag:'printf',
+  q:'printf 函数的"格式控制"包括两部分，即 {{1}} 和 {{2}}。',
+  blanks:[{ a:['格式声明','格式说明','格式控制'], w:110 },{ a:['普通字符','普通字符（包括转义字符）'], w:120 }],
+  why:'教材原话：格式控制包括**格式声明**和**普通字符**两部分。格式声明由 <code>%</code> 和格式字符组成；普通字符原样输出。' },
+
+{ id:'i4', sec:'io', tag:'格式字符',
+  q:'格式字符 {{1}} 用来按十进制整数形式输出一个整型数。',
+  blanks:[{ a:['%d','d'], w:86 }],
+  why:'<code>%d</code> 是**十进制有符号整数**。注意要连 <code>%</code> 一起写，只写 d 不算格式字符。' },
+
+{ id:'i5', sec:'io', tag:'格式字符',
+  q:'格式字符 {{1}} 用来按八进制形式输出整数。',
+  blanks:[{ a:['%o','o'], w:86 }],
+  why:'<code>%o</code> 输出八进制（octal）。它**不输出前导 0**，要输出 0 得写 <code>%#o</code>。' },
+
+{ id:'i6', sec:'io', tag:'格式字符',
+  q:'格式字符 {{1}} 用来按十六进制形式输出整数。',
+  blanks:[{ a:['%x','%X','x','X'], w:86 }],
+  why:'<code>%x</code> 小写（ff）、<code>%X</code> 大写（FF）。同样不带前导 0x，要带写 <code>%#x</code>。' },
+
+{ id:'i7', sec:'io', tag:'格式字符',
+  q:'格式字符 {{1}} 用来按无符号十进制形式输出整数。',
+  blanks:[{ a:['%u','u'], w:86 }],
+  why:'<code>%u</code> 把数据当**无符号**解释。所以 <code>printf("%u", -1)</code> 会打出 4294967295。' },
+
+{ id:'i8', sec:'io', tag:'格式字符',
+  q:'格式字符 {{1}} 用来输出一个字符。',
+  blanks:[{ a:['%c','c'], w:86 }],
+  why:'<code>%c</code> 输出单个字符。它和 <code>%d</code> 可以互相换着用：<code>printf("%d", \'A\')</code> 打 65。' },
+
+{ id:'i9', sec:'io', tag:'格式字符',
+  q:'格式字符 {{1}} 用来输出一个字符串。',
+  blanks:[{ a:['%s','s'], w:86 }],
+  why:'<code>%s</code> 输出字符串，一直打到遇到 <code>\'\\0\'</code> 为止 —— 所以字符串少了结束符会打出乱码。' },
+
+{ id:'i10', sec:'io', tag:'格式字符',
+  q:'格式字符 {{1}} 用来按小数形式输出一个浮点数。',
+  blanks:[{ a:['%f','f'], w:86 }],
+  why:'<code>%f</code> 默认输出 **6 位小数**。<code>double</code> 用 printf 输出时也用 <code>%f</code>（不用 <code>%lf</code>）。' },
+
+{ id:'i11', sec:'io', tag:'格式字符',
+  q:'格式字符 {{1}} 用来按指数形式输出实数。',
+  blanks:[{ a:['%e','%E','e','E'], w:86 }],
+  why:'<code>%e</code> 输出形如 <code>1.234560e+02</code> 的指数形式，适合表示很大或很小的数。' },
+
+{ id:'i12', sec:'io', tag:'格式字符',
+  q:'printf 中的格式声明 %5.2f 里，5 表示输出数据的 {{1}}，2 表示 {{2}}。',
+  blanks:[{ a:['总宽度','宽度','输出宽度','数据总宽度'], w:120 },{ a:['小数位数','精度','小数位','保留几位小数'], w:120 }],
+  why:'5 是**总宽度**（含小数点和两位小数），2 是**小数位数**。<code>3.14</code> 占 4 个字符，所以 <code>%5.2f</code> 前面补 1 个空格。' },
+
+{ id:'i13', sec:'io', tag:'scanf',
+  q:'scanf 函数的一般形式是 scanf(格式控制, {{1}})。',
+  blanks:[{ a:['地址表列','地址表','变量地址表列','变量地址表'], w:130 }],
+  why:'第二个参数必须是**地址表列**，即 <code>&amp;a, &amp;b</code>。写变量名本身是错的 —— 编译器只给警告，跑起来会崩。' },
+
+{ id:'i14', sec:'io', tag:'scanf',
+  q:'scanf 函数中，格式控制后面的参数应当是变量的 {{1}}，而不是变量名。',
+  blanks:[{ a:['地址'], w:96 }],
+  why:'和上一题配套记：<code>scanf("%d", &amp;n)</code> 里的 <code>&amp;</code> 就是"取地址"，少了它 scanf 会把变量值当地址用。' },
+
+{ id:'i15', sec:'io', tag:'头文件',
+  q:'使用 printf、scanf 等输入输出函数，需要在程序开头包含头文件 {{1}}。',
+  blanks:[{ a:['stdio.h','<stdio.h>','"stdio.h"','stdio'], w:140 }],
+  why:'<code>#include &lt;stdio.h&gt;</code>。stdio 是 **standard input/output**（标准输入输出）的缩写，这些函数的声明都在里面。' },
+
+{ id:'i16', sec:'io', tag:'gets',
+  q:'gets 函数的作用是 {{1}}。',
+  blanks:[{ a:['从终端输入一个字符串','输入一个字符串','从键盘输入一个字符串','输入字符串','从终端输入字符串'], w:180 }],
+  why:'<code>gets(s)</code> 读入一整行（含空格）到字符数组 s。因为不检查长度、容易溢出，新代码建议用 <code>fgets</code>。' },
+
+{ id:'i17', sec:'io', tag:'puts',
+  q:'puts 函数的作用是 {{1}}。',
+  blanks:[{ a:['向终端输出一个字符串','输出一个字符串','输出字符串','向终端输出字符串'], w:180 }],
+  why:'<code>puts(s)</code> 输出字符串并**自动换行**（等价于 printf("%s\\n", s)）。' },
+
+{ id:'i18', sec:'io', tag:'printf',
+  q:'在 printf 的格式字符串中，要输出一个 % 字符本身，应该写成 {{1}}。',
+  blanks:[{ a:['%%'], w:80 }],
+  why:'<code>%%</code> 输出一个 <code>%</code>。所以 <code>printf("100%%")</code> 打出 <code>100%</code>。' },
+
+{ id:'i19', sec:'io', tag:'等价写法',
+  q:'putchar(ch) 等价于 printf("{{1}}", ch)。',
+  blanks:[{ a:['%c'], w:76 }],
+  why:'两者都是输出**一个字符**。<code>putchar</code> 更短更快，<code>printf("%c")</code> 更灵活（能夹在别的输出里）。' },
+
+{ id:'i20', sec:'io', tag:'getchar',
+  q:'getchar 函数的返回值类型是 {{1}}，而不是 char。',
+  blanks:[{ a:['int','整型'], w:90 }],
+  why:'因为读到文件尾要能返回 <code>EOF</code>（通常是 -1）。存进 char 可能和某个字节值撞车，导致循环停不下来。' },
+
+/* ═══════ 五、选择结构 ═══════ */
+{ id:'s1', sec:'sel', tag:'if',
+  q:'if 语句中，表达式的值为 {{1}} 时表示"真"，为 {{2}} 时表示"假"。',
+  blanks:[{ a:['非0','非零','非0值','非零值'], w:100 },{ a:['0','零'], w:76 }],
+  why:'C 语言**没有专门的逻辑类型**（C89），判断标准就是"非 0 即真"。所以 <code>if (5)</code> 恒成立，<code>if (-1)</code> 也成立。' },
+
+{ id:'s2', sec:'sel', tag:'关系表达式',
+  q:'关系表达式的值是一个逻辑值，即"真"或"假"，其中用 {{1}} 表示"真"。',
+  blanks:[{ a:['1','一'], w:76 }],
+  why:'关系成立得 **1**，不成立得 **0**（不是 -1、也不是 true/false）。所以 <code>printf("%d", 3 &gt; 2)</code> 输出 1。' },
+
+{ id:'s3', sec:'sel', tag:'if-else',
+  q:'else 子句总是与它前面最近的、尚未配对的 {{1}} 配对。',
+  blanks:[{ a:['if'], w:80 }],
+  why:'这就是"悬垂 else"。缩进骗人但编译器不看缩进，只看**谁离得近**。想改配对关系必须加花括号。' },
+
+{ id:'s4', sec:'sel', tag:'复合语句',
+  q:'用一对花括号把若干条语句括起来构成的语句，称为 {{1}}。',
+  blanks:[{ a:['复合语句','语句块','块语句','复合语句块'], w:120 }],
+  why:'复合语句在语法上被当作**一条语句**看待。所以 <code>if (x) { a=1; b=2; }</code> 里两条语句都受 if 控制。' },
+
+{ id:'s5', sec:'sel', tag:'switch',
+  q:'switch 语句中，括号内的表达式必须是 {{1}} 类型。',
+  blanks:[{ a:['整型','整型或字符型','整型、字符型','整数','整型（或字符型）'], w:150 }],
+  why:'只能是整型（int / char / enum）。<b>浮点、字符串都不行</b> —— <code>switch(1.5)</code> 直接编译报错。' },
+
+{ id:'s6', sec:'sel', tag:'switch',
+  q:'switch 语句中，各 case 后面必须是 {{1}} 表达式。',
+  blanks:[{ a:['常量','常量表达式','整型常量'], w:120 }],
+  why:'必须是**编译期就能定值**的整型常量表达式。<code>case 1+1</code> 合法，<code>case x</code>（x 是变量）不合法 —— 哪怕 x 之前赋过值。' },
+
+{ id:'s7', sec:'sel', tag:'switch',
+  q:'switch 语句中，当表达式的值与所有 case 都不匹配时，执行 {{1}} 后面的语句。',
+  blanks:[{ a:['default'], w:100 }],
+  why:'<code>default</code> 是"兜底分支"。它的位置**任意**（可以写在最前面），匹配顺序永远是先找 case、都不中才进 default。' },
+
+{ id:'s8', sec:'sel', tag:'switch',
+  q:'在 switch 语句中，执行完一个 case 分支后若没有 break，会继续执行下一个 case，这种现象称为 {{1}}。',
+  blanks:[{ a:['穿透','落空','case穿透','继续执行'], w:110 }],
+  why:'case 只是个**标号**，不是"分支边界"。所以 <code>case 2</code> 命中后会把后面的语句一路执行下去，直到遇到 break。' },
+
+{ id:'s9', sec:'sel', tag:'break',
+  q:'要终止 switch 语句的执行，应使用 {{1}} 语句。',
+  blanks:[{ a:['break'], w:90 }],
+  why:'<code>break</code> 跳出整个 switch；<code>continue</code> 不能用在 switch 里（它不是循环）。' },
+
+{ id:'s10', sec:'sel', tag:'条件运算符',
+  q:'条件运算符由 {{1}} 和 {{2}} 两个符号组成。',
+  blanks:[{ a:['?','？'], w:76 },{ a:[':','：'], w:76 }],
+  why:'写作 <code>?</code> 和 <code>:</code>，合起来是 <code>a ? b : c</code>。它是 C 语言中**唯一的三目运算符**。' },
+
+{ id:'s11', sec:'sel', tag:'条件运算符',
+  q:'条件运算符是 C 语言中唯一的一个 {{1}} 目运算符。',
+  blanks:[{ a:['三','3'], w:76 }],
+  why:'三目 = 需要三个操作数。单目有 <code>!</code>、<code>~</code>、<code>++</code>、<code>sizeof</code>，其余都是双目。' },
+
+{ id:'s12', sec:'sel', tag:'条件表达式',
+  q:'在条件表达式 a ? b : c 中，当 a 的值为真时，整个表达式的值是 {{1}}；为假时值是 {{2}}。',
+  blanks:[{ a:['b','表达式2'], w:96 },{ a:['c','表达式3'], w:96 }],
+  why:'真取冒号前、假取冒号后。注意 b 和 c 类型不同时会先**统一类型**，比如 double 和 int 会都提升成 double。' },
+
+{ id:'s13', sec:'sel', tag:'switch',
+  q:'switch 语句中，各个 case 标号的值必须 {{1}}。',
+  blanks:[{ a:['互不相同','不相同','不同','不能相同'], w:120 }],
+  why:'重复的 case 是**编译期错误**，不是警告、也不是"第二个不执行"。编译器直接拒绝生成代码。' },
+
+{ id:'s14', sec:'sel', tag:'if',
+  q:'在 if 或 else 后面如果要执行多条语句，必须用 {{1}} 把它们括起来。',
+  blanks:[{ a:['{}','花括号','大括号'], w:110 }],
+  why:'不加花括号时，if 只控制**紧跟的那一条**语句。第二条会变成无条件执行 —— 这是排查起来最费劲的 bug 之一。' },
+
+{ id:'s15', sec:'sel', tag:'if',
+  q:'if 语句的嵌套中，else 与 if 的配对遵循"{{1}}"原则。',
+  blanks:[{ a:['就近','最近','就近配对','最近配对'], w:100 }],
+  why:'"就近配对"= 与最近的、还没配对的 if 结合。想改就得加花括号把内层 if 包起来。' },
+
+{ id:'s16', sec:'sel', tag:'优先级',
+  q:'逻辑运算符 && 的优先级比 || {{1}}。',
+  blanks:[{ a:['高'], w:76 }],
+  why:'<code>&&</code> 高于 <code>||</code>，所以 <code>a || b && c</code> 等价于 <code>a || (b && c)</code>。想反过来必须加括号。' },
+
+{ id:'s17', sec:'sel', tag:'多分支',
+  q:'用 if 语句构成的多分支结构中，条件的判断顺序是 {{1}}。',
+  blanks:[{ a:['从上到下','自上而下','从上往下','从前到后','由上到下'], w:120 }],
+  why:'所以**条件的顺序会影响结果**：把宽的条件写在前面，后面的分支永远进不去。写多分支要先窄后宽。' },
+
+{ id:'s18', sec:'sel', tag:'if',
+  q:'若 if 语句中表达式的值为 {{1}}，则执行 else 后面的语句。',
+  blanks:[{ a:['0','零','假'], w:76 }],
+  why:'为 0 就是假，走 else；非 0 就是真，走 if 分支。所以 <code>if (a = 0)</code> 永远走 else（因为它既赋值又为假）。' },
+
+{ id:'s19', sec:'sel', tag:'switch',
+  q:'switch 语句中，default 子句的位置 {{1}}（可以任意/必须最后）。',
+  blanks:[{ a:['可以任意','任意','可以放在任意位置','任意位置'], w:150 }],
+  why:'default 放最前、中间、最后都合法。它只影响"都不匹配时从哪进"，不影响匹配顺序。' },
+
+{ id:'s20', sec:'sel', tag:'优先级',
+  q:'关系运算符的优先级比算术运算符 {{1}}，比赋值运算符 {{2}}。',
+  blanks:[{ a:['低'], w:76 },{ a:['高'], w:76 }],
+  why:'完整顺序：**算术 &gt; 关系 &gt; 逻辑 &gt; 赋值**。所以 <code>a + 1 &gt; b</code> 先算 <code>a+1</code>，而 <code>a = x &gt; y</code> 先算比较再赋值。' },
+];
+
+/* ═════════ B 卷：新一批术语与概念 ═════════
+   ⚠️ id 一律以 x 开头 —— A 卷的 b1/d1/o1/p1/s1 已经被历史数据占用。
+   ⚠️ 题干里的 {{n}} 必须和 blanks 的个数严格对齐，否则输入框会错位。 */
+const PAPER_B = [
+/* ═══════ 一、程序设计与算法（10 题）═══════ */
+{ id:'xb1', sec:'basic', tag:'预处理',
+  q:'C 语言中，以 {{1}} 符号开头的行称为预处理命令行。',
+  blanks:[{ a:['#'], w:70 }],
+  why:'`#include`、`#define`、`#if` 一律以 **`#`** 开头，行末**不加分号**。它们在编译之前由预处理程序处理，不是语句。' },
+
+{ id:'xb2', sec:'basic', tag:'开发过程',
+  q:'C 程序的开发过程包括编辑、{{1}}、连接和运行四个步骤。',
+  blanks:[{ a:['编译'], w:90 }],
+  why:'教材口径的四步：**编辑 → 编译 → 连接 → 运行**。编译只把 .c 变成 .obj，连接才生成 .exe。' },
+
+{ id:'xb3', sec:'basic', tag:'语句',
+  q:'C 语言的语句分为控制语句、函数调用语句、表达式语句、{{1}} 语句和复合语句五类。',
+  blanks:[{ a:['空'], w:70 }],
+  why:'教材列的 5 类：控制语句、函数调用语句、表达式语句、**空语句**、复合语句。空语句就是一个光秃秃的分号 `;`。' },
+
+{ id:'xb4', sec:'basic', tag:'复合语句',
+  q:'复合语句是用一对 {{1}} 把若干语句括起来，它在语法上相当于一条语句。',
+  blanks:[{ a:['{}','花括号','大括号','{ }'], w:120 }],
+  why:'复合语句（也叫语句块）用一对**花括号**括起来，里面可以放任意多条语句。`if`、`switch` 后面要跟多条语句时必须用它。' },
+
+{ id:'xb5', sec:'basic', tag:'流程图',
+  q:'在传统流程图中，用 {{1}} 框表示判断。',
+  blanks:[{ a:['菱形'], w:80 }],
+  why:'传统流程图的固定约定：矩形 = 处理，**菱形 = 判断**，平行四边形 = 输入/输出，圆角矩形 = 起止。N-S 图则完全不用流程线。' },
+
+{ id:'xb6', sec:'basic', tag:'标识符',
+  q:'C 语言中标识符只能由字母、数字和下划线组成，并且第一个字符必须是字母或 {{1}}。',
+  blanks:[{ a:['下划线','_'], w:100 }],
+  why:'标识符的规则：由字母、数字、下划线组成，**第一个字符不能是数字**，只能是字母或下划线。`_sum` 合法，`2a` 非法。' },
+
+{ id:'xb7', sec:'basic', tag:'大小写',
+  q:'C 语言中大小写字母是有区别的，变量 Sum 和 sum 是 {{1}} 个不同的变量。',
+  blanks:[{ a:['两','2'], w:70 }],
+  why:'C 语言**严格区分大小写**：Sum、SUM、sum 是三个互不相干的变量。同理 `printf` 写成 `Printf` 就找不到函数。' },
+
+{ id:'xb8', sec:'basic', tag:'关键字',
+  q:'C 语言中的关键字（保留字）不能用作 {{1}}。',
+  blanks:[{ a:['标识符','变量名','用户标识符','变量'], w:110 }],
+  why:'关键字是编译器留给自己用的（int、if、return…），用户不能再拿它当**标识符**（变量名、函数名）。' },
+
+{ id:'xb9', sec:'basic', tag:'注释',
+  q:'C 语言中的注释在编译之前被剔除，{{1}}（会 / 不会）被编译成目标代码。',
+  blanks:[{ a:['不会','不'], w:80 }],
+  why:'注释只给人看，**不会被编译进目标代码**，所以写多写少都不影响程序的运行速度和大小。' },
+
+{ id:'xb10', sec:'basic', tag:'结构化',
+  q:'结构化程序的三种基本结构都具有一个入口和一个 {{1}}。',
+  blanks:[{ a:['出口'], w:80 }],
+  why:'**单入口、单出口**是结构化程序设计的核心要求。正因为每种结构都只有一个出口，程序才不会乱跳，才能自顶向下地读。' },
+
+/* ═══════ 二、数据类型与常量变量（16 题）═══════ */
+{ id:'xd1', sec:'data', tag:'整型常量',
+  q:'十进制整型常量不能以 {{1}} 开头，否则会被当成八进制。',
+  blanks:[{ a:['0'], w:70 }],
+  why:'`017` 是八进制的 15，不是十进制的 17。**看到前面带 0 的整数，先按八进制读**。' },
+
+{ id:'xd2', sec:'data', tag:'十六进制',
+  q:'十六进制整型常量以 0x 开头，其中的字母 a ~ f 分别表示 {{1}} 到 15 的数值。',
+  blanks:[{ a:['10'], w:70 }],
+  why:'十六进制用 0~9 和 **a~f** 表示 0~15，其中 a = 10、b = 11、f = 15。所以 `0x1F` = 1×16 + 15 = 31。' },
+
+{ id:'xd3', sec:'data', tag:'字符型',
+  q:'在 C 语言中，一个字符型数据在内存中占 {{1}} 个字节。',
+  blanks:[{ a:['1','一'], w:70 }],
+  why:'`char` 固定占 **1 个字节**，存的是该字符的 ASCII 码。\'A\' 存的其实就是一个字节的 65。' },
+
+{ id:'xd4', sec:'data', tag:'字符串',
+  q:'字符串常量在内存中存储时，末尾会自动加一个 {{1}} 作为结束标志。',
+  blanks:[{ a:['\\0','空字符','结束符','null'], w:100 }],
+  why:'字符串结尾自动补一个 **`\'\\0\'`**（ASCII 码为 0 的空字符），它是**字符串结束标志**。所以 `"a"` 占 2 个字节，不是 1 个。' },
+
+{ id:'xd5', sec:'data', tag:'转义字符',
+  q:'转义字符 \\n 表示 {{1}}，\\t 表示水平制表符。',
+  blanks:[{ a:['换行','换行符','回车换行','新起一行'], w:100 }],
+  why:'`\\n` 是**换行**，`\\t` 是水平制表（跳到下一个制表位）。两者都只占 1 个字节，是两个字符的写法、一个字符的内容。' },
+
+{ id:'xd6', sec:'data', tag:'转义字符',
+  q:'要在字符串中输出一个双引号，应该写成转义字符 {{1}}。',
+  blanks:[{ a:['\\"','\\"\'','双引号转义'], w:100 }],
+  why:'双引号是字符串的定界符，要输出它本身必须转义：**`\\"`**。同理单引号写 `\\\'`、反斜杠写 `\\\\`。' },
+
+{ id:'xd7', sec:'data', tag:'sizeof',
+  q:'sizeof 是 C 语言的运算符，它求出的结果是数据所占的 {{1}} 数。',
+  blanks:[{ a:['字节','字节数'], w:90 }],
+  why:'`sizeof` 求的是**占多少字节**，单位是字节。它是运算符不是函数，`sizeof(int)` 和 `sizeof x` 都合法。' },
+
+{ id:'xd8', sec:'data', tag:'sizeof',
+  q:'若 int 占 4 个字节，则 sizeof(int) 的值是 {{1}}。',
+  blanks:[{ a:['4'], w:70 }],
+  why:'32 位环境下 `int` 是 **4 字节**。注意 TC（谭浩强教材用的环境）里 int 只有 2 字节，考试按题目给的环境算。' },
+
+{ id:'xd9', sec:'data', tag:'实型',
+  q:'C 语言的实型变量分为单精度 float 和双精度 {{1}} 两种。',
+  blanks:[{ a:['double','双精度'], w:100 }],
+  why:'实型就两种：`float`（单精度，4 字节）和 **`double`**（双精度，8 字节）。`long double` 是扩展，不算基本的两类。' },
+
+{ id:'xd10', sec:'data', tag:'实型',
+  q:'float 类型的数据占 {{1}} 个字节，double 类型的数据占 {{2}} 个字节。',
+  blanks:[{ a:['4'], w:70 },{ a:['8'], w:70 }],
+  why:'**float 4 字节、double 8 字节**。这个数字跟 int 占几字节无关，别随环境变。' },
+
+{ id:'xd11', sec:'data', tag:'unsigned',
+  q:'用 unsigned 修饰的整型变量只能存放 {{1}} 数。',
+  blanks:[{ a:['正','非负','正整','非负整'], w:90 }],
+  why:'`unsigned` 表示**无符号**，把原本给符号的那一位也拿来存数值，所以只能存**非负数**，范围从 0 开始翻倍。' },
+
+{ id:'xd12', sec:'data', tag:'const',
+  q:'用 {{1}} 修饰的变量，其值在程序运行过程中不能被改变。',
+  blanks:[{ a:['const'], w:90 }],
+  why:'`const` 定义的是**常变量**（谭浩强这么叫）：有类型、占存储单元，但值不能改，而且**定义时必须赋初值**。' },
+
+{ id:'xd13', sec:'data', tag:'符号常量',
+  q:'C 语言中，符号常量通常用预处理命令 {{1}} 来定义。',
+  blanks:[{ a:['#define'], w:100 }],
+  why:'`#define PI 3.14159` 就是**符号常量**。它是纯粹的文本替换，没有类型、不占内存，也**不做类型检查**。' },
+
+{ id:'xd14', sec:'data', tag:'符号常量',
+  q:'用 #define 定义符号常量时，行末 {{1}}（需要 / 不需要）加分号。',
+  blanks:[{ a:['不需要','不','不必','不用'], w:100 }],
+  why:'`#define` 是**预处理指令**，不是语句，**行末不加分号**。加了分号，那个分号会跟着一起被替换进去，反而引发一堆莫名其妙的错误。' },
+
+{ id:'xd15', sec:'data', tag:'变量',
+  q:'C 语言中，变量必须先 {{1}} 后使用。',
+  blanks:[{ a:['定义','声明','说明'], w:90 }],
+  why:'C 要求**先定义、后使用**。编译器必须先知道类型，才知道分配几个字节、按什么规则解释这段二进制。' },
+
+{ id:'xd16', sec:'data', tag:'赋值',
+  q:'若 a 是 int 型变量，执行 a = 3.7; 之后 a 的值是 {{1}}。',
+  blanks:[{ a:['3'], w:70 }],
+  why:'实型赋给整型，**直接截断小数部分**（不是四舍五入）→ 3。编译器通常只给个"可能丢失数据"的警告。' },
+
+/* ═══════ 三、运算符与表达式（18 题）═══════ */
+{ id:'xo1', sec:'op', tag:'整除',
+  q:'两个整数相除，结果仍然是整数，小数部分被 {{1}} 掉。',
+  blanks:[{ a:['舍去','截断','丢弃','舍弃','去掉'], w:110 }],
+  why:'整数除法**向零截断**：5/2 = 2，-5/2 = -2。不是四舍五入，也不是向下取整。' },
+
+{ id:'xo2', sec:'op', tag:'整除',
+  q:'表达式 7 / 2 的值是 {{1}}。',
+  blanks:[{ a:['3'], w:70 }],
+  why:'两个 int 相除是整除，**7/2 = 3**（0.5 被丢掉）。想得到 3.5 必须写 `7 / 2.0`。' },
+
+{ id:'xo3', sec:'op', tag:'取余',
+  q:'表达式 7 % 3 的值是 {{1}}。',
+  blanks:[{ a:['1'], w:70 }],
+  why:'7 ÷ 3 = 2 余 **1**。`%` 是取余（求模），两边必须都是整型。' },
+
+{ id:'xo4', sec:'op', tag:'取余',
+  q:'% 运算符要求它的两个操作数都是 {{1}} 型。',
+  blanks:[{ a:['整','整数','整型'], w:90 }],
+  why:'`%` **只能用于整型**（int、char、long）。写 `7.5 % 2` 直接编译错误 —— 实型取余要用 `fmod()`，得包 `<math.h>`。' },
+
+{ id:'xo5', sec:'op', tag:'自增',
+  q:'C 语言中，运算符 ++ 称为 {{1}} 运算符，它有前置和后置两种用法。',
+  blanks:[{ a:['自增','自加','增1','加1'], w:100 }],
+  why:'`++` 叫**自增**运算符（`--` 叫自减），作用是让变量的值加 1。放前面先加后用，放后面先用后加。' },
+
+{ id:'xo6', sec:'op', tag:'自增',
+  q:'若 int i = 5; 则表达式 i++ 的值是 {{1}}，执行后 i 的值是 {{2}}。',
+  blanks:[{ a:['5'], w:70 },{ a:['6'], w:70 }],
+  why:'后置 `i++`：**先取旧值**做表达式的结果（5），**再自增**（i 变成 6）。' },
+
+{ id:'xo7', sec:'op', tag:'自增',
+  q:'若 int i = 5; 则表达式 ++i 的值是 {{1}}，执行后 i 的值是 {{2}}。',
+  blanks:[{ a:['6'], w:70 },{ a:['6'], w:70 }],
+  why:'前置 `++i`：**先自增**（i 变成 6），**再取新值**作为表达式的结果（6）。' },
+
+{ id:'xo8', sec:'op', tag:'逻辑运算',
+  q:'逻辑运算符 && 表示逻辑 {{1}}，|| 表示逻辑或。',
+  blanks:[{ a:['与','且','并且','and'], w:90 }],
+  why:'`&&` 是**逻辑与**（两边都真才真），`||` 是逻辑或（一边真就真）。记法：`&&` 像"和"，`||` 像"或"。' },
+
+{ id:'xo9', sec:'op', tag:'逻辑值',
+  q:'C 语言中，逻辑表达式的值只有 {{1}} 和 0 两个。',
+  blanks:[{ a:['1'], w:70 }],
+  why:'C 的逻辑值只有 **1（真）和 0（假）**。所以 `3 > 2` 的值是 1，`5 && 8` 的值也是 1，不会是 5 或 8。' },
+
+{ id:'xo10', sec:'op', tag:'逻辑值',
+  q:'C 语言中，非零值表示逻辑 {{1}}。',
+  blanks:[{ a:['真','true'], w:80 }],
+  why:'判断条件时只看"是不是 0"：**非 0 即真，0 即假**。所以 `if (-1)` 成立，`if (0.001)` 也成立。' },
+
+{ id:'xo11', sec:'op', tag:'条件运算符',
+  q:'条件运算符由两个符号组成，分别是 ? 和 {{1}}。',
+  blanks:[{ a:[':','：'], w:80 }],
+  why:'条件运算符写作 **`? :`**，是 C 语言里**唯一的三目运算符**。形式：`表达式1 ? 表达式2 : 表达式3`。' },
+
+{ id:'xo12', sec:'op', tag:'结合方向',
+  q:'条件运算符的结合方向是从 {{1}} 往左。',
+  blanks:[{ a:['右'], w:70 }],
+  why:'三目运算符**右结合**，所以 `a ? b : c ? d : e` 等价于 `a ? b : (c ? d : e)`。嵌套时从右往左配对。' },
+
+{ id:'xo13', sec:'op', tag:'结合方向',
+  q:'赋值运算符的结合方向是从 {{1}} 往左。',
+  blanks:[{ a:['右'], w:70 }],
+  why:'赋值**右结合**，所以 `a = b = c = 5` 的执行顺序是 `c = 5` → `b = 5` → `a = 5`，三个变量都等于 5。' },
+
+{ id:'xo14', sec:'op', tag:'结合方向',
+  q:'表达式 a = b = c = 5 的执行顺序是从 {{1}} 往左。',
+  blanks:[{ a:['右'], w:70 }],
+  why:'赋值运算符右结合，先算最右边的 `c = 5`，再 `b = c 的值`，最后 `a = b 的值`。' },
+
+{ id:'xo15', sec:'op', tag:'优先级',
+  q:'在算术运算符中，*、/、% 的优先级 {{1}} 于 + 和 -。',
+  blanks:[{ a:['高','大'], w:80 }],
+  why:'算术运算符里 **`*` `/` `%` 高于 `+` `-`**，同级从左往右。所以 `3 + 4 % 5 / 2` 先算的是 `4 % 5`。' },
+
+{ id:'xo16', sec:'op', tag:'优先级',
+  q:'逻辑运算符中，&& 的优先级 {{1}} 于 ||。',
+  blanks:[{ a:['高','大'], w:80 }],
+  why:'优先级顺序：`!` > `&&` > `||`。所以 `a || b && c` 等价于 `a || (b && c)`，不是 `(a || b) && c`。' },
+
+{ id:'xo17', sec:'op', tag:'逗号',
+  q:'逗号表达式的值等于最后一个 {{1}} 的值。',
+  blanks:[{ a:['子表达式','表达式','式子','运算项'], w:120 }],
+  why:'逗号表达式从左到右依次求值，**整个表达式的值取最右边那个子表达式的值**。`(a=3, a+2, a*2)` 的值是 6。' },
+
+{ id:'xo18', sec:'op', tag:'逗号',
+  q:'若 int a = 3; 则表达式 (a = 2, a + 1) 的值是 {{1}}。',
+  blanks:[{ a:['3'], w:70 }],
+  why:'先执行 `a = 2`，再算 `a + 1` = **3**，取最后一个作为整个表达式的值。注意此时 a 已经被改成 2 了。' },
+
+/* ═══════ 四、输入输出（14 题）═══════ */
+{ id:'xp1', sec:'io', tag:'字符函数',
+  q:'C 语言中，字符输入函数是 {{1}}，字符输出函数是 {{2}}。',
+  blanks:[{ a:['getchar'], w:110 },{ a:['putchar'], w:110 }],
+  why:'**getchar** 从终端读一个字符，**putchar** 向终端输出一个字符。两个都只能处理单个字符，都声明在 `<stdio.h>` 里。' },
+
+{ id:'xp2', sec:'io', tag:'putchar',
+  q:'putchar 函数的作用是向终端输出一个 {{1}}。',
+  blanks:[{ a:['字符'], w:80 }],
+  why:'`putchar(c)` 输出**一个字符**。参数可以是字符常量、变量或整数（按 ASCII 码解释）。' },
+
+{ id:'xp3', sec:'io', tag:'getchar',
+  q:'getchar 函数从终端接收一个字符，它的返回值类型是 {{1}}。',
+  blanks:[{ a:['int'], w:90 }],
+  why:'`getchar()` 返回 **int**：正常返回字符码，读到末尾返回 **EOF（-1）**。用 char 接会存不下 -1。' },
+
+{ id:'xp4', sec:'io', tag:'printf',
+  q:'printf 函数是格式输出函数，它的第一个参数是 {{1}} 字符串。',
+  blanks:[{ a:['格式控制','格式','控制'], w:120 }],
+  why:'第一个参数叫**格式控制字符串**，里面既有要原样输出的普通字符，也有以 `%` 开头的格式字符。' },
+
+{ id:'xp5', sec:'io', tag:'格式符',
+  q:'格式字符 %d 用于输出 {{1}} 型数据。',
+  blanks:[{ a:['整','整型','整数','十进制整数'], w:110 }],
+  why:'`%d` 输出**十进制整型**。对应地：`%o` 八进制、`%x` 十六进制、`%u` 无符号。' },
+
+{ id:'xp6', sec:'io', tag:'格式符',
+  q:'格式字符 %c 用于输出一个 {{1}}。',
+  blanks:[{ a:['字符'], w:80 }],
+  why:'`%c` 输出**一个字符**。给它 65 会输出 A，因为它按字符解释这个整数。' },
+
+{ id:'xp7', sec:'io', tag:'格式符',
+  q:'格式字符 %s 用于输出一个 {{1}}。',
+  blanks:[{ a:['字符串'], w:80 }],
+  why:'`%s` 输出**字符串**，参数要传首地址（数组名或字符串常量）。传字符常量 `\'A\'` 会崩。' },
+
+{ id:'xp8', sec:'io', tag:'格式符',
+  q:'格式字符 %f 用于输出实型数据，不指定精度时默认保留 {{1}} 位小数。',
+  blanks:[{ a:['6','六'], w:70 }],
+  why:'`%f` 默认输出**6 位小数**（如 3.140000）。要控制位数写 `%.2f`。' },
+
+{ id:'xp9', sec:'io', tag:'百分号',
+  q:'printf 的格式串中，%% 用于输出一个 {{1}}。',
+  blanks:[{ a:['百分号','%'], w:100 }],
+  why:'`%%` 输出**一个百分号**。单写 `%` 会被当成格式符的开头，后面跟的东西不对就会出乱子。' },
+
+{ id:'xp10', sec:'io', tag:'scanf',
+  q:'scanf 函数是格式输入函数，它的第二个参数必须是变量的 {{1}}。',
+  blanks:[{ a:['地址','地址值','起始地址'], w:100 }],
+  why:'`scanf` 要**地址**才能把读到的值写回变量，所以必须加取地址符 `&`：`scanf("%d", &n)`。漏了 `&` 是最常见的崩溃原因。' },
+
+{ id:'xp11', sec:'io', tag:'scanf',
+  q:'scanf 中，%d 要求输入一个十进制整数，%lf 要求输入一个 {{1}} 型数据。',
+  blanks:[{ a:['double','双精度','实','浮点'], w:110 }],
+  why:'`%lf` 对应 **double**。**输入时 double 必须用 `%lf`**，用 `%f` 会把 8 字节按 4 字节解析，数据全乱。' },
+
+{ id:'xp12', sec:'io', tag:'scanf',
+  q:'scanf 函数的返回值是成功读入的变量 {{1}}。',
+  blanks:[{ a:['个数','数目','数量'], w:100 }],
+  why:'`scanf` 返回**成功赋值的项数**。输入 "3 4" 返回 2，可以写 `if (scanf("%d", &n) != 1)` 判断输入失败。' },
+
+{ id:'xp13', sec:'io', tag:'宽度',
+  q:'格式 %5.2f 中，5 表示输出的总 {{1}}，2 表示小数位数。',
+  blanks:[{ a:['宽度','宽度值','字符宽度'], w:110 }],
+  why:'`%5.2f` = **总宽度 5、小数 2 位**。整数部分和小数点、小数位一起算在宽度里。' },
+
+{ id:'xp14', sec:'io', tag:'宽度',
+  q:'在 scanf 的格式串中，%3d 里的 3 表示最多读入 {{1}} 个数字。',
+  blanks:[{ a:['3','三'], w:70 }],
+  why:'`%3d` 的 3 是**最大字段宽度**，最多读 3 位。输入 12345 只会读进 123，剩下的留在缓冲区。' },
+
+/* ═══════ 五、选择结构（12 题）═══════ */
+{ id:'xs1', sec:'sel', tag:'选择结构',
+  q:'C 语言中，实现选择结构最常用的两条语句是 if 语句和 {{1}} 语句。',
+  blanks:[{ a:['switch'], w:110 }],
+  why:'`if` 适合区间判断（大于、小于），**`switch`** 适合多分支等值判断（等于 1、等于 2…）。' },
+
+{ id:'xs2', sec:'sel', tag:'if',
+  q:'在 if 语句中，当括号里的表达式值为 {{1}} 时执行其后的语句。',
+  blanks:[{ a:['真','非0','非零','1','true'], w:100 }],
+  why:'条件是"真"就执行 —— 而 C 里**非 0 即真**，所以 `if (5)`、`if (-1)`、`if (\'a\')` 都会执行。' },
+
+{ id:'xs3', sec:'sel', tag:'if',
+  q:'if 后面括号里的表达式可以是任意类型，只要其值不为 {{1}} 就认为条件成立。',
+  blanks:[{ a:['0','零'], w:70 }],
+  why:'规则只有一条：**不为 0 就成立**。所以 `if (0.5)` 成立，`if (0)` 不成立，跟类型无关。' },
+
+{ id:'xs4', sec:'sel', tag:'switch',
+  q:'switch 语句中的 {{1}} 子句用于处理所有 case 都不匹配的情况。',
+  blanks:[{ a:['default'], w:100 }],
+  why:'**default** 是"兜底"分支：所有 case 都不匹配时才走它。它不一定非得写在最后，位置任意。' },
+
+{ id:'xs5', sec:'sel', tag:'switch',
+  q:'switch 语句中，每个 case 分支后面通常要加 {{1}} 语句，用来跳出 switch 结构。',
+  blanks:[{ a:['break'], w:100 }],
+  why:'**break** 的作用是跳出整个 switch。没有它，程序会继续执行后面所有 case 的语句（穿透）。' },
+
+{ id:'xs6', sec:'sel', tag:'switch',
+  q:'switch 后面括号里的表达式必须是整型或 {{1}} 型。',
+  blanks:[{ a:['字符','枚举'], w:90 }],
+  why:'switch 只接受**整型**（含 char、枚举）。char 本质是整数所以可以，float 和字符串都不行。' },
+
+{ id:'xs7', sec:'sel', tag:'case',
+  q:'同一个 switch 中，各个 case 后面的常量表达式的值必须互不 {{1}}。',
+  blanks:[{ a:['相同','相等','一样','重复'], w:100 }],
+  why:'case 的值**不能重复**，重复了编译直接报 "duplicate case value"。因为 switch 靠这个值决定跳到哪一行。' },
+
+{ id:'xs8', sec:'sel', tag:'else',
+  q:'if 语句可以嵌套，但 else 总是与它上面最近的、没有配对的 {{1}} 配对。',
+  blanks:[{ a:['if'], w:80 }],
+  why:'else 的**就近配对**规则：跟上面离它最近、且还没配对的 if 结合。缩进写得再漂亮也不影响这个规则。' },
+
+{ id:'xs9', sec:'sel', tag:'复合语句',
+  q:'复合语句在 if 语句中相当于一条 {{1}}。',
+  blanks:[{ a:['语句','单条语句'], w:90 }],
+  why:'花括号把多条语句打包成**一条语句**，这样 if 后面就能控制一整块代码，而不是只有第一行。' },
+
+{ id:'xs10', sec:'sel', tag:'条件运算符',
+  q:'条件表达式 a > b ? a : b 的值是 a、b 中的 {{1}} 者。',
+  blanks:[{ a:['大','较大','最大'], w:80 }],
+  why:'a>b 为真取 a，为假取 b —— 取到的就是两者中**较大**的那个。这一句就是求最大值的标准写法。' },
+
+{ id:'xs11', sec:'sel', tag:'穿透',
+  q:'switch 中 case 后面没有 break 时，程序会继续执行后面的 case，这种现象称为 {{1}}。',
+  blanks:[{ a:['穿透','贯穿','落空','顺延'], w:100 }],
+  why:'这叫**穿透**（fall through）。switch 只决定从哪一行开始，停不停全看 break。有意利用穿透可以简化代码，忘了写就是 bug。' },
+
+{ id:'xs12', sec:'sel', tag:'case',
+  q:'switch 语句中，case 和 default 后面都必须跟一个 {{1}}。',
+  blanks:[{ a:[':','：'], w:70 }],
+  why:'<code>case 常量:</code> 和 <code>default:</code> 后面必须跟**冒号**。注意它不是语句结束符，写成 <code>case 1;</code> 是语法错误。' },
+];
+
+/* ═════════ 卷册 ═════════ */
+const PAPERS = [
+  { key: 'A', name: 'A 卷', Q: PAPER_A },
+  { key: 'B', name: 'B 卷', Q: PAPER_B },
+];
+PAPERS.forEach((p) => p.Q.forEach((q, i) => { q.no = i + 1; }));
+
+// 与作答记录同一口径：按登录用户隔离。否则换账号会直接跳到别人上次做的那一卷。
+const LS_PAPER = 'cf_paper_v1@' + (((window.__CS_USER__ || 'anon') + '').trim().toLowerCase());
+let curPaper = 'A';
+try {
+  const p = localStorage.getItem(LS_PAPER);
+  if (p && PAPERS.some((x) => x.key === p)) curPaper = p;
+} catch (e) {}
+let Q = (PAPERS.find((p) => p.key === curPaper) || PAPERS[0]).Q;
+
+/* ═════════ 基础工具 ═════════ */
+let QMAP = new Map();
+let TOTAL_BLANK = 0;
+
+/* 换卷后必须重算：题号映射和空数都跟着卷走 */
+function recalcTotals() {
+  QMAP = new Map(Q.map((q) => [q.id, q]));
+  TOTAL_BLANK = Q.reduce((n, q) => n + q.blanks.length, 0);
+}
+recalcTotals();
+
+// 归一化：忽略空格/全角半角/中文标点/大小写，但保留 % & * ! 这些符号
+function norm(s) {
+  return String(s == null ? '' : s)
+    .replace(/[\uFF01-\uFF5E]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+    .replace(/[\s\u3000]/g, '')
+    .replace(/[，。；：、？！“”‘’（）【】《》…—·]/g, '')
+    .toLowerCase();
+}
+
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const escAttr = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+
+/* ═════════ 状态 ═════════ */
+const K_ANS = 'cf_ans_v1';
+const K_FAV = 'cf_fav_v1';
+const K_SUB = 'cf_sub_v1';
+const K_LOG = 'cf_log_v1';   // 交卷记录（复习本的数据源）
+const K_AT  = 'cf_at_v1';    // 最后一次改动的时间戳，云端按它比新旧
+
+const state = {
+  ans: {},                  // { id: ['空1','空2'] }
+  fav: new Set(),
+  submitted: false,
+  filter: 'all',
+  open: new Set(SECS.map((s) => s.key)),
+  at: 0,
+};
+
+function loadState() {
+  state.ans = ExamSync.lsGet(K_ANS, curPaper, {}) || {};
+  state.fav = new Set(ExamSync.lsGet(K_FAV, curPaper, []) || []);
+  // 旧版把交卷标志存成 '1'/'0' 字符串，JSON.parse 后是数字 —— 必须按真假值判断，
+  // 否则升级后老用户会变成「没交过卷」，答案还在但成绩卡消失
+  const subFlag = ExamSync.lsGet(K_SUB, curPaper, false);
+  state.submitted = subFlag === true || subFlag === 1 || subFlag === '1';
+  state.at = ExamSync.lsGet(K_AT, curPaper, 0) || 0;
+}
+loadState();
+
+const getLogs = () => ExamSync.lsGet(K_LOG, curPaper, []) || [];
+function addLog(rec) {
+  const all = getLogs();
+  all.push(rec);
+  all.sort((a, b) => a.at - b.at);
+  ExamSync.lsSet(K_LOG, curPaper, all.slice(-120));
+}
+
+/* 每次改动都刷新时间戳 + 排队上云（1.5s 内的连续输入只推一次） */
+function touch() {
+  state.at = Date.now();
+  ExamSync.lsSet(K_AT, curPaper, state.at);
+  ExamSync.schedule(getSyncOpt());
+}
+
+const saveAns = () => { ExamSync.lsSet(K_ANS, curPaper, state.ans); touch(); };
+const saveFav = () => { ExamSync.lsSet(K_FAV, curPaper, [...state.fav]); touch(); };
+const saveSub = () => { ExamSync.lsSet(K_SUB, curPaper, state.submitted); touch(); };
+
+function getSyncOpt() {
+  return {
+    paper: 'fill',
+    getPayload: () => ({
+      key: curPaper,
+      ans: state.ans,
+      fav: [...state.fav],
+      sub: state.submitted,
+      at: state.at,
+      log: getLogs(),
+    }),
+  };
+}
+
+const $ = (s) => document.querySelector(s);
+const el = {
+  list: $('#list'), result: $('#result'), prog: $('#prog'), progBar: $('#progBar'),
+  done: $('#done'), total: $('#total'), total2: $('#total2'), totalBlank: $('#totalBlank'),
+  submit: $('#btnSubmit'), filters: $('#filters'),
+  side: $('#side'), sideSecs: $('#sideSecs'), grid: $('#grid'),
+  sidePct: $('#sidePct'), sideProg: $('#sideProg'),
+  sideOpen: $('#sideOpen'), sideClose: $('#sideClose'), mask: $('#mask'),
+  papers: $('#papers'), btnReview: $('#btnReview'), syncDot: $('#syncDot'),
+  btnTerms: $('#btnTerms'), termPanel: $('#termPanel'), termBody: $('#termBody'), termClose: $('#termClose'),
+};
+
+/* ═════════ 判分 ═════════ */
+function valOf(id, i) {
+  const a = state.ans[id];
+  return a && a[i] != null ? String(a[i]).trim() : '';
+}
+function isRight(q, i) {
+  const v = norm(valOf(q.id, i));
+  if (!v) return false;
+  return q.blanks[i].a.some((x) => norm(x) === v);
+}
+function qFilled(q) {
+  return q.blanks.every((_, i) => valOf(q.id, i) !== '');
+}
+function qRightCount(q) {
+  let n = 0;
+  q.blanks.forEach((_, i) => { if (isRight(q, i)) n++; });
+  return n;
+}
+
+/* ═════════ 左侧栏 ═════════ */
+const SEC_NUM = ['1', '2', '3', '4', '5'];
+
+function buildSide() {
+  el.sideSecs.innerHTML = SECS.map((s, i) =>
+    '<button class="side-sec" data-sec="' + s.key + '" type="button">' +
+      '<span class="n">' + SEC_NUM[i] + '</span>' +
+      '<span class="t">' + (s.short || s.name.replace(/^[一二三四五]、/, '')) + '</span>' +
+      '<span class="c" id="sc-' + s.key + '">0/0</span>' +
+    '</button>'
+  ).join('');
+
+  el.grid.innerHTML = Q.map((q) =>
+    '<button class="g" data-id="' + q.id + '" type="button" title="第 ' + q.no + ' 题">' + q.no + '</button>'
+  ).join('');
+}
+
+function syncSide() {
+  let filled = 0;
+  Q.forEach((q) => q.blanks.forEach((_, i) => { if (valOf(q.id, i) !== '') filled++; }));
+  const pct = Math.round((filled / TOTAL_BLANK) * 100);
+  el.sidePct.textContent = pct + '%';
+  el.sideProg.style.width = pct + '%';
+
+  SECS.forEach((s) => {
+    const qs = Q.filter((q) => q.sec === s.key);
+    const nBlank = qs.reduce((n, q) => n + q.blanks.length, 0);
+    let f = 0, ok = 0;
+    qs.forEach((q) => q.blanks.forEach((_, i) => {
+      if (valOf(q.id, i) !== '') f++;
+      if (isRight(q, i)) ok++;
+    }));
+    const box = document.getElementById('sc-' + s.key);
+    if (!box) return;
+    box.textContent = (state.submitted ? ok : f) + '/' + nBlank;
+    box.className = 'c' + (state.submitted ? (ok === nBlank ? ' okc' : '') : (f === nBlank ? ' full' : ''));
+  });
+
+  document.querySelectorAll('.g').forEach((b) => {
+    const q = QMAP.get(b.dataset.id);
+    if (!q) return;
+    const f = qFilled(q);
+    const okAll = qRightCount(q) === q.blanks.length;
+    const anyFilled = q.blanks.some((_, i) => valOf(q.id, i) !== '');
+    b.classList.toggle('done', f && !state.submitted);
+    b.classList.toggle('ok', state.submitted && okAll);
+    // ⚠️ 一个字没填的题交卷后要留白，不能标红 —— 红是"填了但错"，混在一起会让人以为全错
+    b.classList.toggle('no', state.submitted && anyFilled && !okAll);
+  });
+}
+
+function jumpTo(id) {
+  const q = QMAP.get(id);
+  if (!q) return;
+  state.open.add(q.sec);
+  if (!pass(q)) {
+    state.filter = 'all';
+    el.filters.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c.dataset.f === 'all'));
+  }
+  render();
+  const card = ensureCard(id);
+  if (!card) return;
+  card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  card.classList.add('flash');
+  setTimeout(() => card.classList.remove('flash'), 1600);
+  closeSide();
+}
+
+function goSec(key) {
+  state.open.add(key);
+  render();
+  flushAllCards(); // 高度固定后再滚，否则目录跳转也会被观察器补建带偏
+  const head = document.querySelector('.sec-head[data-sec="' + key + '"]');
+  if (!head) return;
+  const barH = document.querySelector('.topbar').offsetHeight || 110;
+  const headH = document.querySelector('.exam-header').offsetHeight || 56;
+  const top = head.getBoundingClientRect().top + window.scrollY - barH - headH - 12;
+  window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+  closeSide();
+}
+
+function openSide() { el.side.classList.add('open'); el.mask.classList.add('on'); }
+function closeSide() { el.side.classList.remove('open'); el.mask.classList.remove('on'); }
+
+/* ═════════ 筛选 ═════════ */
+function pass(q) {
+  if (state.filter === 'star') return state.fav.has(q.id);
+  if (state.filter === 'todo') return !qFilled(q);
+  if (state.filter === 'wrong') return state.submitted && qRightCount(q) < q.blanks.length;
+  return true;
+}
+
+/* ═════════ 渲染 ═════════ */
+function stemHTML(q) {
+  // 后面紧跟标点时，把「输入框 + 标点」锁在一起，别让句号孤零零掉到下一行
+  return q.q.replace(/\{\{(\d+)\}\}([。，、；：？！）》」』】,.;:?!])?/g, (m, n, punct) => {
+    const i = Number(n) - 1;
+    const b = q.blanks[i] || { a: [], w: 110 };
+    const v = valOf(q.id, i);
+    let cls = 'blank';
+    if (v) cls += ' filled';
+    let fix = '';
+    if (state.submitted) {
+      if (isRight(q, i)) cls += ' ok';
+      else {
+        // 一个字没填 → 灰虚线（"漏了"）；填了但错 → 红删除线（"错了"）
+        cls += v ? ' bad' : ' na';
+        fix = '<em class="fix">' + esc(b.a[0]) + '</em>';
+      }
+    }
+    const el = '<input class="' + cls + '" data-id="' + q.id + '" data-i="' + i + '"' +
+           ' value="' + escAttr(v) + '"' +
+           ' style="width:' + (b.w || 110) + 'px"' +
+           (state.submitted ? ' readonly' : '') +
+           ' autocomplete="off" autocorrect="off" spellcheck="false"' +
+           ' placeholder="' + (state.submitted ? '' : '填这里') + '">' + fix;
+    return punct ? '<span class="nb">' + el + punct + '</span>' : el;
+  });
+}
+
+function cardOf(q) {
+  const card = document.createElement('div');
+  card.className = 'q';
+  card.id = 'card-' + q.id;
+
+  if (state.submitted) {
+    const ok = qRightCount(q);
+    if (ok === q.blanks.length) card.classList.add('right');
+    else if (ok === 0) card.classList.add('wrong');
+    else card.classList.add('half');
+  }
+
+  const head = document.createElement('div');
+  head.className = 'q-head';
+  head.innerHTML =
+    '<span class="num">' + q.no + '</span>' +
+    '<span class="tag">' + q.tag + '</span>' +
+    '<button class="star' + (state.fav.has(q.id) ? ' on' : '') + '" data-id="' + q.id + '" title="收藏这题">' +
+      (state.fav.has(q.id) ? '★' : '☆') +
+    '</button>';
+  card.appendChild(head);
+
+  const stem = document.createElement('p');
+  stem.className = 'stem';
+  stem.innerHTML = stemHTML(q);
+  card.appendChild(stem);
+
+  if (state.submitted) {
+    const ok = qRightCount(q);
+    const na = !qFilled(q);
+    const why = document.createElement('div');
+    why.className = 'why';
+    why.innerHTML =
+      '<div class="h ' + (ok === q.blanks.length ? 'ok' : (ok === 0 && na ? 'na' : 'bad')) + '">' +
+        (ok === q.blanks.length ? '✓ 全对' : (na ? '— 有空格没填' : '✗ 填错 ' + (q.blanks.length - ok) + ' 空')) +
+        '　' + ok + ' / ' + q.blanks.length + ' 空' +
+      '</div>' +
+      q.why.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+    card.appendChild(why);
+  }
+
+  return card;
+}
+
+/* ═══ 首屏分批建卡（2026-12-04）═══
+   原来 82 张卡一次建完，DCL 624ms / 1867 DOM，点了要等半秒才能动。
+   现在每节先建 12 题，其余放占位卡，接近视口（提前 900px）才补建。 */
+const RESULT_BACK_HTML = '<div class="result-back"><a class="exam-back" href="/home"><i>←</i> 返回主页</a></div>';
+const LAZY_FIRST = 12;
+let lazyIO = null;
+// 跳题 / 成绩卡点题号时，目标可能还是占位卡 —— 先补建再滚
+function flushAllCards() {
+  // 跳题/跳节时一次性补齐所有占位卡（2026-12-04）：
+  // 观察器边滚边建会让页面持续变高，平滑滚动的目标跟着漂移，
+  // 实测点最后一题等 3.2s 后卡片仍在视口下方 4560px。补齐后高度固定，滚动才准。
+  document.querySelectorAll('.q-ph').forEach((ph) => {
+    const q = QMAP.get(ph.dataset.id);
+    if (q) ph.replaceWith(cardOf(q));
+  });
+  if (lazyIO) { lazyIO.disconnect(); lazyIO = null; }
+}
+function ensureCard(id) {
+  // 用 querySelector 而不是 getElementById：避免与外壳脚本的批量替换撞车
+  const card = document.querySelector('#card-' + id);
+  if (card) return card;
+  flushAllCards();
+  return document.querySelector('#card-' + id);
+}
+function setupLazy() {
+  if (lazyIO) lazyIO.disconnect();
+  const phs = document.querySelectorAll('.q-ph');
+  if (typeof IntersectionObserver === 'undefined') {
+    phs.forEach((ph) => {
+      const q = QMAP.get(ph.dataset.id);
+      if (q) ph.replaceWith(cardOf(q));
+    });
+    return;
+  }
+  lazyIO = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      if (!e.isIntersecting) return;
+      const ph = e.target;
+      lazyIO.unobserve(ph);
+      const q = QMAP.get(ph.dataset.id);
+      if (q) ph.replaceWith(cardOf(q));
+    });
+  }, { rootMargin: '900px 0px' });
+  phs.forEach((ph) => lazyIO.observe(ph));
+}
+
+function render() {
+  const y = window.scrollY;
+  el.list.innerHTML = '';
+  let shown = 0;
+
+  SECS.forEach((sec) => {
+    const qs = Q.filter((q) => q.sec === sec.key && pass(q));
+    if (!qs.length) return;
+    shown += qs.length;
+
+    const secEl = document.createElement('section');
+    secEl.className = 'sec' + (state.open.has(sec.key) ? ' open' : '');
+
+    const totalQ = Q.filter((q) => q.sec === sec.key);
+    const nBlank = totalQ.reduce((n, q) => n + q.blanks.length, 0);
+    let f = 0, ok = 0;
+    totalQ.forEach((q) => q.blanks.forEach((_, i) => {
+      if (valOf(q.id, i) !== '') f++;
+      if (isRight(q, i)) ok++;
+    }));
+
+    const head = document.createElement('button');
+    head.className = 'sec-head';
+    head.type = 'button';
+    head.dataset.sec = sec.key;
+    head.innerHTML =
+      '<span class="cv">▶</span><span>' + sec.name + '</span>' +
+      '<span class="cnt' + (state.submitted ? ' ok' : '') + '"><b>' + (state.submitted ? ok : f) + '</b> / ' + nBlank + ' 空</span>';
+    secEl.appendChild(head);
+
+    const body = document.createElement('div');
+    body.className = 'sec-body';
+        // 首屏只建前 12 题，其余占位后由 IntersectionObserver 接近视口时补建
+    qs.forEach((q, qi) => {
+      if (qi < LAZY_FIRST) { body.appendChild(cardOf(q)); return; }
+      const ph = document.createElement('div');
+      ph.className = 'q-ph';
+      ph.dataset.id = q.id;
+      body.appendChild(ph);
+    });
+    secEl.appendChild(body);
+    el.list.appendChild(secEl);
+  });
+
+  if (!shown) el.list.innerHTML = '<div class="empty">这个筛选下没有题目</div>';
+
+  window.scrollTo(0, y);
+  syncSide();
+  setupLazy();
+}
+
+/* ═════════ 统计 ═════════ */
+function syncBar() {
+  let filled = 0;
+  Q.forEach((q) => q.blanks.forEach((_, i) => { if (valOf(q.id, i) !== '') filled++; }));
+  el.done.textContent = filled;
+  el.progBar.style.width = (filled / TOTAL_BLANK) * 100 + '%';
+  el.prog.classList.toggle('done', filled === TOTAL_BLANK);
+  syncSide();
+}
+
+/* ═════════ 交互 ═════════ */
+el.list.addEventListener('click', (e) => {
+  const head = e.target.closest('.sec-head');
+  if (head) {
+    const k = head.dataset.sec;
+    if (state.open.has(k)) state.open.delete(k); else state.open.add(k);
+    head.closest('.sec').classList.toggle('open', state.open.has(k));
+    return;
+  }
+
+  const star = e.target.closest('.star');
+  if (star) {
+    const id = star.dataset.id;
+    if (state.fav.has(id)) state.fav.delete(id); else state.fav.add(id);
+    saveFav();
+    star.classList.toggle('on', state.fav.has(id));
+    star.textContent = state.fav.has(id) ? '★' : '☆';
+    if (state.filter === 'star') render();
+    return;
+  }
+});
+
+// 输入：只更新状态和统计，不重绘（否则会丢焦点）
+el.list.addEventListener('input', (e) => {
+  const inp = e.target.closest('.blank');
+  if (!inp) return;
+  const id = inp.dataset.id;
+  const i = Number(inp.dataset.i);
+  state.ans[id] = state.ans[id] || [];
+  state.ans[id][i] = inp.value;
+  saveAns();
+  inp.classList.toggle('filled', inp.value.trim() !== '');
+  syncBar();
+});
+
+el.filters.addEventListener('click', (e) => {
+  const b = e.target.closest('.chip');
+  if (!b || b.disabled) return;
+  state.filter = b.dataset.f;
+  el.filters.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c.dataset.f === state.filter));
+  render();
+});
+
+/* ═════════ 成绩卡 ═════════ */
+function jumpsHTML(list) {
+  const MAX = 30;
+  const head = list.slice(0, MAX).map((q) => '<a class="jump" data-id="' + q.id + '">' + q.no + '</a>').join('');
+  const rest = list.length > MAX ? '<span class="more">…还有 ' + (list.length - MAX) + ' 题</span>' : '';
+  return head + rest;
+}
+
+function resultHTML(rightBlank, wrongQs, filledBlank) {
+  const pct = Math.round((rightBlank / TOTAL_BLANK) * 100);
+  const empty = TOTAL_BLANK - filledBlank;
+  const tail = wrongQs.length
+    ? '<div class="wronglist">没拿到的分（点题号直达）：' + jumpsHTML(wrongQs) + '</div>'
+    : '<div class="wronglist">全对，这套题可以放一边了。</div>';
+  return '<div class="result">' +
+      '<div class="score">' + rightBlank + '<small>/' + TOTAL_BLANK + '</small></div>' +
+      '<div class="meta">' +
+        '正确率 <b>' + pct + '%</b>　·　没全对 <i>' + wrongQs.length + '</i> 题　·　空着 ' + empty + ' 空' +
+        tail +
+        '<div class="wronglist" style="margin-top:4px;color:#b3bac6">每题都展开了标准答案；点右上「术语表」可以照着背。</div>' +
+      '</div>' +
+      '<div class="acts"><button class="btn" id="btnTerms2">术语表</button>' +
+      '<button class="btn" id="btnRetry">重做</button></div>' +
+    '</div>';
+}
+
+function bindResultActions() {
+  const rb = document.getElementById('btnRetry');
+  if (rb) rb.addEventListener('click', retry);
+  const tb = document.getElementById('btnTerms2');
+  if (tb) tb.addEventListener('click', openTerms);
+  bindJumps(el.result);
+}
+
+function bindJumps(root) {
+  root.querySelectorAll('.jump').forEach((a) => {
+    a.addEventListener('click', () => {
+      const card = ensureCard(a.dataset.id);
+      if (!card) return;
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      card.classList.add('flash');
+      setTimeout(() => card.classList.remove('flash'), 1600);
+    });
+  });
+}
+
+function computeScore() {
+  let rightBlank = 0, filledBlank = 0;
+  const wrongQs = [];
+  Q.forEach((q) => {
+    let ok = 0;
+    q.blanks.forEach((_, i) => {
+      if (valOf(q.id, i) !== '') filledBlank++;
+      if (isRight(q, i)) { ok++; rightBlank++; }
+    });
+    if (ok < q.blanks.length) wrongQs.push(q);
+  });
+  return { rightBlank, filledBlank, wrongQs };
+}
+
+/* ═════════ 换卷 / 云端存档 / 复习本 ═════════ */
+
+function applyPaperChrome() {
+  if (!el.papers) return;
+  el.papers.querySelectorAll('.paper').forEach((b) => {
+    const p = PAPERS.find((x) => x.key === b.dataset.p);
+    const empty = !p || !p.Q.length;
+    b.classList.toggle('on', b.dataset.p === curPaper);
+    b.classList.toggle('empty', empty);
+    b.textContent = p ? p.name : b.dataset.p + ' 卷';   /* 「待出」由 .empty::after 显示，格子只有 44px 宽 */
+    b.title = empty ? (b.textContent + ' · 这一卷还没出') : '';
+  });
+}
+
+function restoreResult() {
+  const wrongChip = el.filters.querySelector('[data-f="wrong"]');
+  if (state.submitted) {
+    el.submit.textContent = '已交卷';
+    el.submit.disabled = true;
+    wrongChip.disabled = false;
+    el.btnTerms.disabled = false;
+    const { rightBlank, filledBlank, wrongQs } = computeScore();
+    el.result.innerHTML = RESULT_BACK_HTML + resultHTML(rightBlank, wrongQs, filledBlank);
+    bindResultActions();
+  } else {
+    el.submit.textContent = '交卷';
+    el.submit.disabled = false;
+    wrongChip.disabled = true;
+    el.btnTerms.disabled = true;
+    el.result.innerHTML = '';
+  }
+}
+
+function switchPaper(key) {
+  if (key === curPaper) return;
+  const target = PAPERS.find((p) => p.key === key);
+  if (!target || !target.Q.length) return;
+
+  curPaper = key;
+  try { localStorage.setItem(LS_PAPER, key); } catch (e) {}
+  Q = target.Q;
+  recalcTotals();
+  loadState();
+
+  state.filter = 'all';
+  state.open = new Set(SECS.map((s) => s.key));
+  el.filters.querySelectorAll('.chip').forEach((c) => {
+    c.classList.toggle('on', c.dataset.f === 'all');
+    if (c.dataset.f === 'wrong') c.disabled = !state.submitted;
+  });
+
+  closeTerms();
+  el.total.textContent = Q.length;
+  el.total2.textContent = TOTAL_BLANK;
+  el.totalBlank.textContent = TOTAL_BLANK;
+  applyPaperChrome();
+  buildSide();
+  restoreResult();
+  syncBar();
+  render();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function absorbCloud(all) {
+  if (!all || typeof all !== 'object') return;
+  let hitCurrent = false;
+
+  PAPERS.forEach((p) => {
+    const doc = all[p.key];
+    if (!doc) return;
+    const localAt = ExamSync.lsGet(K_AT, p.key, 0) || 0;
+    if ((Number(doc.at) || 0) <= localAt) return;
+
+    ExamSync.lsSet(K_ANS, p.key, doc.ans || {});
+    ExamSync.lsSet(K_FAV, p.key, doc.fav || []);
+    ExamSync.lsSet(K_SUB, p.key, !!doc.sub);
+    ExamSync.lsSet(K_AT, p.key, Number(doc.at) || 0);
+
+    if (Array.isArray(doc.log) && doc.log.length) {
+      const local = ExamSync.lsGet(K_LOG, p.key, []) || [];
+      const seen = new Set(local.map((x) => x.at));
+      const merged = local.concat(doc.log.filter((x) => !seen.has(x.at)));
+      merged.sort((a, b) => a.at - b.at);
+      ExamSync.lsSet(K_LOG, p.key, merged.slice(-120));
+    }
+    if (p.key === curPaper) hitCurrent = true;
+  });
+
+  if (hitCurrent) {
+    loadState();
+    buildSide();
+    restoreResult();
+    syncBar();
+    render();
+  }
+
+  // 云端没有这一卷、本地却有作答 → 以前没传上去，顺手补传
+  if (!all[curPaper] && Object.keys(state.ans).length) {
+    ExamSync.push(getSyncOpt());
+  }
+}
+
+function setSyncState(s) {
+  if (!el.syncDot) return;
+  el.syncDot.dataset.s = s;
+  el.syncDot.textContent = s === 'cloud' ? '云端已同步'
+    : s === 'fail' ? '没存上·重试'
+    : s === 'off' ? '仅存本机' : '已存本机';
+}
+
+function exportBackup() {
+  const doc = {};
+  PAPERS.forEach((p) => {
+    doc[p.key] = {
+      ans: ExamSync.lsGet(K_ANS, p.key, {}) || {},
+      fav: ExamSync.lsGet(K_FAV, p.key, []) || [],
+      sub: ExamSync.lsGet(K_SUB, p.key, false) === true,
+      at: ExamSync.lsGet(K_AT, p.key, 0) || 0,
+      log: ExamSync.lsGet(K_LOG, p.key, []) || [],
+    };
+  });
+  ExamSync.download('C语言填空题存档-' + new Date().toISOString().slice(0, 10) + '.json',
+    { v: 1, paper: 'fill', exportedAt: Date.now(), doc });
+}
+
+function importMerge(input) {
+  const doc = input && input.doc ? input.doc : input;
+  if (!doc || typeof doc !== 'object') return false;
+  let hit = false;
+
+  PAPERS.forEach((p) => {
+    const d = doc[p.key];
+    if (!d || typeof d !== 'object') return;
+
+    const ans = Object.assign({}, ExamSync.lsGet(K_ANS, p.key, {}) || {}, d.ans || {});
+    const fav = Array.from(new Set([].concat(ExamSync.lsGet(K_FAV, p.key, []) || [], d.fav || [])));
+    const seen = new Set();
+    const log = [];
+    (ExamSync.lsGet(K_LOG, p.key, []) || []).concat(d.log || [])
+      .sort((a, b) => a.at - b.at)
+      .forEach((x) => { if (x && x.at && !seen.has(x.at)) { seen.add(x.at); log.push(x); } });
+
+    ExamSync.lsSet(K_ANS, p.key, ans);
+    ExamSync.lsSet(K_FAV, p.key, fav);
+    ExamSync.lsSet(K_LOG, p.key, log.slice(-120));
+    ExamSync.lsSet(K_SUB, p.key, !!(ExamSync.lsGet(K_SUB, p.key, false) || d.sub));
+    ExamSync.lsSet(K_AT, p.key, Math.max(ExamSync.lsGet(K_AT, p.key, 0) || 0, Number(d.at) || 0));
+    hit = true;
+  });
+
+  if (!hit) return false;
+  loadState();
+  buildSide();
+  restoreResult();
+  syncBar();
+  render();
+  ExamSync.push(getSyncOpt());
+  return true;
+}
+
+function importBackup() {
+  const inp = document.createElement('input');
+  inp.type = 'file';
+  inp.accept = '.json,application/json';
+  inp.addEventListener('change', () => {
+    const f = inp.files && inp.files[0];
+    if (!f) return;
+    const fr = new FileReader();
+    fr.onload = () => {
+      try {
+        const ok = importMerge(JSON.parse(String(fr.result)));
+        alert(ok ? '导入完成，已和本机记录合并。' : '这个文件里没有能识别的答题记录。');
+      } catch (e) {
+        alert('文件读不出来：' + e.message);
+      }
+    };
+    fr.readAsText(f);
+  });
+  inp.click();
+}
+
+function openReview() {
+  ExamSync.openReview({
+    papers: PAPERS.map((p) => ({ key: p.key, name: p.name, Q: p.Q })),
+    logs: {
+      A: ExamSync.lsGet(K_LOG, 'A', []) || [],
+      B: ExamSync.lsGet(K_LOG, 'B', []) || [],
+    },
+    jump: (paperKey, id) => {
+      if (paperKey !== curPaper) switchPaper(paperKey);
+      setTimeout(() => jumpTo(id), 80);
+    },
+    onExport: exportBackup,
+    onImport: importBackup,
+  });
+}
+
+/* ═════════ 交卷 / 重做 ═════════ */
+function grade() {
+  let empty = 0;
+  Q.forEach((q) => q.blanks.forEach((_, i) => { if (valOf(q.id, i) === '') empty++; }));
+  if (empty > 0 && !confirm('还有 ' + empty + ' 个空没填，确定交卷吗？')) return;
+
+  state.submitted = true;
+  saveSub();
+
+  const { rightBlank, filledBlank, wrongQs } = computeScore();
+
+  // 交卷记录进复习本：只存 id（题号会随卷内顺序变）
+  // 只记「填了但有错」的：一个字没填的题不该进复盘榜
+  const wrongAnswered = Q.filter((q) => {
+    let any = false, ok = 0;
+    q.blanks.forEach((_, i) => {
+      if (valOf(q.id, i) !== '') any = true;
+      if (isRight(q, i)) ok++;
+    });
+    return any && ok < q.blanks.length;
+  });
+  addLog({ at: Date.now(), right: rightBlank, total: TOTAL_BLANK, wrong: wrongAnswered.map((q) => q.id) });
+  state.at = Date.now();
+  ExamSync.lsSet(K_AT, curPaper, state.at);
+  ExamSync.push(getSyncOpt()); // 交卷立即上云，不等防抖
+
+  el.result.innerHTML = RESULT_BACK_HTML + resultHTML(rightBlank, wrongQs, filledBlank);
+  bindResultActions();
+
+  el.submit.textContent = '已交卷';
+  el.submit.disabled = true;
+  el.filters.querySelector('[data-f="wrong"]').disabled = false;
+  el.btnTerms.disabled = false;
+
+  state.filter = 'all';
+  el.filters.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c.dataset.f === 'all'));
+  syncBar();
+  render();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function retry() {
+  state.submitted = false;
+  state.ans = {};
+  saveAns(); saveSub();
+  el.result.innerHTML = '';
+  el.submit.textContent = '交卷';
+  el.submit.disabled = false;
+  el.filters.querySelector('[data-f="wrong"]').disabled = true;
+  el.btnTerms.disabled = true;
+  closeTerms();
+  state.filter = 'all';
+  el.filters.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c.dataset.f === 'all'));
+  syncBar();
+  render();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+el.submit.addEventListener('click', grade);
+
+/* ═════════ 术语表 ═════════ */
+function stripTags(s) {
+  return s.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+}
+
+function openTerms() {
+  el.termBody.innerHTML = Q.map((q) => {
+    const stem = stripTags(q.q).replace(/\{\{\d+\}\}/g, '＿＿');
+    const ans = q.blanks.map((b, i) =>
+      '<span><i>空' + (i + 1) + '：</i>' + esc(b.a[0]) + '</span>'
+    ).join('');
+    return '<div class="term"><div class="term-q"><b>' + q.no + '.</b>' + esc(stem) + '</div>' +
+           '<div class="term-a">' + ans + '</div></div>';
+  }).join('');
+  el.termPanel.classList.add('open');
+}
+function closeTerms() { el.termPanel.classList.remove('open'); }
+
+el.btnTerms.addEventListener('click', openTerms);
+el.termClose.addEventListener('click', closeTerms);
+
+/* ═════════ 侧栏事件 ═════════ */
+el.sideOpen.addEventListener('click', openSide);
+el.sideClose.addEventListener('click', closeSide);
+el.mask.addEventListener('click', closeSide);
+el.sideSecs.addEventListener('click', (e) => {
+  const b = e.target.closest('.side-sec');
+  if (b) goSec(b.dataset.sec);
+});
+el.grid.addEventListener('click', (e) => {
+  const b = e.target.closest('.g');
+  if (b) jumpTo(b.dataset.id);
+});
+
+/* ═════════ 启动 ═════════ */
+applyPaperChrome();
+buildSide();
+el.total.textContent = Q.length;
+el.total2.textContent = TOTAL_BLANK;
+el.totalBlank.textContent = TOTAL_BLANK;
+
+if (el.papers) el.papers.addEventListener('click', (e) => {
+  const b = e.target.closest('.paper');
+  if (b && !b.classList.contains('empty')) switchPaper(b.dataset.p);
+});
+if (el.btnReview) el.btnReview.addEventListener('click', openReview);
+
+restoreResult();
+syncBar();
+render();
+
+// 本地先秒开，再拉一次云端：云端更新就覆盖，拉不到就明确告诉用户「只存本机」
+ExamSync.init({
+  paper: 'fill',
+  applyDoc: (all) => absorbCloud(all),
+  onStatus: (s) => setSyncState(s),
+  onFail: () => setSyncState('fail'),
+});
+
+// 点了「没存上」就当场重推一次，别让用户去猜
+if (el.syncDot) {
+  el.syncDot.addEventListener('click', () => {
+    ExamSync.schedule(getSyncOpt());
+    ExamSync.flush().then((r) => setSyncState(r && r.ok ? 'cloud' : 'fail'));
+  });
+}
+</script>
+</body>
+</html>

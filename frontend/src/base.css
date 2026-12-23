@@ -1,0 +1,557 @@
+/* ==================== 全站基础样式（对齐原版设计语言） ==================== */
+/* 玻璃拟态 + 靛蓝主色 + 分层阴影/圆角/字体。每个功能页入口均需引入。 */
+
+/* 移动端触屏全局平滑与防横向溢出（不影响桌面） */
+@media (hover: none), (max-width: 767px) {
+  html { -webkit-text-size-adjust: 100%; }
+  * { -webkit-tap-highlight-color: transparent; }
+  body { overflow-x: hidden; -webkit-overflow-scrolling: touch; }
+}
+
+:root {
+  /* ---- 背景色 ---- */
+  --bg: #f0f4f8;
+  --bg-primary: #f0f4f8;
+  --bg-secondary: #ffffff;
+  --bg-tertiary: #f8fafc;
+  --bg-card: rgba(255, 255, 255, 0.88);
+
+  /* ---- 文字色 ---- */
+  --text: #0b1017;
+  --text-primary: #0b1017;
+  --text-secondary: #283241;
+  --muted: #323c54;
+  --text-muted: #323c54;
+
+  /* ---- 边框色 ---- */
+  --border: rgba(226, 232, 240, 0.8);
+  --border-color: rgba(226, 232, 240, 0.8);
+  --border-light: rgba(226, 232, 240, 0.4);
+
+  /* ---- 玻璃效果 · 基础（卡片/面板） ----
+   * 阴影一律带**蓝紫色相**（如 120,130,200）而不是纯黑 —— 纯黑阴影在
+   * 浅色玻璃上会显脏显灰，这是"廉价玻璃感"的主要来源。 */
+  --surface: rgba(255, 255, 255, 0.65);
+  --glass-bg: rgba(255, 255, 255, 0.65);
+  --glass-border: rgba(255, 255, 255, 0.5);
+  --glass-shadow: 0 8px 32px rgba(120, 130, 200, 0.12), 0 1px 2px rgba(120, 130, 200, 0.06);
+  --glass-blur: blur(20px) saturate(180%);
+  /* 玻璃厚度感：顶部受光高光 + 底部暗边。没有这两层，玻璃就是一块平的白板 */
+  --glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 -1px 0 rgba(120, 130, 200, 0.08);
+
+  /* ---- 玻璃效果 · 液态玻璃（高级仪表盘） ---- */
+  --liquid-glass-bg: rgba(255, 255, 255, 0.45);
+  --liquid-glass-border: rgba(255, 255, 255, 0.6);
+  --liquid-glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.08), inset 0 1px 1px rgba(255, 255, 255, 0.5), inset 0 -1px 1px rgba(0, 0, 0, 0.03);
+  --liquid-glass-blur: blur(24px) saturate(200%) brightness(1.05);
+  --liquid-glass-glow: 0 0 40px rgba(var(--accent-rgb), 0.08);
+
+  /* ---- 玻璃效果 · 强（下拉/弹窗/Toast） ---- */
+  --glass-bg-strong: rgba(255, 255, 255, 0.85);
+  --glass-shadow-strong: 0 8px 32px rgba(0, 0, 0, 0.1);
+  --glass-bg-topbar: rgba(255, 255, 255, 0.75);
+  --glass-bg-sidebar: rgba(255, 255, 255, 0.7);
+  --glass-bg-panel: rgba(255, 255, 255, 0.8);
+  --glass-blur-strong: blur(24px) saturate(180%);
+
+  /* ---- 玻璃效果 · 浮层（下拉菜单/弹窗/悬浮按钮）----
+   * 关键：浮层**不参与**「界面透明度」滑块的下调。
+   * 卡片/侧栏越低越透是想要的效果，但浮层压着正文，
+   * 一旦跟着降到 30% 底下的字就透上来、文字不可读；
+   * 所以这里由 theme.js 单独写入，alpha 有 0.86 的保底。 */
+  --glass-overlay-bg: rgba(255, 255, 255, 0.86);
+  --glass-overlay-border: rgba(255, 255, 255, 0.7);
+  --glass-overlay-blur: blur(28px) saturate(190%) brightness(1.04);
+  --glass-overlay-shadow: 0 18px 50px rgba(15, 23, 42, 0.16), 0 2px 8px rgba(15, 23, 42, 0.08);
+  --glass-overlay-inset: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 -1px 0 rgba(15, 23, 42, 0.05);
+
+  /* ---- 玻璃效果 · 顶栏玻璃按钮（个人中心 / 经验条 / 时钟 / 全屏 / 音乐）----
+   * 手法照抄参考文件 Day03 的 .glass：
+   *   background: rgba(255,255,255,.55);      ← 底色**低**，让背后色斑透上来
+   *   backdrop-filter: blur(20px) saturate(1.4);
+   *   border: 1px solid rgba(255,255,255,.7); ← 描边比底色更亮，勾出玻璃边缘
+   *   box-shadow: 0 8px 32px rgba(120,130,200,.12);  ← 蓝紫色相，不是纯黑
+   * 「看着真」不靠更白，靠**背后有东西可透**（见 #shellBgBlobs）+ 厚模糊。
+   * 这组不参与「界面透明度」滑块 —— 顶栏按钮太小，透明了就找不到了。 */
+  --glass-btn-bg: rgba(255, 255, 255, 0.55);
+  --glass-btn-border: rgba(255, 255, 255, 0.7);
+  --glass-btn-blur: blur(20px) saturate(1.4);
+  --glass-btn-shadow: 0 4px 14px rgba(120, 130, 200, 0.13);
+  --glass-btn-shadow-hover: 0 8px 22px rgba(120, 130, 200, 0.2);
+  --glass-btn-inset: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --glass-btn-hover-bg: rgba(255, 255, 255, 0.72);
+
+  /* ---- 玻璃效果 ·「真玻璃」锁定组（Day03 原样搬过来的，不受任何设置影响）----
+   * ⚠️ 为什么单独开一组，而不是接着用上面的 --glass-btn-*：
+   * theme.js 的 applyTheme() 会**内联覆写** --glass-btn-blur 之外的一批变量
+   * （--glass-blur / --glass-blur-strong / --glass-bg-topbar 等），
+   * 「界面透明度」滑块再把 --glass-bg* 的 alpha 一起改掉。
+   * 结果是：顶栏按钮和头像面板的观感会随用户拖两个滑块而漂移 ——
+   * 拖到「磨砂=无」就 blur(0)，拖到「透明度=30%」底色近乎消失，
+   * 玻璃直接退化成一块透明薄片。这跟"搬 Day03 那种磨砂玻璃"是相反的。
+   * 所以这里另起一组**写死值**，theme.js 一行都不碰：
+   * 用的人（顶栏、头像下拉、顶栏各按钮）只允许引用这一组，
+   * 保证任何设置下都跟 Day03 长得一模一样。 */
+  --fz-bg: rgba(255, 255, 255, 0.55);          /* 底色低 alpha —— 让背后色斑透上来 */
+  --fz-bg-hover: rgba(255, 255, 255, 0.72);
+  --fz-blur: blur(20px) saturate(1.4);         /* 厚模糊，玻璃感的主要来源 */
+  --fz-border: rgba(255, 255, 255, 0.7);       /* 描边比底色更亮，勾出厚度 */
+  --fz-inset: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --fz-shadow: 0 4px 14px rgba(120, 130, 200, 0.13);
+  --fz-shadow-hover: 0 8px 22px rgba(120, 130, 200, 0.2);
+  /* 玻璃 hover（无描边）：靠"模糊加深 + 上下双高光 + 阴影加深"表现玻璃被点亮、抬起。
+     绝不画 border / conic 环 —— 那是"描边"，不是玻璃。锁定值，theme.js 不碰。 */
+  --fz-bg-glass-hover: rgba(255, 255, 255, 0.70);
+  --fz-blur-glass-hover: blur(28px) saturate(1.8);
+  --fz-inset-glass-hover: inset 0 1px 0 rgba(255, 255, 255, 1), inset 0 -1px 0 rgba(255, 255, 255, 0.4);
+  --fz-shadow-glass-hover: 0 12px 28px rgba(120, 130, 200, 0.26);
+  /* 面板/浮层版：面积大、压着正文，底色与模糊都更厚一档（可读性优先） */
+  --fz-panel-bg: rgba(255, 255, 255, 0.66);
+  --fz-panel-blur: blur(24px) saturate(1.6);
+  --fz-panel-shadow: 0 8px 32px rgba(120, 130, 200, 0.12);
+
+  /* ---- 玻璃效果 · 亮色背景下的覆写（.hero-light 时生效）----
+   * 为什么要单独一套：上面那组是**为深色背景**调的 —— 深底上白色 .55 才透得出东西。
+   * 搬到微信绿(#e8f5e9)/素白/奶油这类浅底上，白色 .55 就是「浅色糊浅色」，
+   * 玻璃感直接消失（这是换亮色配色必须联动改玻璃的具体含义）。
+   * 亮玻璃的解法不是"更白"，而是**更低底色 + 更亮描边**：底 .38、描边 .88，
+   * 靠亮描边勾出玻璃边缘，厚度感靠 inset 高光。
+   * 与「界面透明度」「磨砂质感」两个滑块无关 —— 这组跟 --fz-* 一样是锁定值。 */
+html.hero-light {
+  --fz-bg: rgba(255, 255, 255, 0.38);
+  --fz-bg-hover: rgba(255, 255, 255, 0.56);
+  --fz-border: rgba(255, 255, 255, 0.88);
+  --fz-inset: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --fz-shadow: 0 3px 12px rgba(31, 41, 51, 0.10);
+  --fz-shadow-hover: 0 6px 18px rgba(31, 41, 51, 0.15);
+  /* 玻璃 hover（无描边）：亮底上靠更高底色 + 更强的上下高光把玻璃"顶"起来 */
+  --fz-bg-glass-hover: rgba(255, 255, 255, 0.72);
+  --fz-blur-glass-hover: blur(24px) saturate(1.7);
+  --fz-inset-glass-hover: inset 0 1px 0 rgba(255, 255, 255, 1), inset 0 -1px 0 rgba(255, 255, 255, 0.65);
+  --fz-shadow-glass-hover: 0 10px 24px rgba(31, 41, 51, 0.18);
+  --fz-panel-bg: rgba(255, 255, 255, 0.50);
+  --fz-panel-blur: blur(20px) saturate(1.5);
+  --fz-panel-shadow: 0 6px 26px rgba(31, 41, 51, 0.12);
+  /* 亮底上阴影用中性深灰更干净，蓝紫相会显脏 */
+  --fz-blur: blur(18px) saturate(1.45);
+}
+
+  /* ---- 输入框 ---- */
+  --input-bg: rgba(248, 250, 252, 0.8);
+  --input-bg-focus: rgba(255, 255, 255, 0.95);
+  --input-border: rgba(226, 232, 240, 0.5);
+  --input-shadow-focus: 0 0 0 3px rgba(var(--accent-rgb), 0.1), 0 4px 12px rgba(0, 0, 0, 0.05);
+
+  /* ---- 悬停背景 ---- */
+  --hover: rgba(var(--accent-rgb), 0.06);
+  --hover-bg: rgba(var(--accent-rgb), 0.06);
+  --hover-bg-strong: rgba(var(--accent-rgb), 0.1);
+  --hover-bg-accent: rgba(var(--accent-rgb), 0.08);
+  --bg-active: rgba(var(--accent-rgb), 0.1);
+
+  /* ---- 主题色（靛蓝，对齐原版）----
+   * 只有 --accent（色值本身）和 --accent-rgb（RGB 三元组）需要写死：后者由 theme.js
+   * 的 applyTheme() 按当前选色实时换算并内联覆盖。其余三档一律用 color-mix 从
+   * --accent 派生 —— 这样新增任何主题色都不必维护第二套值，
+   * 也就不会出现"换了主色、light/dark/hover 还是旧色"的混搭。
+   * 静态的 --accent-rgb 只是 applyTheme 跑之前的首屏兜底，必须与 theme.js 的
+   * DEFAULT_ACCENT 保持一致。 */
+  --accent: #4338ca;
+  --accent-light: color-mix(in srgb, var(--accent) 72%, #fff);
+  --accent-hover:  color-mix(in srgb, var(--accent) 86%, #fff);
+  --accent-dark:   color-mix(in srgb, var(--accent) 84%, #000);
+  --accent-dim: rgba(var(--accent-rgb), 0.1);
+  --accent-rgb: 67, 56, 202;   /* = #4338ca */
+
+  /* ---- 语义色 ---- */
+  --success: #10b981;
+  --success-light: #34d399;
+  --warning: #f59e0b;
+  --warning-light: #fbbf24;
+  --danger: #ef4444;
+  --info: #3b82f6;
+
+  /* ---- 布局尺寸 ---- */
+  --sidebar-width: 240px;
+  --sidebar-collapsed-width: 60px;
+  --topbar-height: 56px;
+
+  /* ---- 圆角体系 ---- */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius: 14px;              /* 兼容旧别名，页面通用圆角 */
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 24px;
+  --radius-full: 999px;
+
+  /* ---- 过渡 ---- */
+  --transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-fast: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-smooth: 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* ---- 阴影（层次感） ---- */
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.07), 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.09), 0 1px 4px rgba(0, 0, 0, 0.05);
+  --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.06);
+
+  /* ---- 字体 ---- */
+  --font-sans: 'Inter', 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei UI', 'Microsoft YaHei',
+    'Noto Sans SC', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', 'Consolas', 'Courier New', monospace;
+  --font-size: 16px;
+
+  /* ---- 仪表盘专用 ---- */
+  --dash-card-width: 220px;
+  --dash-card-height: 110px;
+  --dash-panel-min-height: 280px;
+  --dash-chart-height: 220px;
+  --dash-glow-accent: 0 0 24px rgba(var(--accent-rgb), 0.12);
+  --dash-glow-success: 0 0 24px rgba(16, 185, 129, 0.12);
+  --dash-glow-warning: 0 0 24px rgba(245, 158, 11, 0.12);
+  --dash-glow-info: 0 0 24px rgba(59, 130, 246, 0.12);
+  --dash-glow-purple: 0 0 24px rgba(139, 92, 246, 0.12);
+  --dash-glow-pink: 0 0 24px rgba(236, 72, 153, 0.12);
+
+  /* ---- 游戏化变量（奖励 / 关卡样式，始终有效） ---- */
+  --game-gold: #fbbf24;
+  --game-gold-dark: #d97706;
+  --game-gold-dim: #92400e;
+  --game-emerald: #10b981;
+  --game-emerald-glow: #34d399;
+  --game-crimson: #ef4444;
+  --game-crimson-glow: #f87171;
+  --game-violet: #8b5cf6;
+  --game-violet-glow: #a78bfa;
+  --game-slate: #64748b;
+  --game-surface: #111720;
+  --game-surface-raised: #1a2332;
+  --game-glow-gold: 0 0 24px rgba(251, 191, 36, 0.45);
+  --game-glow-emerald: 0 0 20px rgba(16, 185, 129, 0.45);
+  --game-glow-crimson: 0 0 16px rgba(239, 68, 68, 0.35);
+  --game-glow-violet: 0 0 28px rgba(139, 92, 246, 0.5);
+  --game-hud-bg: rgba(12, 16, 24, 0.9);
+  --game-hud-border: rgba(251, 191, 36, 0.2);
+  --game-font: 'Inter', 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei UI', 'Microsoft YaHei', 'Noto Sans SC', system-ui, sans-serif;
+}
+
+/* 移动端默认字号放大：桌面 16px / 移动 18px（用户自定义字号时由 theme.js 显式覆盖） */
+@media (max-width: 768px) {
+  :root { --font-size: 18px; }
+}
+
+/* ---- 默认页面底色：微弱的靛蓝渐变，让玻璃卡透出层次 ----
+   注意：底色只放在 <html>（根背景），body 保持透明。
+   视频壁纸（#shellBgVideo）是 z-index:-2 的 fixed 元素，
+   绘制顺序在 body 背景之前；若 body 有不透明背景会把视频盖住（视频用不了的根因）。 */
+html {
+  background:
+    radial-gradient(1200px 600px at 12% -10%, rgba(var(--accent-rgb), 0.18), transparent 60%),
+    radial-gradient(1000px 520px at 100% 0%, rgba(56, 189, 248, 0.12), transparent 55%),
+    radial-gradient(900px 600px at 50% 120%, rgba(139, 92, 246, 0.12), transparent 55%),
+    var(--bg, #f0f4f8);
+  background-attachment: fixed;
+  margin: 0;
+  padding: 0;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--font-size);
+}
+body {
+  background: transparent;
+  margin: 0;
+  padding: 0;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--font-size);
+}
+
+/* ---- 粒子深色背景下的全站配色（用户要求：黑底必须白字）----
+ * 深色粒子效果（星空/飘雪/萤火虫/矩阵雨）时由 bgWallpaper.js 挂 .particle-dark。
+ * 与旧 html.dark 的区别：**不覆写 accent 三兄弟** —— 保留用户当前选的主题色，
+ * 只把文字/边框/玻璃/输入/底色翻成深色，保证任意主题色下白字都清晰。
+ * 玻璃用暗底 + 亮描边（沿用深色玻璃逻辑），否则白字压白玻璃等于没字。 */
+html.particle-dark {
+  --text: #f1f5fb;
+  --text-primary: #f1f5fb;
+  --text-secondary: #c3cede;
+  --muted: #9fb0c6;
+  --text-muted: #9fb0c6;
+
+  --border: rgba(148, 163, 184, 0.28);
+  --border-color: rgba(148, 163, 184, 0.34);
+  --border-light: rgba(148, 163, 184, 0.20);
+
+  --surface: rgba(15, 22, 38, 0.76);
+  --glass-bg: rgba(15, 22, 38, 0.70);
+  --glass-border: rgba(148, 163, 184, 0.28);
+  --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+  --glass-bg-strong: rgba(10, 15, 28, 0.88);
+  --glass-shadow-strong: 0 8px 32px rgba(0, 0, 0, 0.55);
+  --glass-bg-topbar: rgba(10, 15, 28, 0.78);
+  --glass-bg-sidebar: rgba(10, 15, 28, 0.78);
+  --glass-bg-panel: rgba(10, 15, 28, 0.9);
+  --glass-overlay-bg: rgba(10, 15, 28, 0.86);
+  --glass-overlay-border: rgba(148, 163, 184, 0.24);
+  --glass-overlay-shadow: 0 18px 50px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.35);
+  --glass-overlay-inset: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+
+  --input-bg: rgba(10, 15, 28, 0.78);
+  --input-bg-focus: rgba(20, 28, 46, 0.92);
+  --input-border: rgba(148, 163, 184, 0.32);
+  --hover: rgba(255, 255, 255, 0.08);
+  --hover-bg: rgba(255, 255, 255, 0.08);
+  --hover-bg-strong: rgba(255, 255, 255, 0.13);
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.55);
+
+  /* 锁定玻璃组也翻暗：否则白字压在白玻璃上仍然不可读 */
+  --fz-bg: rgba(12, 18, 32, 0.62);
+  --fz-bg-hover: rgba(20, 28, 46, 0.78);
+  --fz-border: rgba(255, 255, 255, 0.22);
+  --fz-inset: inset 0 1px 0 rgba(255, 255, 255, 0.13);
+  --fz-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  --fz-shadow-hover: 0 8px 22px rgba(0, 0, 0, 0.45);
+  --fz-bg-glass-hover: rgba(24, 32, 52, 0.82);
+  --fz-blur-glass-hover: blur(28px) saturate(1.6);
+  --fz-inset-glass-hover: inset 0 1px 0 rgba(255, 255, 255, 0.20), inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+  --fz-shadow-glass-hover: 0 12px 28px rgba(0, 0, 0, 0.5);
+  --fz-panel-bg: rgba(10, 15, 28, 0.74);
+  --fz-panel-blur: blur(24px) saturate(1.5);
+  --fz-panel-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+
+  background: #08080f;
+}
+html.particle-dark body { background: transparent; }
+/* 深色底上所有强调色文字适当提亮（保留色相，只提亮度） */
+html.particle-dark a { color: color-mix(in srgb, var(--accent) 72%, #ffffff); }
+/* 粒子深色时欢迎区走暗玻璃（覆盖 hero-light 的亮玻璃覆写） */
+html.particle-dark.hero-light {
+  --fz-bg: rgba(12, 18, 32, 0.62);
+  --fz-border: rgba(255, 255, 255, 0.22);
+}
+
+/* 专注模式：弱化侧边栏与顶栏，减少干扰 */
+html.focus .shell-sidebar,
+html.focus .shell-header {
+  opacity: .55;
+}
+
+/* ===== 渐变背景（由 theme.js 切换）=====
+ * 2026-11-28：白色默认 + reference/ 里 6 副背景原样照搬 + 5 副自选配色。
+ * 参考图部分不拆分、不重组；方向也按图：薄绿→天蓝 45deg、柠黄→蜜桃粉 180deg，其余 135deg。
+ * 底色仍是浅色渐变，玻璃靠 --bg-blob-* 的柔光提供折射细节；
+ * 顺序与命名由 theme.js 的 HERO_THEMES 决定，两边必须一一对应（白色排第一）。 */
+/* 12 套主题配色：背景与欢迎区同名同序（数据源 theme.js 的 HERO_THEMES）
+ * 每套 = 主渐变 + 3 团同色系光斑。改配色先改 theme.js，再同步这里。 */
+/* 2026-11-29 全部重做成「多色相浅雾渐变」：明度 93%+、相邻色相柔和过渡，
+   照 public/shared/ds-common.css 里数据结构页的做法（#dfefff→#fde4ef→#e9e4ff→#dff5ee）。
+   首尾必须拉开明度差，否则整条渐变看不出来（用户 2026-11-29 报「两三个颜色渐变根本看不出来」）。 */
+html.bg-sky { background: linear-gradient(135deg,#dcebff 0%,#e4f5f3 36%,#dbeef4 70%,#e6f0fc 100%); }
+html.bg-azure { background: linear-gradient(45deg,#e6fbe9 0%,#ddf4f2 45%,#cfe9fa 100%); }
+html.bg-tiffany { background: linear-gradient(135deg,#dcecff 0%,#dff3f8 38%,#e6eefb 70%,#e8e5fb 100%); }
+html.bg-mint { background: linear-gradient(135deg,#e2f9e7 0%,#eef9dd 36%,#e7f5e9 68%,#ddf1fa 100%); }
+html.bg-lime { background: linear-gradient(135deg,#fdf5e6 0%,#fbe7d4 40%,#fbe3e4 72%,#f8e3ee 100%); }
+html.bg-sunny { background: linear-gradient(180deg,#fbfadd 0%,#fdf3e4 45%,#fbe9e6 78%,#fae6ea 100%); }
+html.bg-peach { background: linear-gradient(135deg,#f8e3da 0%,#fbece5 45%,#fdf4ee 75%,#fdf7f3 100%); }
+html.bg-rainbow { background: linear-gradient(170deg,#e8e2fb 0%,#f2e6f6 40%,#f9e9ef 70%,#fdf3f0 100%); }
+html.bg-mauve { background: linear-gradient(165deg,#e7e1fa 0%,#f2e8ee 40%,#faefe0 70%,#fbf1d4 100%); }
+html.bg-frost { background: linear-gradient(135deg,#efe7fd 0%,#e7e9fc 40%,#e1eefb 72%,#dff4f1 100%); }
+html.bg-white { background: linear-gradient(150deg,#eef2f7 0%,#e6ecf3 45%,#dde5ee 100%); }
+html.bg-sakura { background: linear-gradient(135deg,#dfefff 0%,#fde4ef 35%,#e9e4ff 70%,#dff5ee 100%); }
+
+/* ⛔ 这里**不要**再写旧 key（dusk/ocean/lilac/sunset/forest/sand/mist/aurora/midnight）的
+   背景样式。theme.js 的 resolveBgKey() 在加类之前就把旧 key 换成新 key 了，
+   `bg-dusk` 这类类名永远不会出现在 <html> 上 —— 写了就是死代码。
+   ⚠️ 2026-11-23 踩过：旧 block 里残留了一条 `html.bg-sunset, html.bg-peach`，
+   而 peach 是**有效 key**，特异性与上面相同、位置又靠后 → 把新蜜桃背景整条覆盖掉，
+   用户看到的是旧版 96% 明度的浅橙，跟色卡里显示的颜色对不上（"蜜桃不太对"的真因）。 */
+
+/* 背景固定，不随内容滚动 */
+html.bg-sky, html.bg-azure, html.bg-tiffany, html.bg-mint, html.bg-lime, html.bg-sunny,
+html.bg-peach, html.bg-sakura, html.bg-mauve, html.bg-frost, html.bg-white, html.bg-rainbow {
+  background-attachment: fixed;
+}
+
+/* ===== 背景彩色光斑（关键：给 backdrop-filter 提供可折射的细节）=====
+ * 每个色板声明自己的 3 个色斑颜色，玻璃叠上来才有色彩感。
+ * 不用 blur(80px) 这种大模糊 —— 玻璃自己会 blur，这里只需柔化边缘即可，
+ * 省掉一大笔全屏 filter 开销。 */
+#shellBgBlobs {
+  position: fixed; inset: 0;
+  z-index: -1; pointer-events: none;
+  display: none;
+  overflow: hidden;
+}
+html.has-blob-bg #shellBgBlobs { display: block; }
+#shellBgBlobs i {
+  position: absolute;
+  display: block;
+  border-radius: 50%;
+  filter: blur(60px);
+  will-change: transform;
+  animation: bgBlobFloat 26s ease-in-out infinite;
+}
+/* 2026-11-27：不透明度整体下调约 1/3（.5/.45/.42 → .34/.31/.29）。
+   光斑的本职是"给玻璃提供可折射的细节"，不是让背景自己变成拼色；
+   裸露区域色块太重，就会和卡片里被抹平的颜色割裂。 */
+#shellBgBlobs i:nth-child(1) { width: 46vw; height: 46vw; left: -8vw; top: -10vh; animation-delay: 0s;
+  background: var(--bg-blob-1, #a8c4ff); opacity: .34; }
+#shellBgBlobs i:nth-child(2) { width: 38vw; height: 38vw; right: -6vw; top: 32vh; animation-delay: -9s;
+  background: var(--bg-blob-2, #c9b8f5); opacity: .31; }
+#shellBgBlobs i:nth-child(3) { width: 42vw; height: 42vw; left: 26vw; bottom: -14vh; animation-delay: -17s;
+  background: var(--bg-blob-3, #a9d8f0); opacity: .29; }
+@keyframes bgBlobFloat {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  33%      { transform: translate3d(3vw, -3vh, 0) scale(1.07); }
+  66%      { transform: translate3d(-2vw, 3vh, 0) scale(0.95); }
+}
+/* 尊重「减少动态效果」：关掉漂浮动画，保留色斑（静态玻璃观感不受影响） */
+@media (prefers-reduced-motion: reduce) {
+  #shellBgBlobs i { animation: none; }
+}
+/* 极低性能设备：直接不画色斑，退回纯渐变（宁可少一点质感，也不能卡） */
+@media (update: slow) {
+  #shellBgBlobs i { animation: none; }
+}
+
+/* 各色板的色斑颜色（低饱和 + 彩色，玻璃透过来才有色彩折射） */
+/* 各色板的色斑颜色（与 theme.js 的 blob 字段一致） */
+html.bg-sky { --bg-blob-1: #cfe4ff; --bg-blob-2: #c9efe9; --bg-blob-3: #cbe7f0; }
+html.bg-azure { --bg-blob-1: #d0f5d4; --bg-blob-2: #cdeef2; --bg-blob-3: #c3dff7; }
+html.bg-tiffany { --bg-blob-1: #cfe6fb; --bg-blob-2: #d3ebf7; --bg-blob-3: #dcd9f5; }
+html.bg-mint { --bg-blob-1: #cbf2d5; --bg-blob-2: #dff2c8; --bg-blob-3: #c9e8f6; }
+html.bg-lime { --bg-blob-1: #f9e6c9; --bg-blob-2: #f7cfb9; --bg-blob-3: #f5cbd9; }
+html.bg-sunny { --bg-blob-1: #f8f5c9; --bg-blob-2: #fbe2cf; --bg-blob-3: #f8d8de; }
+html.bg-peach { --bg-blob-1: #f6d5c6; --bg-blob-2: #fae5da; --bg-blob-3: #fdf1ea; }
+html.bg-rainbow { --bg-blob-1: #ddd4f6; --bg-blob-2: #f2dbe8; --bg-blob-3: #f8eae6; }
+html.bg-mauve { --bg-blob-1: #ddd5f5; --bg-blob-2: #f6e8de; --bg-blob-3: #f6ebc4; }
+html.bg-frost { --bg-blob-1: #dfd2fa; --bg-blob-2: #d3d9f8; --bg-blob-3: #cdeae8; }
+html.bg-white { --bg-blob-1: #e8eef6; --bg-blob-2: #e2e9f1; --bg-blob-3: #d7e0ea; }
+html.bg-sakura { --bg-blob-1: #c9dfff; --bg-blob-2: #fbcfe2; --bg-blob-3: #c9ebe0; }
+/* 白色档不画色斑，保持干净 */
+html.bg-white.has-blob-bg #shellBgBlobs { display: none; }
+
+/* ===== 毛玻璃面板（磨砂档位的作用面）=====
+ * ⛔ 2026-11-23 用户反馈「磨砂只对顶栏有用」—— 真因：`--glass-blur` / `--fz-blur`
+ *    只有顶栏（.shell-header）、侧栏（.shell-sidebar）、反馈按钮在消费；
+ *    主内容区的卡片一直只是「半透明白 + 不做模糊」，所以调磨砂它们只变透明、不会糊。
+ *    这里给各页面的**外层卡片**补上模糊，磨砂才真正作用到整页。
+ * ⛔ 只加外层容器，绝不加列表项：.bdg-card（成就页几十个徽章）、.wb-card（错题本每题一张）
+ *    逐个 backdrop-filter 会把滚动直接拖垮。
+ * ⛔ 手机端整段关掉（下面 @media 兜住）：小屏卡片密、滚动多，收益低、掉帧明显。
+ * 📌 新增页面若要参与磨砂，在这里登记它的主卡片类名。 */
+.st-card,
+.hm-card,
+.hm-stats-card,
+.da-panel,
+.bdg-panel,
+.tree-pane {
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+}
+@media (max-width: 900px) {
+  .st-card,
+  .hm-card,
+  .hm-stats-card,
+  .da-panel,
+  .bdg-panel,
+  .tree-pane {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+/* 视频壁纸：fixed 铺满整屏，位于内容之下；
+   body 已透明，视频不会被 body 背景遮挡 */
+#shellBgVideo {
+  position: fixed; inset: 0;
+  width: 100vw; height: 100vh;
+  object-fit: cover;
+  z-index: -2; display: none;
+  background: #000;
+}
+
+/* 背景层容器：由 bgWallpaper.js 常驻在 body（登录页预热 → 主页复用同一个 iframe），
+   ⛔ 不放在 AppShell 模板里，否则组件卸载会把预热好的 iframe 一起销毁。 */
+#shellBgLayer {
+  position: fixed; inset: 0;
+  z-index: -2; pointer-events: none;
+}
+/* 视频之上的磨砂玻璃：模糊视频画面 + 轻微提亮，保证内容可读
+   （blur 半径取 12px，兼顾磨砂观感与全屏渲染性能）
+   2026-11-27：白纱 14% → 30%，并去掉 saturate(1.15)。
+   起因：用户说"背景本身不好看，但透过内容区看是正常好看的颜色"——
+   卡片是 rgba(255,255,255,.65)，等于把背景稀释到 1/3；
+   也就是说**他喜欢的正是"被白纱压过之后的那个颜色"**。
+   所以让整层背景先接近那个值，裸露区域才不至于比卡片里更花更重。
+   粒子模式另有自己的覆盖规则（见下），不受这条影响。 */
+#shellBgOverlay {
+  position: absolute; inset: 0;
+  z-index: 1; pointer-events: none;
+  background: rgba(252, 253, 255, 0.30);
+  backdrop-filter: blur(14px) saturate(1);
+  -webkit-backdrop-filter: blur(14px) saturate(1);
+}
+
+/* ---- 粒子动态背景（iframe 载入 /shared 预览页的 bare 模式）----
+   z-index:-2 与旧视频壁纸同层，body 背景保持透明即可透出。
+   pointer-events:none：纯背景，不拦截页面点击/滚动（交互交给页面本身）。 */
+#shellBgParticle {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  border: 0;
+  z-index: 0; display: none;
+  background: #08080f;
+  pointer-events: none;
+}
+/* 粒子背景的蒙层：⛔ 几乎不做处理。
+ * 2026-11-24 踩过：曾经压 46% 暗化 + blur(3px)，结果是「实际背景和设置页预览差很多」
+ * —— 预览 iframe 里没有这层，全站却被糊成一片。粒子效果自身底色已经很暗（#08080f），
+ * 白字靠 .particle-dark 的变量和卡片暗玻璃保证，不需要再糊背景。
+ * 这里只留 4% 的极轻暗角，让边缘略收，不改变画面本身。 */
+html.particle-dark #shellBgOverlay {
+  background: rgba(4, 8, 16, 0.04);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+html.particle-light #shellBgOverlay {
+  background: rgba(248, 250, 255, 0.04);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+* { box-sizing: border-box; }
+a { color: var(--accent); transition: color var(--transition-fast); }
+a:hover { color: var(--accent-light); }
+button { font-family: inherit; }
+
+/* 全局细滚动条：细、半透明、hover 加深（浅色适配，深色已移除） */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--accent, #4338ca) 18%, transparent);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--accent, #4338ca) 34%, transparent); }
+::-webkit-scrollbar-corner { background: transparent; }
+/* Firefox 细滚动条 */
+* { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--accent, #4338ca) 34%, #c2c8d0) transparent; }
+/* ===== 全站 SVG 图标（2026-12-10 替换 Font Awesome）=====
+   用法：<svg class="ui-svg"><use href="/icons/nav-icons.svg#i-xxx"/></svg>
+   尺寸跟字号走（1em），描边 1.9 与侧边栏/设置页 sprite 同一套。 */
+.ui-svg {
+  width: 1em;
+  height: 1em;
+  stroke-width: 1.9;
+  vertical-align: -0.14em;
+  flex-shrink: 0;
+  display: inline-block;
+}
+.ui-spin { animation: ui-spin 1s linear infinite; }
+@keyframes ui-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .ui-spin { animation-duration: 2.5s; } }

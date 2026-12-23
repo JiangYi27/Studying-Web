@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>研习室 · 安静学习的地方</title>
+    <meta name="description" content="研习室是一个安静的私人学习空间，收录英语语法、C 语言课程、单词记忆与刷题训练。登录后继续上次的学习进度。" />
+    <meta name="robots" content="index, follow" />
+    <meta name="dateUpdate" content="2026-12-02" />
+    <link rel="canonical" href="https://yanxishi.cn/" />
+    <script type="application/ld+json">
+      {"@context":"https://schema.org","@type":"WebApplication","name":"研习室","url":"https://yanxishi.cn/","description":"英语语法、C 语言课程、单词记忆与刷题训练的私人学习空间","inLanguage":"zh-CN"}
+    </script>
+    <meta name="theme-color" content="#ffffff" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="研习室" />
+    <meta property="og:title" content="研习室 · 安静学习的地方" />
+    <meta property="og:description" content="英语语法、C 语言课程、单词记忆与刷题训练，一个安静的私人学习空间。" />
+    <meta property="og:image" content="https://yanxishi.cn/image/Logo-English.png" />
+    <meta property="og:url" content="https://yanxishi.cn/" />
+    <meta name="twitter:card" content="summary" />
+    <!-- 首屏外观预置：背景色要等 /api/user-data 才确定，不预置的话首屏会先白、再闪默认靛蓝底、
+         最后才跳到用户选的色板（2026-11-04 用户报「背景颜色会跳转」）。
+         缓存由 src/theme.js 的 applyTheme() 写入（存的是已归一化的色板 key），此处只读、只做视觉，
+         不参与任何权限 / 权益判断。改 key 名要同步 theme.js 与 vocabulary.html。 -->
+    <script>
+      (function () {
+        try {
+          var c = JSON.parse(localStorage.getItem('cstudy:appearance') || 'null');
+          if (!c || !c.bg || !/^[a-z]+$/.test(c.bg)) return;
+          var el = document.documentElement;
+          el.classList.add('bg-' + c.bg);
+          if (c.accent) {
+            el.style.setProperty('--accent', c.accent);
+            var m = /^#?([0-9a-fA-F]{6})$/.exec(String(c.accent));
+            if (m) {
+              var n = parseInt(m[1], 16);
+              el.style.setProperty('--accent-rgb', ((n >> 16) & 255) + ', ' + ((n >> 8) & 255) + ', ' + (n & 255));
+            }
+          }
+        } catch (e) { /* 缓存坏了就当没有：theme.js 拿到数据后会补上 */ }
+      })();
+    </script>
+    <link rel="icon" type="image/png" href="/image/Logo-English.png?v=20260906" />
+    <link rel="apple-touch-icon" href="/image/Logo-English.png?v=20260906" />
+    <link rel="stylesheet" href="/fonts/fonts.css" />
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

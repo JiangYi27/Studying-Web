@@ -1,0 +1,986 @@
+/* 拓展知识页样式 */
+.ext-view {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 8px 0 32px;
+}
+
+/* ===== 顶部栏 ===== */
+.ext-topbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+.ext-topbar .ext-back { flex-shrink: 0; }
+
+/* 下划线式分类 Tab */
+.ext-tabs {
+  display: flex;
+  gap: 0;
+  flex: 1;
+  min-width: 0;
+  /* 2026-10-06：分类由 4 个变 5 个（加了「了解即可」）。每个 tab 是 white-space:nowrap
+     且 flex 子项默认不被压缩 → 窄屏会被顶出容器。这里允许换行兜底；
+     宽屏下本来就一行放得下，观感不变。
+     ⚠️ 不要用 overflow-x:auto —— 那个会把 tab 的 border-bottom 下划线（靠
+     margin-bottom:-1px 压在容器边线上）裁掉。 */
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--border, #e6e8ec);
+}
+.ext-tab {
+  position: relative;
+  display: inline-flex; align-items: center; gap: 6px;
+  background: transparent;
+  color: var(--text-secondary, #667085);
+  padding: 10px 18px;
+  font-size: 14px;
+  cursor: pointer;
+  font-family: inherit;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  transition: color .15s, border-color .15s;
+  white-space: nowrap;
+}
+.ext-tab:hover { color: var(--text, #1f2329); }
+.ext-tab.active {
+  color: var(--accent, #4338ca);
+  border-bottom-color: var(--accent, #4338ca);
+  font-weight: 600;
+}
+.ext-tab-count {
+  font-size: 11px;
+  color: inherit;
+  opacity: .55;
+  font-weight: 400;
+}
+
+/* 搜索框 */
+.ext-search {
+  position: relative;
+  flex: 0 0 200px;
+}
+.ext-search input {
+  width: 100%;
+  padding: 7px 12px 7px 30px;
+  border: 1px solid var(--border, #e6e8ec);
+  border-radius: 8px;
+  background: var(--surface, #fff);
+  color: var(--text, #2b2f36);
+  font-size: 13px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color .15s;
+  box-sizing: border-box;
+}
+.ext-search input:focus { border-color: var(--accent, #4338ca); }
+.ext-search input::placeholder { color: var(--muted, #999); }
+.ext-search .ui-svg {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 12px;
+  color: var(--muted, #999);
+  pointer-events: none;
+}
+
+/* 真题实训跳转横幅 */
+.ext-exam-banner {
+  display: flex; align-items: center; gap: 14px;
+  border: 1px solid color-mix(in srgb, var(--accent, #4338ca) 40%, transparent);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent, #4338ca) 10%, #fff), color-mix(in srgb, var(--accent, #4338ca) 5%, #fff));
+  border-radius: 14px;
+  padding: 16px 18px;
+  margin-bottom: 18px;
+  text-decoration: none;
+  color: inherit;
+  transition: transform .15s, box-shadow .15s;
+}
+.ext-exam-banner:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,.06); }
+.ext-exam-banner > .ui-svg:first-child {
+  font-size: 26px;
+  color: var(--accent, #4338ca);
+  flex-shrink: 0;
+}
+.ext-exam-banner > .ui-svg:last-child { margin-left: auto; color: var(--accent, #4338ca); }
+.ext-exam-banner strong { display: block; font-size: 15px; margin-bottom: 2px; color: var(--text, #1f2329); }
+.ext-exam-banner span { font-size: 13px; color: var(--text-secondary, #667085); }
+
+/* 语法思维导图入口：用品牌紫与真题实训(蓝)作区分 */
+.ext-exam-banner.map-banner {
+  border-color: color-mix(in srgb, var(--accent) 42%, transparent);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 12%, #fff), color-mix(in srgb, var(--accent) 6%, #fff));
+}
+
+/* ===== 继续阅读：列表顶部一条，替掉原来的「进来就自动跳回上一篇」 =====
+   只做一条安静的行，不抢真题/导览这些主 CTA 的视觉重量。 */
+.ext-resume {
+  display: flex; align-items: center; gap: 10px;
+  width: 100%; margin: 0 0 14px; padding: 11px 14px;
+  border: 1px solid var(--border, #e6e8ec);
+  border-radius: 12px;
+  background: var(--surface, #fff);
+  color: var(--text, #1f2329);
+  font: inherit; font-size: 13px; text-align: left;
+  cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+.ext-resume:hover { border-color: color-mix(in srgb, var(--accent, #4338ca) 45%, var(--border, #e6e8ec)); }
+.ext-resume > .ui-svg:first-child { flex: none; font-size: 12px; color: var(--accent, #4338ca); }
+.ext-resume-lbl { flex: none; font-size: 12px; color: var(--muted, #8a94a6); }
+.ext-resume-title {
+  flex: 1 1 auto; min-width: 0; font-weight: 600;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.ext-resume-caret { flex: none; font-size: 10px; color: var(--muted, #8a94a6); }
+html.particle-dark .ext-resume {
+  background: rgba(12, 18, 32, .72);
+  border-color: rgba(148, 163, 184, .26);
+  color: #e8eef8;
+}
+html.particle-dark .ext-resume-lbl,
+html.particle-dark .ext-resume-caret { color: #9aa9c0; }
+.ext-exam-banner.map-banner > .ui-svg:first-child,
+.ext-exam-banner.map-banner > .ui-svg:last-child { color: var(--accent); }
+
+/* ===== 分类导览（「这几篇怎么学」）：分类顶端的一条行动指引，数据来自 config 的 guide =====
+   ⚠️ 只在分类配了 guide 时渲染（目前是「翻译技巧」）。没有 guide 的分类一行不受影响。
+   ⛔ 它是「提示 + 一个入口」，不是文章：标题 + 一句话 + 一枚按钮 + 一行路线，别再往里堆解释。 */
+.ext-guide {
+  border: 1px solid color-mix(in srgb, var(--accent, #4338ca) 22%, transparent);
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--accent, #4338ca) 6%, #fff),
+    color-mix(in srgb, var(--accent, #4338ca) 2%, #fff));
+  border-radius: 14px;
+  padding: 14px 16px 13px;
+  margin-bottom: 16px;
+}
+.ext-guide-head { display: flex; align-items: center; gap: 10px 12px; flex-wrap: wrap; }
+.ext-guide-head > .ui-svg { font-size: 20px; color: var(--accent, #4338ca); flex-shrink: 0; }
+.ext-guide-headtext { display: flex; flex-direction: column; gap: 3px; flex: 1 1 190px; min-width: 0; }
+.ext-guide-headtext strong { font-size: 15px; color: var(--text, #1f2329); }
+.ext-guide-headtext span { font-size: 13px; line-height: 1.6; color: var(--text-secondary, #667085); }
+
+/* 「从第 1 篇开始」：导览的主行动入口（顺序学）。实心主按钮，与 settings/ranking 的主按钮同款配色 */
+.ext-guide-start {
+  flex-shrink: 0; display: inline-flex; align-items: center; gap: 7px;
+  padding: 8px 14px; border: none; border-radius: 9px;
+  font-family: inherit; font-size: 13px; font-weight: 600; line-height: 1.2;
+  color: #fff; background: var(--accent, #4338ca); cursor: pointer;
+  box-shadow: 0 2px 8px rgba(var(--accent-rgb), 0.28);
+  transition: filter .15s ease, transform .1s ease;
+}
+.ext-guide-start:hover { filter: brightness(1.08); }
+.ext-guide-start:active { transform: translateY(1px); }
+.ext-guide-start .ui-svg { font-size: 11px; }
+
+/* 四段路线：横排一行小标签 —— 只为「跳着查」的人留个坐标，不跟按钮抢视线 */
+.ext-guide-stages { list-style: none; margin: 11px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 5px 14px; }
+.ext-guide-stages li { display: inline-flex; align-items: center; gap: 6px; }
+.ext-guide-name { font-size: 12.5px; font-weight: 600; color: var(--text, #1f2329); }
+.ext-guide-range {
+  font-size: 11.5px; font-weight: 600; line-height: 1.5;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--text-secondary, #667085);
+  background: color-mix(in srgb, var(--accent, #4338ca) 10%, transparent);
+  padding: 1px 7px; border-radius: 6px;
+}
+
+/* 分类标题（单分类站点） */
+.ext-section-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text, #1f2329);
+  margin: 0 0 14px;
+  padding: 0;
+}
+
+/* 搜索结果计数条 */
+.ext-result-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  font-size: 13px; color: var(--text-secondary, #667085);
+  padding: 0 2px 12px;
+}
+.ext-result-bar b { color: var(--accent, #4338ca); font-size: 15px; }
+.ext-result-bar button {
+  display: inline-flex; align-items: center; gap: 5px;
+  border: 1px solid var(--border, #e6e8ec); background: var(--surface, #fff);
+  color: var(--text-secondary, #667085); border-radius: 8px;
+  padding: 4px 10px; font-size: 12px; font-family: inherit; cursor: pointer;
+  transition: border-color .15s, color .15s;
+}
+.ext-result-bar button:hover { border-color: var(--accent, #4338ca); color: var(--accent, #4338ca); }
+
+/* ===== 文档卡片网格 ===== */
+.ext-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+}
+/* 篇数少时按实际数量定列并居中：3 篇不再只占左侧、右边空一大片 */
+.ext-cards.few { justify-content: center; }
+.ext-cards.cols-2 { grid-template-columns: repeat(2, minmax(260px, 1fr)); max-width: 660px; margin-inline: auto; }
+.ext-cards.cols-3 { grid-template-columns: repeat(3, minmax(260px, 1fr)); max-width: 990px; margin-inline: auto; }
+.ext-cards.single { grid-template-columns: minmax(0, 420px); justify-content: center; }
+@media (max-width: 900px) {
+  .ext-cards.cols-2, .ext-cards.cols-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: none; }
+}
+@media (max-width: 640px) {
+  .ext-cards, .ext-cards.cols-2, .ext-cards.cols-3 { grid-template-columns: 1fr; }
+  .ext-cards.single { grid-template-columns: 1fr; }
+}
+
+.ext-card {
+  position: relative;
+  display: flex; flex-direction: column; gap: 6px;
+  border: 1px solid var(--border, #e6e8ec);
+  background: var(--surface, #fff);
+  border-radius: 12px;
+  padding: 18px 16px 14px;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  color: var(--text, #2b2f36);
+  transition: transform .15s, box-shadow .15s, border-color .15s;
+}
+.ext-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 24px rgba(0,0,0,.07);
+  border-color: var(--accent, #4338ca);
+}
+.ext-card-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.ext-card-icon {
+  font-size: 18px;
+  color: var(--accent, #4338ca);
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.ext-card-title {
+  font-size: 14px;
+  line-height: 1.5;
+  font-weight: 600;
+  flex: 1;
+  min-width: 0;
+  word-break: break-word;
+}
+.ext-card-badge {
+  flex-shrink: 0;
+  font-size: 10px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: #f0f1f3;
+  color: #667085;
+  font-weight: 500;
+  letter-spacing: .3px;
+  margin-top: 2px;
+}
+.ext-card-desc {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted, #70768a);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+  padding-left: 28px;
+}
+
+/* ===== 文档封面 =====
+ * 配置在 pages/extension/ext-covers.js（目前只配了「口语表达」分类）。
+ * 没配封面的卡片查不到配置 → 不加 has-cover → 完全走上面的老样式，不受影响。
+ * 封面用「CSS 渐变底 + SVG 白色图形」两层拼，所以不依赖 --accent，换主题色也不跑版。 */
+.ext-card-body { display: flex; flex-direction: column; gap: 6px; }
+.ext-card.has-cover {
+  padding: 0;
+  gap: 0;
+  overflow: hidden; /* 封面是直角矩形，靠这里裁出卡片的圆角 */
+}
+.ext-card.has-cover .ext-card-body { padding: 13px 16px 15px; }
+
+.ext-cover { position: relative; aspect-ratio: 5 / 3; flex-shrink: 0; overflow: hidden; }
+/* ⚠️ SVG 是用 v-html 注入到这一层的；「推荐」角标必须是它的**兄弟节点**，
+   否则会被 v-html 覆盖掉 */
+.ext-cover-art { position: absolute; inset: 0; display: block; }
+.ext-cover-art svg { display: block; width: 100%; height: 100%; }
+img.ext-cover-art { width: 100%; height: 100%; object-fit: cover; object-position: center; }
+/* 图片封面的卡片：图片自带标题 + 副标题文字，隐藏下方重复的 body 文字 */
+.ext-card .ext-cover.is-img ~ .ext-card-body { display: none; }
+/* 拓展知识封面 · 12 色相轮换（2026-10-07 三次调色：改成多彩明亮）
+   ------------------------------------------------------------------
+   前两版走过的弯路，记在这里别再犯：
+   1. 「10 套渐变轮着发」→ 相邻撞色、颜色不传达信息（第一版的问题）。
+   2. 「每个分类一个色相族」→ 同类一片同色，而且我顺手把渐变方向上的
+      色相位移也做没了（两端同色相 = 一块纯色），还被评「太深、太丑」。
+
+   现在：**色彩本身就是卡片墙的表情** —— 12 个色相依次轮换，蓝→青→绿→黄→橙→粉→紫
+   全覆盖，每张卡都跟邻居不同色。明度整体抬高（68% → 52%），不压暗。
+
+   ⚠️ 三条硬约束：
+   1. **渐变两端必须有色相位移**（本例 24°）。两端同色相、只差明度的话，
+      渲染出来就是一块纯色，没有渐变质感 —— 这是"看着廉价"的头号原因。
+   2. **明度不能越过 70%**：封面图形是白色的，底色太浅会把白色图形糊掉。
+      所以浅色调（黄、青）单独压了明度，别顺手统一抬上去。
+   3. **推荐篇（rec）用 `-s` 后缀那组** —— 同年色相、更饱和（84%）、明度略低。
+      原来的做法是"换成深灰蓝"，被评"太深不好看"，改掉了。
+
+   ⚠️ svg 里除"挖空"的小圆点外，一律只用白色；挖空点取所在渐变的起色。
+      混进别的实色，换配色就会露馅（2026-10-07 实测：深色底上那几个亮蓝点非常刺眼）。 */
+.ext-cover.hg-1  { background: linear-gradient(135deg, hsl(230, 72%, 68%), hsl(206, 70%, 52%)); }
+.ext-cover.hg-2  { background: linear-gradient(135deg, hsl(210, 72%, 68%), hsl(186, 70%, 52%)); }
+.ext-cover.hg-3  { background: linear-gradient(135deg, hsl(192, 72%, 68%), hsl(168, 70%, 52%)); }
+.ext-cover.hg-4  { background: linear-gradient(135deg, hsl(174, 72%, 68%), hsl(150, 70%, 52%)); }
+.ext-cover.hg-5  { background: linear-gradient(135deg, hsl(156, 70%, 68%), hsl(132, 68%, 52%)); }
+.ext-cover.hg-6  { background: linear-gradient(135deg, hsl(124, 64%, 68%), hsl(100, 62%, 52%)); }
+.ext-cover.hg-7  { background: linear-gradient(135deg, hsl(58, 72%, 58%), hsl(36, 78%, 44%)); }
+.ext-cover.hg-8  { background: linear-gradient(135deg, hsl(42, 78%, 68%), hsl(18, 76%, 54%)); }
+.ext-cover.hg-9  { background: linear-gradient(135deg, hsl(4, 74%, 70%), hsl(340, 70%, 56%)); }
+.ext-cover.hg-10 { background: linear-gradient(135deg, hsl(344, 72%, 70%), hsl(320, 66%, 56%)); }
+.ext-cover.hg-11 { background: linear-gradient(135deg, hsl(304, 66%, 70%), hsl(280, 64%, 56%)); }
+.ext-cover.hg-12 { background: linear-gradient(135deg, hsl(276, 68%, 70%), hsl(252, 72%, 56%)); }
+/* 推荐篇：同年色相、更饱和 + 略低明度 —— 靠"更艳"跳出来，不靠"更深" */
+.ext-cover.hg-1-s  { background: linear-gradient(135deg, hsl(230, 84%, 64%), hsl(206, 82%, 46%)); }
+.ext-cover.hg-2-s  { background: linear-gradient(135deg, hsl(210, 84%, 64%), hsl(186, 82%, 46%)); }
+.ext-cover.hg-3-s  { background: linear-gradient(135deg, hsl(192, 84%, 64%), hsl(168, 82%, 46%)); }
+.ext-cover.hg-4-s  { background: linear-gradient(135deg, hsl(174, 84%, 64%), hsl(150, 82%, 46%)); }
+.ext-cover.hg-5-s  { background: linear-gradient(135deg, hsl(156, 82%, 64%), hsl(132, 80%, 46%)); }
+.ext-cover.hg-6-s  { background: linear-gradient(135deg, hsl(124, 76%, 64%), hsl(100, 74%, 46%)); }
+.ext-cover.hg-7-s  { background: linear-gradient(135deg, hsl(60, 86%, 58%), hsl(38, 88%, 44%)); }
+.ext-cover.hg-8-s  { background: linear-gradient(135deg, hsl(42, 88%, 64%), hsl(18, 86%, 48%)); }
+.ext-cover.hg-9-s  { background: linear-gradient(135deg, hsl(4, 84%, 66%), hsl(340, 80%, 50%)); }
+.ext-cover.hg-10-s { background: linear-gradient(135deg, hsl(344, 82%, 66%), hsl(320, 76%, 50%)); }
+.ext-cover.hg-11-s { background: linear-gradient(135deg, hsl(304, 76%, 66%), hsl(280, 74%, 50%)); }
+.ext-cover.hg-12-s { background: linear-gradient(135deg, hsl(276, 78%, 66%), hsl(252, 82%, 50%)); }
+
+/* 推荐角标（封面右下角） */
+.ext-rec {
+  position: absolute; right: 9px; top: 9px; z-index: 2;
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 9px 3px 7px; border-radius: 999px;
+  font-size: 11px; font-weight: 700; letter-spacing: .6px; color: #8a5200;
+  background: linear-gradient(135deg, #ffeaa7, #ffc94d);
+  box-shadow: 0 2px 8px rgba(160, 105, 0, .28), inset 0 1px 0 rgba(255, 255, 255, .85);
+}
+.ext-rec svg { width: 10px; height: 10px; flex-shrink: 0; }
+
+/* 图片封面：左上角编号角标（编号原在 body，图片含标题后 body 隐藏，改叠图上） */
+.ext-badge {
+  position: absolute; left: 8px; top: 8px; z-index: 2;
+  font-size: 10px; font-weight: 600; letter-spacing: .3px;
+  padding: 2px 7px; border-radius: 5px;
+  color: #fff; background: rgba(20, 30, 50, .40);
+  backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px);
+}
+/* 右下角水印模糊遮罩：图片右下角带「豆包AI生成」水印，用柔边毛玻璃糊掉 */
+.ext-cover-blur {
+  position: absolute; right: 0; bottom: 0; z-index: 1;
+  width: 32%; height: 20%;
+  backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px);
+  -webkit-mask-image: radial-gradient(ellipse at 100% 100%, #000 42%, transparent 78%);
+  mask-image: radial-gradient(ellipse at 100% 100%, #000 42%, transparent 78%);
+}
+
+/* ===== 返回按钮 ===== */
+.ext-back {
+  display: inline-flex; align-items: center; gap: 6px;
+  border: 1px solid var(--border, #e6e8ec); border-radius: 8px;
+  background: transparent; color: var(--text-secondary, #444);
+  padding: 6px 10px; font-size: 13px; cursor: pointer; font-family: inherit;
+  transition: background .15s, color .15s;
+}
+.ext-back:hover { background: var(--hover, rgba(0,0,0,.05)); color: var(--text, #111); }
+.ext-back .ui-svg { font-size: 12px; }
+
+/* ===== 阅读面板 ===== */
+.ext-content.reading {
+  border: 1px solid var(--border, #e6e8ec);
+  border-radius: 12px;
+  background: var(--surface, #fff);
+  /* ⛔ 不能 overflow:hidden：它会创建滚动容器，让内部 .ext-toc / .ext-reading-head
+     的 sticky 锚到这个不滚的盒子上，滚动时目录直接消失。clip 同样裁圆角但不建滚动容器。 */
+  overflow: clip;
+}
+.ext-reading-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 14px 24px;
+  border-bottom: 1px solid var(--border, #e6e8ec);
+  position: sticky;
+  top: 0;
+  /* ⛔ 吸顶头必须**不透明实色**：--surface 是 0.65 的玻璃白，表格/代码块滚到下面
+     会直接透出来，和「返回列表 / 文档名 / 第 N 篇」叠成一团（信件页代码块尤其明显）。
+     浅色主题原来漏了这条（只有粒子暗色加了实底），2026-11-27 修。 */
+  background: #fff;
+  z-index: 10;
+}
+.ext-reading-head .ext-doc-name {
+  font-size: 14px;
+  color: var(--text, #2b2f36);
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 1;
+  text-align: center;
+}
+/* 阅读位置「第 N / 共 M 篇」：顺序学时知道自己走到哪了 */
+.ext-doc-seq {
+  flex-shrink: 0; white-space: nowrap;
+  font-size: 12px; font-weight: 600; line-height: 1.5;
+  color: var(--text, #2b2f36);
+  background: rgba(var(--accent-rgb), 0.08);
+  padding: 2px 9px; border-radius: 999px;
+}
+.ext-auto-nav { display: flex; gap: 6px; }
+/* 吸顶阅读头的底色必须够实：粒子深色下 --surface 被锁到 30% 透明度，
+   表格滚上来时表头会和「文档名 / 第 N 篇」叠在一起（950px 宽尤其明显）。 */
+html.particle-dark .ext-reading-head {
+  background: #0b1220; /* 实色，不再靠 0.9 + 模糊（模糊仍会带出下方色块） */
+}
+
+/* 阅读进度条 */
+.ext-progress {
+  height: 3px;
+  background: var(--border, #e6e8ec);
+  position: relative;
+}
+.ext-progress-fill {
+  height: 100%;
+  background: var(--accent, #4338ca);
+  width: 0;
+  transition: width .1s linear;
+}
+
+/* 文章正文：自适应铺满阅读面板（顶层 .ext-view 最宽 1200px），
+   不再用 780px 卡窄，让表格/正文用足可用宽度，长内容尽量一行放下 */
+.ext-article {
+  padding: 24px 32px 32px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+/* ===== 左侧章节目录（桌面）· 卡片化 =====
+ * 标题≥2 即出现，和正文并排；目录 sticky 吸顶。做成独立卡片：浅底 + 细边 + 序号胶囊，
+ * 当前项左侧高亮条，读起来像导航而不是正文列表。
+ * ⚠️ 不用 overflow:hidden 做圆角裁切（会建滚动容器让 sticky 失效），用 overflow:clip。 */
+.ext-content.reading { display: flex; align-items: flex-start; flex-wrap: wrap; }
+/* ⛔ 手机小程序式阅读（.mx-read）不能沿用 flex：正文没有 .ext-article 包裹，
+   markdown-body 会作为 flex item 按内容 max-content 撑到 700px，被容器裁掉右侧
+   （表格只剩两列、段落被切断，2026-11-27 修复）。块级布局 + 宽度 100% 才正常。 */
+.ext-content.reading.mx-read { display: block; }
+.ext-content.reading.mx-read > .markdown-body { width: 100%; min-width: 0; padding: 0 12px; }
+/* 头部/进度条各占满一行，正文与目录才并排 */
+.ext-content.reading .ext-reading-head,
+.ext-content.reading .ext-progress { flex: 0 0 100%; }
+.ext-toc {
+  position: sticky;
+  top: 70px; /* 避开吸顶的 .ext-reading-head */
+  flex: 0 0 216px;
+  width: 216px;
+  max-height: calc(100vh - 96px);
+  overflow-y: auto;
+  margin: 18px 8px 24px 20px;
+  padding: 12px 8px 10px;
+  border: 1px solid var(--border, #e6e8ec);
+  border-radius: 12px;
+  background: var(--surface, #fff);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+/* 标题：从"卡片标题"降级成"栏目标签"（小号 + 字距），把视觉重量让给条目 */
+.ext-toc-title {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 11px; font-weight: 600; letter-spacing: .06em;
+  color: var(--text-secondary, #6b7280);
+  margin: 0 0 6px; padding: 0 8px 8px;
+  border-bottom: 1px solid var(--border, #e6e8ec);
+}
+.ext-toc-title .ui-svg { color: var(--muted, #8b93a1); font-size: 11px; }
+.ext-toc-list { display: flex; flex-direction: column; gap: 1px; }
+.ext-toc-item {
+  display: flex; align-items: center; gap: 6px;
+  width: 100%; border: 0; background: transparent; cursor: pointer;
+  text-align: left; font-family: inherit; font-size: 12.5px;
+  color: var(--text-secondary, #4a5568);
+  padding: 6px 8px; border-radius: 6px;
+  position: relative;
+  transition: background .15s, color .15s;
+}
+/* 序号不再做成方块徽章：目录项多的时候，一排色块比文字还抢眼。
+   改成普通小号数字，和标题同一视线高度。 */
+.ext-toc-num {
+  flex: 0 0 auto; min-width: 22px; text-align: center;
+  font-size: 11px; font-weight: 600; line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary, #6b7280);
+  font-family: inherit;
+  background: none;
+}
+/* 目录名一行封顶：短名（已清洗）+ 省略号，条目高度才整齐；完整标题在 title 里 */
+.ext-toc-text {
+  flex: 1; min-width: 0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.ext-toc-item:hover { background: var(--hover, rgba(0,0,0,.045)); color: var(--text, #2b2f36); }
+.ext-toc-item.active {
+  color: var(--accent, #4338ca); font-weight: 600;
+  background: rgba(var(--accent-rgb), .08);
+}
+.ext-toc-item.active::before {
+  content: ''; position: absolute; left: 0; top: 4px; bottom: 4px;
+  width: 2px; border-radius: 0 2px 2px 0; background: var(--accent, #4338ca);
+}
+.ext-toc-item.active .ext-toc-num { color: var(--accent, #4338ca); }
+/* 子级：只缩进、缩字号（11.5 才有层级感），不占用序号位（三级标题本来就没有编号） */
+.ext-toc-item.sub { padding-left: 20px; font-size: 11.5px; }
+/* 粒子深色背景：卡片改暗玻璃，文字单独提亮 */
+html.particle-dark .ext-toc {
+  background: rgba(14, 20, 34, .72); border-color: rgba(148, 163, 184, .26);
+}
+html.particle-dark .ext-toc-title { color: #9fb0c6; border-bottom-color: rgba(148, 163, 184, .22); }
+html.particle-dark .ext-toc-title .ui-svg { color: #8fa0b8; }
+html.particle-dark .ext-toc-item { color: #b9c4d8; }
+html.particle-dark .ext-toc-num { color: #8fa0b8; }
+html.particle-dark .ext-toc-item:hover { color: #fff; background: rgba(255,255,255,.08); }
+html.particle-dark .ext-toc-item.active { color: var(--accent-light, #9fb4ff); background: rgba(var(--accent-rgb), .20); }
+html.particle-dark .ext-toc-item.active::before { background: var(--accent-light, #9fb4ff); }
+html.particle-dark .ext-toc-item.active .ext-toc-num { color: var(--accent-light, #9fb4ff); }
+.ext-article.with-toc { max-width: none; margin: 0; flex: 1; min-width: 0; }
+
+/* 窄列表格（作文「部位 / 步骤」）：不明文 nowrap + 锁最小宽度，
+   否则表格 auto 布局会把中文列压成 40~56px，出现「中/间/1」竖排单字。 */
+.md-table-wrap table.ext-tbl-narrow th:nth-child(2),
+.md-table-wrap table.ext-tbl-narrow td:nth-child(2) {
+  white-space: nowrap;
+  min-width: 76px;
+}
+/* 手机：作文表格列多，贴合容器会把五列压成 60px（中文竖排、英文断词）。
+   给一个最小宽度走横向滚动，收藏列仍冻结在最左。 */
+@media (max-width: 640px) {
+  .md-table-wrap table.ext-tbl-writing { min-width: 560px; }
+}
+/* 表格里需要强制单行的短单元格（如「词性」表头）：
+   中文默认可在任意字间断行，窄列会被压成竖排单字，用 keep-all + nowrap 锁住。 */
+.md-table-wrap .ext-nowrap { white-space: nowrap; word-break: keep-all; }
+
+/* 题型技巧（长讲义）：单元格里是整句英文/整段译文，放开 nowrap 让它换行贴合容器，
+   避免表格撑到 1400px 只能横向滚动。
+   ⛔ word-break 用 normal：break-word 会把英文单词从中间劈开（envi/ronment），
+      overflow-wrap 才是「只在整词比整列还宽时才断」。 */
+.md-table-wrap table.ext-tbl-flow th,
+.md-table-wrap table.ext-tbl-flow td {
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: anywhere;
+}
+/* 手机：题型技巧的 4 列表格（差异对比）给最小宽度横滚，避免首列被压成竖排单字；
+   3 列及以下放开换行贴合屏幕，不必每张表都左右滑。 */
+@media (max-width: 640px) {
+  .md-table-wrap table.ext-tbl-flow.ext-tbl-c4 { min-width: 620px; }
+}
+
+/* ===== 占位 & 空状态 ===== */
+.ext-placeholder { color: var(--muted, #999); font-size: 13px; padding: 18px; text-align: center; }
+.ext-placeholder.center { padding: 80px 20px; }
+.ext-placeholder.center .ui-svg { font-size: 44px; color: #d6d9de; display: block; margin-bottom: 10px; }
+.ext-placeholder.center p { margin: 0; }
+
+/* ===== 上一篇 / 下一篇 ===== */
+.ext-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 28px; padding-top: 18px; border-top: 1px dashed var(--border, #e6e8ec); }
+.nav-btn {
+  border: 1px solid var(--border, #e6e8ec); background: #fff; border-radius: 8px;
+  padding: 8px 14px; cursor: pointer; font-size: 13px; color: #667085;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.nav-btn:hover:not(:disabled) { border-color: var(--accent, #4338ca); color: var(--accent, #4338ca); }
+.nav-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+/* Markdown 正文样式与图片放大遮罩已迁移至共享的 src/markdown.css + md-enhance.js */
+
+/* 响应式 */
+@media (max-width: 860px) {
+  .ext-view { padding: 6px 0 24px; }
+  .ext-article { padding: 18px 20px 24px; }
+  .ext-reading-head { padding: 12px 16px; }
+}
+@media (max-width: 480px) {
+  .ext-search { flex: 1; min-width: 120px; }
+  .ext-article { padding: 14px 14px 20px; }
+}
+
+/* ===== 词句收藏：书签 + 极淡行带（2026-11-27 第二版） =====
+ * 第一版是「整行铺 13% 暖色 + 左侧 3px 导轨」：暖色低透明度压在冷蓝玻璃上会混成脏褐，
+ * 看着像鼠标悬停而不是标记。第二版把识别从「颜色」挪到「形状」：
+ *   ① 列里放一枚**书签**（未收藏=描边、已收藏=实心琥珀），形状本身就是标记；
+ *   ② 行底只剩 6% 暖色，作用只是把书签所在的那一行"连起来"，不承担识别；
+ *   ③ 去掉左侧导轨 —— 有了书签，导轨是重复信息。
+ * 两条硬规矩不变：
+ *   ⛔ 文字颜色永不改动，只动底色（旧版 #fff3b0 配暗色正文只有 1.15:1，字等于消失）。
+ *   ⛔ 四态底色（普通/斑马/hover/收藏）全部走变量；收藏列是 sticky 冻结列，
+ *      写死 #fff 会在暗色表格里拉出一条白轨。
+ * 对比度实测（WCAG，UI 图标底线 3:1）：
+ *   亮色 实心 #C2811B on #fff = 3.26 / 描边 #8B93A1 = 3.09
+ *   暗色 实心 #F6C06A on #0B1220 = 12.0 / 描边 #B9C4D6 = 10.6
+ */
+/* 变量挂在页面根上（不是 .markdown-body）：阅读头部的「书签 N」计数在正文之外也要用同一套色。
+   手机端阅读走 .ext-mobile 分支，所以两个根都要给。 */
+.ext-view, .ext-mobile {
+  --fav-tint: rgba(232, 163, 61, .07);          /* 已收藏行带（很淡，只负责连成一行） */
+  --fav-chip: rgba(232, 163, 61, .14);          /* hover 底 / 计数胶囊底 */
+  --fav-star: #C2811B;                          /* 实心书签 */
+  --fav-star-off: #8B93A1;                      /* 描边书签 */
+  --fav-ink: #8A5A00;                           /* 收藏行正文（对米色底 5.56:1） */
+  --fav-cell: #fff;                             /* 冻结列：普通行 */
+  --fav-cell-zebra: #fafbfd;                    /* 冻结列：斑马行 */
+  --fav-cell-hover: #f1f4fc;                    /* 冻结列：悬停 */
+  --fav-cell-fav: color-mix(in srgb, #e8a33d 7%, #fff);
+  --fav-divider: rgba(0, 0, 0, .06);            /* 冻结列右侧分隔线 */
+}
+html.particle-dark .ext-view,
+html.particle-dark .ext-mobile {
+  --fav-tint: rgba(245, 183, 90, .07);
+  --fav-chip: rgba(245, 183, 90, .15);
+  --fav-star: #F6C06A;
+  --fav-star-off: #B9C4D6;
+  --fav-ink: #EFCB93;                           /* 对暗底 10.9:1，比纯白弱一档、不刺眼 */
+  /* 冻结列必须不透明（要遮住横向滚入的内容），取表格玻璃在粒子上的近似实色 */
+  --fav-cell: #0b1220;
+  --fav-cell-zebra: #131b28;
+  --fav-cell-hover: color-mix(in srgb, var(--accent, #4338ca) 16%, #0b1220);
+  --fav-cell-fav: color-mix(in srgb, #F5B955 7%, #0b1220);
+  --fav-divider: rgba(148, 163, 184, .20);
+}
+
+/* 表格行：收藏列 */
+.ext-fav-th, .ext-fav-cell {
+  width: 44px;
+  min-width: 44px;
+  text-align: center;
+  vertical-align: middle;
+  padding: 4px 6px !important;
+}
+.ext-fav-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 26px; height: 26px;
+  margin: 0; padding: 0;
+  background: transparent;
+  border: none; border-radius: 7px;
+  color: var(--fav-star-off);
+  cursor: pointer;
+  font-family: inherit;
+  transition: color .15s, background-color .15s, transform .12s;
+}
+/* 书签是竖长的：固定 15×19，viewBox 按 20×26 画，别用正方形（会显得又短又胖） */
+.ext-fav-btn svg { width: 15px; height: 19px; display: block; }
+.ext-fav-btn svg path { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
+.ext-fav-btn:hover { color: var(--fav-star); background: var(--fav-chip); }
+.ext-fav-btn.on { color: var(--fav-star); }
+.ext-fav-btn.on svg path { fill: currentColor; }
+.ext-fav-btn:active { transform: scale(.88); }
+/* 收藏瞬间的回弹：只加在「从无到有」那一下，取消收藏不弹 */
+.ext-fav-btn.pop { animation: ext-fav-pop .26s cubic-bezier(.34, 1.56, .64, 1); }
+@keyframes ext-fav-pop {
+  0% { transform: scale(.7); }
+  60% { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ext-fav-btn { transition: none; }
+  .ext-fav-btn.pop { animation: none; }
+}
+/* 点收藏后整行高亮（英文+中文一起）；保留 !important 只为压过 markdown.css 的斑马纹，
+   颜色本身已全部变量化，暗色不会再变成亮黄。
+   2026-11-27：只靠书签形状时说"花、看不清"，正文也一并转暖色 —— 底色仍只负责连行，
+   真正让人一眼认出来的是字色。文字色对底色的对比度：亮 5.56:1 / 暗 10.9:1。 */
+.markdown-body tr.ext-faved td:not(.ext-fav-th):not(.ext-fav-cell) {
+  background-color: var(--fav-tint) !important;
+  color: var(--fav-ink);
+}
+/* 表头收藏列顶部对齐 */
+.ext-fav-th { border-bottom: none; }
+
+/* 阅读头部的「本篇已收藏 N 条」计数：点完只有图标变色，等于没有反馈 */
+.ext-fav-count {
+  display: inline-flex; align-items: center; gap: 5px;
+  height: 30px; padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--fav-chip);
+  background: var(--fav-chip);
+  color: var(--fav-star);
+  font-size: 12.5px; font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ext-fav-count svg { width: 11px; height: 14px; }
+.ext-fav-count svg path { fill: currentColor; }
+
+/* ---- 收藏列冻结在最左：宽表横向滚动时始终可见可点 ---- */
+/* 关键：markdown.css 里表格用了 border-collapse:collapse，
+   它会破坏 td/th 上的 position:sticky，导致冻结列滚动时跟着走。
+   这里对带收藏列的表格改回 separate + 0 间距，让 sticky 稳定生效。
+   行分隔线仍借 td 的 border-top 呈现，外侧圆角边框由 wrap 提供。 */
+.md-table-wrap:has(.ext-fav-th) table,
+.md-table-wrap:has(td.ext-fav-cell) table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.md-table-wrap .ext-fav-th,
+.md-table-wrap td.ext-fav-cell {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  /* 右缘细分隔线，与滚动过来的内容区隔开（颜色随主题，见 --fav-divider） */
+  box-shadow: inset -1px 0 0 var(--fav-divider);
+}
+/* 表头收藏格底色：跟随表头（不透明，遮住滚入的内容） */
+.md-table-wrap .ext-fav-th { background: var(--md-brand-soft, #eef2ff); }
+/* 数据行收藏格底色：四态全部走变量，暗色下不再是白条 */
+.md-table-wrap td.ext-fav-cell { background: var(--fav-cell); }
+.md-table-wrap tbody tr:nth-child(even) td.ext-fav-cell { background: var(--fav-cell-zebra); }
+.md-table-wrap tbody tr:hover td.ext-fav-cell { background: var(--fav-cell-hover); }
+/* 收藏行：冻结列与整行同色，不再画导轨（书签本身已经是标记，导轨是重复信息） */
+.md-table-wrap tr.ext-faved td.ext-fav-cell {
+  background: var(--fav-cell-fav) !important;
+}
+/* 移动端/触屏：冻结列保留 ≥34px 点按热区，同时避免过度挤压正文可视区 */
+@media (hover: none), (max-width: 640px) {
+  /* 手机宽度下每一列都金贵：收藏列收窄并去掉左右内边距，把 ~10px 还给正文 */
+  .md-table-wrap .ext-fav-th,
+  .md-table-wrap td.ext-fav-cell { width: 34px; min-width: 34px; padding: 4px 2px !important; }
+}
+
+/* ---- 关键修复：宽表"显示不全" ---- */
+/* markdown.css 给 .md-table-wrap 的 th/td 统一设了 white-space:nowrap（不换行），
+   遇到长英文例句/词组会被硬撑到 1000+px，容器撑不破就只能横向滚动、内容被截断。
+   这里对"带收藏列"的英语表放开换行（normal + 断词），让整表贴合容器宽度，
+   无需横向滚动即可看全每一列；收藏列仍保持在最左、且自身不换行。 */
+.md-table-wrap:has(.ext-fav-th) td:not(.ext-fav-cell) {
+  white-space: normal;
+  word-break: break-word;
+}
+/* 表头仍要单行：手机上「起始月份（北半球）」这种表头一换行就撑成两三层，
+   整表高度翻倍；表头文字短，nowrap 撑开的宽度由下面 md-cols-* 的最小宽度兜住。 */
+.md-table-wrap:has(.ext-fav-th) th:not(.ext-fav-th) {
+  white-space: nowrap;
+  word-break: keep-all;
+}
+
+/* ===== 阅读头部操作区（自测模式 + 上下篇） ===== */
+.ext-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.ext-self-test {
+  display: inline-flex; align-items: center; gap: 6px;
+  border: 1px solid var(--border, #e6e8ec);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary, #667085);
+  padding: 6px 12px;
+  font-size: 13px;
+  cursor: pointer;
+  font-family: inherit;
+  white-space: nowrap;
+  transition: color .15s, border-color .15s, background .15s;
+}
+.ext-self-test:hover { color: #e8a33d; border-color: #e8a33d; }
+.ext-self-test.on {
+  color: #b97b12; border-color: #e8a33d;
+  background: rgba(232, 163, 61, .10);
+}
+@media (max-width: 640px) { .ext-self-test span { display: none; } }
+
+/* ===== 自测模式：遮住已标记的中文释义 ===== */
+.markdown-body.self-test-active .st-hide { visibility: hidden; }
+
+/* 返回顶部按钮已删除：全局 components/BackToTop.vue 挂在 AppShell 上（fixed right:22 bottom:146），
+   本页再实现一个就会出现两个同色同尺寸的圆钮（2026-11-27 用户反馈"右边有两个回到顶部的按钮"）。 */
+
+/* 无表格文档（400固定搭配）：每条词组块 */
+.ext-item-h3 {
+  position: relative;
+  border-radius: 8px;
+  padding: 4px 8px;
+  margin: 8px 0;
+  transition: background-color .15s;
+}
+.ext-item-h3 .ext-fav-btn {
+  position: absolute;
+  right: 6px; top: 6px;
+  width: 26px; height: 26px;
+  background: transparent;
+  border: 0;
+  border-radius: 7px;
+}
+.ext-item-h3.ext-faved {
+  background-color: var(--fav-tint);
+}
+/* 非表格文档：标题与例句一起转暖色，否则只有右上角一枚书签，同样"看不清" */
+.ext-item-h3.ext-faved h3,
+.ext-item-h3.ext-faved li,
+.ext-item-h3.ext-faved p {
+  color: var(--fav-ink);
+}
+
+/* ===== 移动端触控加固（触屏/窄屏） ===== */
+@media (hover: none), (max-width: 640px) {
+  /* 收藏按钮等小图标扩大点按热区，避免误触 */
+  .ext-fav-btn, .ext-item-h3 .ext-fav-btn { min-width: 34px; min-height: 34px; }
+  .ext-self-test { min-width: 44px; min-height: 44px; justify-content: center; }
+  .nav-btn { min-width: 40px; min-height: 40px; }
+}
+/* ===== 必背篇的「档位」标记：重点 / 常见 / 了解（2026-10-07） =====
+   背景：用户要求"把重点做个标记 + 加点文字背景色"。
+   ⛔ 不能用 ==高亮==：拓展知识的 DOMPurify 白名单里没有 mark，会原样漏出 ==（课程学习才有）。
+   ⛔ 不能新增「档」列：390px 下表格可用宽只有 316px，含 ☆ 列已是 4 列上限，
+      再加一列单数/复数会被折字（实测 women → "wom an"）。
+   ✅ 做法：标记写进**中文列的行首**（<span class="ext-tier …">重点</span>），表格保持 3 列 + ☆。
+   ⚠️ 小程序端没有这套 CSS，span 会退化成纯文字「重点 男人」—— 仍可读，这也是选"文字标记"的原因。
+   对比度实测（WCAG 小字 ≥4.5:1）：重点 5.41 / 常见 6.68 / 了解 5.23。改色前先算，别凭眼睛。 */
+.markdown-body .ext-tier {
+  display: inline-block;
+  margin-right: 3px;
+  padding: 0 4px;
+  font-size: 11px;
+  line-height: 16px;
+  border-radius: 3px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+/* 重点：唯一铺底的 —— 一眼扫过去只看到它 */
+.markdown-body .ext-tier-hi { color: #8a5a00; background: #fff4d6; }
+/* 常见：中性浅底 */
+.markdown-body .ext-tier-mid { color: #4b5563; background: #eef1f6; }
+/* 了解：最浅，几乎只是标注 */
+.markdown-body .ext-tier-lo { color: #5f6675; background: #f2f4f7; }
+
+/* 带档位标记的表格左右内边距收一档：默认 14px×2 太占宽，
+   中文列「标记 + 中文」会被挤成两行。只作用于含 .ext-tier 的表，别动其他表。 */
+.md-table-wrap:has(.ext-tier) th,
+.md-table-wrap:has(.ext-tier) td { padding-left: 7px; padding-right: 7px; }
+
+/* 长英文词不许硬断（2026-10-07）：
+   problem：Chrome 里 `word-break: break-word` 会把该列的 min-content 当成**单字符宽**，
+   于是列宽分配时这一列被压到比单词本身还窄 → experience 被硬断成 "experien / ce"。
+   fix：改成 `overflow-wrap: break-word` —— 它**不改变 min-content**（列宽至少等于整词宽），
+   只在整表实在放不下时才断词。只作用于含 .ext-tier 的必背/了解表，不动其他 17 篇。
+   ⚠️ specificity 必须 ≥ 上面 `:has(.ext-fav-th)` 那条（同样是 (0,3,x)），且必须写在它后面。 */
+.md-table-wrap:has(.ext-tier) th:not(.ext-fav-th),
+.md-table-wrap:has(.ext-tier) td:not(.ext-fav-cell) {
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+
+/* ===== VIP 试读遮罩（普通档只能看前 N%） =====
+   正文由服务端按占比截断，这里在末尾压一层"渐隐 + 升级卡"。
+   ⚠️ 渐隐层与卡片都用 `--surface`（与 .ext-content.reading 同一底色）——
+      用纯白会在浅色玻璃底上出现一块"贴上去"的补丁。
+   卡片对比度按浅色底算：深墨字 #1f2933 ≈ 16:1，远超 AA 标准。 */
+.ext-preview-lock {
+  position: relative;
+  margin-top: -56px;      /* 向上咬住正文末尾，让渐隐从文字里长出来 */
+}
+.ext-preview-fade {
+  height: 110px;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0) 0%, var(--surface, #fff) 80%);
+  pointer-events: none;
+}
+.ext-preview-card {
+  display: flex; flex-direction: column; align-items: center;
+  gap: 6px; padding: 22px 20px 30px;
+  background: var(--surface, #fff);
+  text-align: center;
+}
+.ext-preview-card .ui-svg {
+  font-size: 22px; color: #b45309;
+  margin-bottom: 2px;
+}
+.ext-preview-title {
+  margin: 0; font-size: 16px; font-weight: 700; color: #1f2933;
+}
+.ext-preview-desc {
+  margin: 0; font-size: 13px; line-height: 1.7; color: #5b6675;
+  max-width: 420px;
+}
+
+/* =========================================================
+   手机端：照小程序 pages/extension（只作用于 .ext-mobile）
+   ---------------------------------------------------------
+   标题 + 收藏筛选 / 搜索 / 继续阅读 / 分类手风琴（文档行带星标）。
+   桌面 DOM 与样式一概不动。
+   ========================================================= */
+.ext-mobile { padding: 2px 0 24px; color: var(--text-primary, #1e293b); }
+
+.mx-head { position: relative; display: flex; align-items: center; justify-content: center; min-height: 44px; margin-bottom: 8px; }
+.mx-title { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: .5px; }
+.mx-fav {
+  position: absolute; left: 0; top: 50%; transform: translateY(-50%);
+  display: flex; align-items: center; gap: 4px;
+  min-width: 56px; height: 34px; padding: 0 10px;
+  border: 1px solid rgba(148, 163, 184, .28); border-radius: 999px;
+  background: var(--bg-secondary, rgba(255,255,255,.8)); color: #94a3b8;
+  font-size: 12px; cursor: pointer;
+}
+.mx-fav.on { color: #d97706; background: rgba(217,119,6,.1); border-color: rgba(217,119,6,.28); }
+.mx-fav b { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.mx-search {
+  display: flex; align-items: center; gap: 8px;
+  height: 40px; margin-bottom: 12px; padding: 0 12px;
+  border: 1px solid rgba(148,163,184,.22); border-radius: 12px;
+  background: var(--bg-secondary, #fff); color: #94a3b8;
+}
+.mx-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: inherit; font-size: 13px; }
+.mx-search input::placeholder { color: #94a3b8; }
+.mx-search-clear { width: 30px; height: 30px; border: 0; background: transparent; color: #94a3b8; cursor: pointer; }
+
+.mx-last {
+  display: block; width: 100%; margin-bottom: 12px; padding: 12px 14px;
+  text-align: left; border: 1px solid rgba(59,130,246,.22); border-radius: 14px;
+  background: linear-gradient(135deg, rgba(59,130,246,.10), rgba(14,165,233,.06));
+  color: inherit; cursor: pointer;
+}
+.mx-last-lbl { display: block; font-size: 11px; font-weight: 600; color: var(--accent, #2563eb); letter-spacing: 1px; }
+.mx-last-row { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.mx-last-row b { flex: 1; min-width: 0; font-size: 14px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.mx-last-row .ui-svg { color: #94a3b8; font-size: 12px; }
+.mx-meta { padding: 0 4px 10px; font-size: 12px; color: var(--text-secondary, #64748b); }
+
+.mx-cat { margin-bottom: 12px; border: 1px solid rgba(148,163,184,.18); border-radius: 14px; background: var(--bg-secondary, #fff); overflow: hidden; }
+.mx-cat-head { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 8px 12px; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; }
+.mx-cat-ic { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 9px; background: rgba(59,130,246,.10); color: var(--accent, #2563eb); font-size: 15px; }
+.mx-cat-head b { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.mx-cat-head em { flex: none; padding: 3px 8px; border-radius: 999px; background: rgba(59,130,246,.1); color: var(--accent, #2563eb); font-size: 11px; font-style: normal; }
+.mx-cat-head > .ui-svg:last-child { flex: none; color: #94a3b8; font-size: 11px; }
+.mx-cat-body { border-top: 1px solid rgba(148,163,184,.16); }
+.mx-exam { display: flex; align-items: center; justify-content: space-between; width: calc(100% - 24px); margin: 8px 12px; padding: 9px 12px; border: 0; border-radius: 10px; background: rgba(59,130,246,.1); color: var(--accent, #2563eb); font-size: 12px; cursor: pointer; }
+
+.mx-doc { display: flex; align-items: flex-start; gap: 10px; padding: 12px; border-bottom: 1px solid rgba(148,163,184,.14); cursor: pointer; }
+.mx-doc:last-child { border-bottom: 0; }
+.mx-doc-ic { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 9px; background: rgba(14,165,233,.12); color: #0ea5e9; font-size: 14px; }
+.mx-doc-body { flex: 1; min-width: 0; }
+.mx-doc-body b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 13px; font-weight: 600; line-height: 1.45; }
+.mx-doc-body small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 3px; color: var(--text-secondary, #94a3b8); font-size: 12px; line-height: 1.45; }
+.mx-doc-fav { position: relative; flex: none; width: 34px; height: 34px; display: grid; place-items: center; border: 0; background: transparent; color: var(--fav-star-off, #8B93A1); font-size: 15px; cursor: pointer; }
+.mx-doc-fav::after { content: ""; position: absolute; inset: -6px; }
+.mx-doc-fav.on { color: var(--fav-star, #C2811B); }
+.mx-empty { padding: 48px 12px; text-align: center; font-size: 13px; color: var(--text-secondary, #94a3b8); }
+.mx-loading { padding: 56px 0; text-align: center; font-size: 13px; color: var(--text-secondary, #94a3b8); }
+
+/* 阅读态：正文渲染仍走原来的 .markdown-body，只把头部与进度条换成小程序式 */
+.mx-read-head { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }
+.mx-read-head button { display: flex; align-items: center; gap: 5px; min-height: 32px; padding: 6px 4px; border: 0; background: transparent; color: var(--accent, #2563eb); font-size: 12px; cursor: pointer; }
+.mx-read-head span { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.mx-readbar { height: 3px; margin-bottom: 12px; border-radius: 999px; background: rgba(148,163,184,.2); overflow: hidden; }
+.mx-readbar i { display: block; height: 100%; background: var(--accent, #2563eb); }
+.mx-read-nav { display: flex; gap: 10px; margin-top: 20px; }
+.mx-read-nav button { flex: 1; height: 38px; border: 1px solid rgba(148,163,184,.3); border-radius: 10px; background: var(--bg-secondary, #fff); color: inherit; font-size: 12px; cursor: pointer; }
+.mx-read-nav button:disabled { opacity: .4; cursor: default; }
