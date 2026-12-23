@@ -2338,8 +2338,7 @@ export default {
        纯逻辑在 vocabLogic.js（highlightWord / esc）；这里只补 currentWord。
        ⚠️ 返回值是 HTML 字符串（模板用 v-html 渲染），每一段拼接前都必须过 esc，
           否则词库里的原始文本会把标签直接注进页面。
-
-    // 例句高亮（纯逻辑在 vocabLogic.js 的 highlightWord，这里只补 currentWord）
+    */
     function highlightExample(text) {
       const w = currentWord.value;
       return highlightWord(text, w ? w.word : '');

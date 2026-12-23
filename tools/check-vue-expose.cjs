@@ -37,6 +37,15 @@ const { baseParse, NodeTypes } = require('@vue/compiler-dom');
 const babel = require('@babel/parser');
 
 // 模板里出现但不是 setup() 暴露的标识符：HTML/SVG 标签、全局对象、内置组件
+const JS_GLOBALS = new Set([
+  'undefined', 'NaN', 'Infinity', 'Math', 'Number', 'String', 'Boolean', 'Array',
+  'Object', 'Date', 'JSON', 'parseInt', 'parseFloat', 'isNaN', 'isFinite',
+  'console', 'window', 'document', 'globalThis', 'Promise', 'Set', 'Map',
+  'RegExp', 'Error', 'Symbol', 'BigInt', 'Intl', 'navigator', 'location',
+  'localStorage', 'sessionStorage', 'fetch', 'setTimeout', 'setInterval',
+  'clearTimeout', 'clearInterval', 'requestAnimationFrame', 'cancelAnimationFrame',
+]);
+
 const KNOWN_GLOBALS = new Set([
   // JS 全局
   'true', 'false', 'null', 'undefined', 'NaN', 'Infinity',
@@ -351,12 +360,73 @@ function collectFromTemplate(ast, out) {
   walk(ast.children, new Set());
 }
 
+/** 收集解构模式里的所有绑定名（const { a, b: c } = ... / const [x, y] = ...）。 */
+function collectPatternNames(node, out) {
+  if (!node || typeof node !== 'object') return;
+  if (node.type === 'Identifier') { out.add(node.name); return; }
+  if (node.type === 'ObjectPattern') {
+    for (const p of node.properties || []) {
+      if (p.type === 'RestElement') collectPatternNames(p.argument, out);
+      else collectPatternNames(p.value, out);
+    }
+    return;
+  }
+  if (node.type === 'ArrayPattern') {
+    for (const el of node.elements || []) collectPatternNames(el, out);
+    return;
+  }
+  if (node.type === 'AssignmentPattern') { collectPatternNames(node.left, out); return; }
+  if (node.type === 'RestElement') { collectPatternNames(node.argument, out); return; }
+}
+
+/**
+ * 收集整个 <script> 里声明过的名字（import / const / let / var / function / class）。
+ * 用途：验证 setup() return 对象里的每个键**真的定义过**。
+ * 为什么需要：options setup() 没有编译期校验，return 里写了个不存在的标识符
+ * （典型成因：块注释漏了闭合的 `*\/`，把紧跟着的函数吞掉了）→ setup 直接抛
+ * ReferenceError，整个组件挂掉、页面白屏，而构建与既有护栏全绿。
+ */
+function collectDeclared(ast) {
+  const declared = new Set();
+  function visit(node) {
+    if (!node || typeof node !== 'object') return;
+    if (Array.isArray(node)) { for (const n of node) visit(n); return; }
+    switch (node.type) {
+      case 'ImportDeclaration':
+        for (const s of node.specifiers || []) if (s.local) declared.add(s.local.name);
+        return;
+      case 'VariableDeclarator':
+        collectPatternNames(node.id, declared);
+        break;
+      case 'FunctionDeclaration':
+      case 'ClassDeclaration':
+        if (node.id) declared.add(node.id.name);
+        break;
+      case 'CatchClause':
+        if (node.param) collectPatternNames(node.param, declared);
+        break;
+      default:
+        break;
+    }
+    for (const key of Object.keys(node)) {
+      if (key === 'loc' || key === 'start' || key === 'end' || key === 'extra') continue;
+      const v = node[key];
+      if (v && typeof v === 'object') visit(v);
+    }
+  }
+  visit(ast.program);
+  return declared;
+}
+
 /**
  * 找出 setup() 里的 return { ... }，返回暴露的键名集合。
  * 用 babel 定位：找到 ObjectMethod 名为 setup 的节点，取其 body 里顶层 ReturnStatement。
+ * 同时校验每个键的取值标识符是否在 <script> 里声明过 → undeclared。
  */
 function collectExposed(scriptContent) {
   const exposed = new Set();
+  const undeclared = new Set();
+  const swallowed = [];
   let ast;
   try {
     ast = babel.parse(scriptContent, {
@@ -365,8 +435,24 @@ function collectExposed(scriptContent) {
       errorRecovery: true,
     });
   } catch (e) {
-    return { exposed, error: '脚本解析失败：' + e.message };
+    return { exposed, undeclared, swallowed, error: '脚本解析失败：' + e.message };
   }
+
+  // 块注释里出现「像代码的行」= 大概率是 /* 忘了写 */，把后面的声明吞了
+  for (const c of ast.comments || []) {
+    if (c.type !== 'CommentBlock') continue;
+    const codeLines = c.value.split('\n').filter(
+      (l) => /^\s*(async\s+)?function\s+\w+|^\s*(const|let|var)\s+\w+\s*=|^\s*return\s+|^\s*export\s+|^\s*class\s+\w+\s*\{|^\s*if\s*\(/.test(l)
+    );
+    if (codeLines.length) {
+      swallowed.push({
+        line: scriptContent.slice(0, c.start).split('\n').length,
+        sample: codeLines[0].trim(),
+      });
+    }
+  }
+
+  const declared = collectDeclared(ast);
 
   function visit(node) {
     if (!node || typeof node !== 'object') return;
@@ -378,8 +464,17 @@ function collectExposed(scriptContent) {
           && st.argument.type === 'ObjectExpression') {
           for (const p of st.argument.properties || []) {
             if (p.type === 'ObjectProperty') {
-              if (p.key.type === 'Identifier') exposed.add(p.key.name);
-              else if (p.key.type === 'StringLiteral') exposed.add(p.key.value);
+              let keyName = null;
+              if (p.key.type === 'Identifier') keyName = p.key.name;
+              else if (p.key.type === 'StringLiteral') keyName = p.key.value;
+              if (keyName) exposed.add(keyName);
+              // 取值是标识符（含 shorthand）时，必须真的声明过
+              if (!p.computed && p.value && p.value.type === 'Identifier') {
+                const v = p.value.name;
+                if (!declared.has(v) && !KNOWN_GLOBALS.has(v) && !JS_GLOBALS.has(v)) {
+                  undeclared.add(keyName && keyName !== v ? `${keyName}（= ${v}）` : v);
+                }
+              }
             } else if (p.type === 'ObjectMethod' && p.key.type === 'Identifier') {
               exposed.add(p.key.name);
             } else if (p.type === 'SpreadElement') {
@@ -398,7 +493,7 @@ function collectExposed(scriptContent) {
     }
   }
   visit(ast.program);
-  return { exposed, error: null };
+  return { exposed, undeclared, swallowed, error: null };
 }
 
 function checkFile(file, globalProps) {
@@ -430,7 +525,7 @@ function checkFile(file, globalProps) {
   collectFromTemplate(ast, used);
 
   const scriptContent = descriptor.script ? descriptor.script.content : '';
-  const { exposed, error } = collectExposed(scriptContent);
+  const { exposed, undeclared, swallowed, error } = collectExposed(scriptContent);
   if (error) return { file, fatal: error };
 
   // 若 setup() 没有 return 对象（纯 <script> 无 setup），跳过
@@ -445,7 +540,7 @@ function checkFile(file, globalProps) {
 
   const unused = [...exposed].filter((n) => !used.has(n)).sort();
 
-  return { file, used, exposed, missing, unused };
+  return { file, used, exposed, missing, unused, undeclared, swallowed };
 }
 
 function walkDir(dir, out) {
@@ -521,6 +616,21 @@ function main() {
       for (const n of r.missing) console.log(`      · ${n}`);
     } else if (verbose) {
       console.log(`✓ ${rel}  模板 ${r.used.size} 个引用全部已暴露`);
+    }
+
+    if (r.undeclared && r.undeclared.size) {
+      bad++;
+      console.log(`✗ ${rel}`);
+      console.log(`    setup() return 里有 ${r.undeclared.size} 个**从未声明**的标识符（setup 会直接抛 ReferenceError，整页崩）：`);
+      for (const n of [...r.undeclared].sort()) console.log(`      · ${n}`);
+      console.log(`      常见成因：块注释漏了闭合的 *\\/，把紧跟着的声明吞掉了。`);
+    }
+
+    if (r.swallowed && r.swallowed.length) {
+      bad++;
+      console.log(`✗ ${rel}`);
+      console.log(`    ${r.swallowed.length} 处块注释里包着代码（/* 没闭合，后面的声明被吞）：`);
+      for (const s of r.swallowed) console.log(`      · 第 ${s.line} 行附近：${s.sample.slice(0, 70)}`);
     }
 
     if (verbose && r.unused.length) {
