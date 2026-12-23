@@ -790,7 +790,6 @@ import { useRouter } from 'vue-router';
 import { kGet, kSet, vocabLoad, vocabFlushOnLeave } from '@/api/vocabSync';
 import { readPref, writePref } from '@/lib/userPrefs';
 import './vocabulary.css';
-import './vocab-v2.css';
 import VocabularyPlay from './VocabularyPlay.vue';
 import {
   VOCAB_INDEX_URL, VOCAB_BOOK_URL, GROUP_ORDER, GROUP_ICON, LEGACY_BOOKS,

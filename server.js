@@ -28,10 +28,9 @@ app.set('trust proxy', 1);
 
 // 生产构建产物：SPA 只有一个入口 dist/index.html。
 // 原先的三级回退（public/index.prod.html → public/index.html → dist/home.html）
-// 三个路径**全都已不存在**（public 下没有 html，dist 也不再产出 home.html），
-// 真正生效的是下面 index.html 那条；这里直接写死，不再留着永不命中的判断。
-const distDir = path.join(__dirname, 'dist');
-const htmlFile = path.join(distDir, 'index.html');
+// 三个路径**全都已不存在**（public 下没有对应入口，dist 也不再产出 home.html），
+// 真正生效的只有这一个；下面的路由统一引用它，不再各写各的路径。
+const spaHtmlPath = path.join(__dirname, 'dist', 'index.html');
 
 // EJS 模板引擎（登录前独立页）
 app.set('view engine', 'ejs');
@@ -301,7 +300,6 @@ function isLoggedIn(req) {
 // 已登录进应用。
 // 登录页已迁移为 Vue SPA 组件；独立 EJS 模板登录页已于 2026-10-04（去 C 语言改造）删除，
 // 这里不再回退到视图，避免视图缺失时报错。
-const spaHtmlPath = path.join(__dirname, 'dist', 'index.html');
 function renderLogin(req, res) {
   if (fs.existsSync(spaHtmlPath)) {
     return res.sendFile(spaHtmlPath);
@@ -365,12 +363,12 @@ app.get('*', (req, res) => {
     return res.redirect(spaPath || '/home');
   }
   // 构建产物 SPA 入口
-  const spaHtmlPath = path.join(__dirname, 'dist', 'index.html');
   if (fs.existsSync(spaHtmlPath)) {
     return res.sendFile(spaHtmlPath);
   }
-  // 兜底：回退到旧的 home.html
-  res.sendFile(htmlFile);
+  // 走到这里说明 dist/index.html 不存在（未构建）。原先的「回退到旧 home.html」
+  // 与 spaHtmlPath 是同一个文件，等于必然失败并抛出 ENOENT —— 直接给明确提示。
+  res.status(503).type('text/plain; charset=utf-8').send('前端尚未构建，请先执行 npm run build');
 });
 
 // ==================== 全局错误中间件 ====================

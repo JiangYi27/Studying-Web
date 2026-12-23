@@ -22,7 +22,7 @@ const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
 const EXT = path.join(ROOT, 'knowledge', 'extension');
-const FAV = path.join(ROOT, 'frontend', 'src', 'ext-favorite.js');
+const FAV = path.join(ROOT, 'frontend', 'src', 'lib', 'extFavorite.js');
 const COVERS = path.join(ROOT, 'frontend', 'src', 'pages', 'extension', 'ext-covers.js');
 const CATEGORIES = path.join(ROOT, 'config', 'extension-categories.json');
 

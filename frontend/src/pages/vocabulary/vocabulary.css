@@ -2052,3 +2052,526 @@ html, body { overflow: hidden; }
 .vm-setting button:disabled { opacity: .35; cursor: default; }   /* 到上下限时要有可见反馈，别静默 */
 .vm-setting b { min-width: 46px; text-align: center; font-variant-numeric: tabular-nums; }
 .vm-setting.auto b { color: var(--accent); }
+
+/* ==================== vv2 皮肤（原 vocab-v2.css，2026-12-23 合并） ====================
+ * NAMING.md 禁令第 3 条：版本号不许进文件名。v3 来了放哪？—— 合并进本文件。
+ * 全部选择器都在 .vocab-app.vv2 命名空间下，与上面的规则无冲突；
+ * 原先靠 import 顺序覆盖，现在靠「本段在文件末尾」覆盖，效果等价。
+ * ⚠️ 保留在文件末尾：这里的规则要覆盖上方的同名基础规则。
+ * ====================================================================== */
+/* Instrument Serif —— 和 HTML 原型同一个文件、同一套 @font-face（无 unicode-range 拆分）。
+   字体随打包走 /assets（同源，符合 CSP font-src 'self'），/fonts 那份作为第二兜底。
+   ⛔ 不要内联成 base64：站点 CSP 的 font-src 不含 data:，会被拦掉。 */
+@font-face {
+  font-family: 'VocabSerif';
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url('../../assets/fonts/InstrumentSerif.woff2') format('woff2'),
+       url('/fonts/InstrumentSerif-normal-3.woff2') format('woff2');
+}
+
+/* 背单词 v2 皮肤（2026-11-28 由静态原型 v7 移植）
+ * 只做"外观"：背景、侧栏、卡片容器。会话卡片本身在 VocabularyPlay.vue 里。
+ * 覆盖式写法集中在 .vocab-app.vv2 下，避免影响其它页面。 */
+
+.vocab-app.vv2 {
+  position: relative;
+  display: flex;
+  gap: 24px;
+  padding: 26px;
+  height: 100%;
+  min-height: 0;
+  background: none !important;
+  --vgap: 0px;
+  --side-pad-y: 0px;
+}
+/* 固定背景：原型里是浅灰蓝渐变，不跟随主题（用户要求"背景颜色固定"） */
+.vocab-app.vv2::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(150deg, #eef2f7 0%, #dde5ee 100%);
+  z-index: 0;
+  pointer-events: none;
+}
+/* ⛔ 只给布局子元素加层级，不能写成 `.vv2 > *`：
+   .pick-overlay（更换词书）和 .word-modal（单词详情）也是直接子元素，
+   被这条规则打到会把它们自己的 position:fixed / z-index 覆盖成 relative+1，
+   于是选书层挤进本页 flex 布局，变成「正在背单词的页面旁边又多一页」（2026-11-29）。 */
+.vocab-app.vv2 > .vocab-sidebar,
+.vocab-app.vv2 > .vocab-main,
+.vocab-app.vv2 > .vmobile {
+  position: relative;
+  z-index: 1;
+}
+/* 浮层要压住整页，且不能被 .vocab-app 的 flex 收进去 */
+.vocab-app.vv2 > .pick-overlay,
+.vocab-app.vv2 > .word-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+}
+/* 本页不要主站的光斑层（原型背景是纯渐变） */
+.vocab-app.vv2 #shellBgBlobs {
+  display: none;
+}
+
+/* ---------- 侧栏 ---------- */
+.vocab-app.vv2 .vocab-sidebar {
+  width: 252px;
+  height: 100%;
+  padding: 24px 18px 18px;
+  border-radius: 30px;
+  background: rgba(255, 255, 255, 0.66);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 10px 26px -14px rgba(15, 23, 42, 0.22);
+  backdrop-filter: blur(26px) saturate(1.1);
+  -webkit-backdrop-filter: blur(26px) saturate(1.1);
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  overflow: hidden;
+}
+.vocab-app.vv2 .vocab-sidebar-logo {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 4px;
+  margin-bottom: 24px;
+}
+.vocab-app.vv2 .vocab-sidebar-logo .logo-mark svg {
+  width: 14px;
+  height: 14px;
+}
+.vocab-app.vv2 .vocab-sidebar-logo .logo-mark svg {
+  width: 14px;
+  height: 14px;
+}
+.vocab-app.vv2 .vocab-sidebar-logo .logo-mark {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: #3b6ef6;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+}
+.vocab-app.vv2 .vocab-sidebar-logo .ui-svg {
+  color: #fff;
+  font-size: 12px;
+}
+.vocab-app.vv2 .vocab-sidebar-logo span {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+  color: #1b2130;
+}
+
+.vocab-app.vv2 .sidebar-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.vocab-app.vv2 .vocab-nav {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+/* 选中滑块：白卡片滑到当前菜单项，active 自身不再画底色 */
+.vocab-app.vv2 .vocab-nav-slider {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 0;
+  border-radius: 11px;
+  background: #fff;
+  box-shadow: 0 6px 16px -10px rgba(20, 40, 80, 0.45);
+  pointer-events: none;
+  opacity: 0;
+  z-index: 0;
+}
+.vocab-app.vv2 .vocab-nav-slider.ready {
+  transition: transform 0.32s cubic-bezier(0.22, 0.8, 0.28, 1),
+              height 0.32s cubic-bezier(0.22, 0.8, 0.28, 1),
+              left 0.32s cubic-bezier(0.22, 0.8, 0.28, 1),
+              width 0.32s cubic-bezier(0.22, 0.8, 0.28, 1),
+              opacity 0.2s ease;
+}
+.vocab-app.vv2 .vocab-nav .nav-btn {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: 11px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #5b6675;
+  background: none;
+  border: 0;
+  transition: color 0.18s;
+}
+.vocab-app.vv2 .vocab-nav .nav-btn .ui-svg,
+.vocab-app.vv2 .vocab-nav .nav-btn svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  opacity: 0.72;
+}
+.vocab-app.vv2 .vocab-nav .nav-btn.active svg {
+  opacity: 1;
+}
+.vocab-app.vv2 .vocab-nav .nav-btn:hover {
+  background: rgba(255, 255, 255, 0.72);
+  color: #1b2130;
+}
+.vocab-app.vv2 .vocab-nav .nav-btn.active {
+  background: transparent;
+  color: #3b6ef6;
+}
+.vocab-app.vv2 .vocab-nav .nav-btn.active .ui-svg {
+  opacity: 1;
+}
+.vocab-app.vv2 .vocab-nav .nav-btn span:first-of-type {
+  flex: 1;
+  text-align: left;
+}
+.vocab-app.vv2 .nav-badge {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+.vocab-app.vv2 .nav-badge.fav {
+  background: #f0a11c;
+}
+
+/* 词书卡（保留原版：SVG 封面 + 进度） */
+.vocab-app.vv2 .cur-book {
+  margin-top: auto;
+  padding-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.vocab-app.vv2 .cur-book-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #98a2b3;
+  padding-left: 4px;
+}
+.vocab-app.vv2 .cur-book-card {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 10px;
+  border-radius: 14px;
+  background: #fff;
+  border: 1px solid rgba(20, 30, 50, 0.06);
+  box-shadow: 0 10px 24px -18px rgba(15, 23, 42, 0.5);
+  text-align: left;
+  cursor: pointer;
+}
+.vocab-app.vv2 .cur-book-cover {
+  width: 34px;
+  height: 42px;
+  flex: none;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #f1f4f9;
+  display: grid;
+  place-items: center;
+}
+.vocab-app.vv2 .cur-book-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.vocab-app.vv2 .cur-book-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.vocab-app.vv2 .cur-book-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #1b2130;
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vocab-app.vv2 .cur-book-stat {
+  font-size: 11.5px;
+  color: #98a2b3;
+  font-weight: 600;
+}
+.vocab-app.vv2 .cur-book-stat b {
+  color: #3b6ef6;
+}
+.vocab-app.vv2 .cur-book-bar {
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(20, 30, 50, 0.08);
+  overflow: hidden;
+  display: block;
+}.vocab-app.vv2 .cur-book-bar i {
+  display: block;
+  height: 100%;
+  background: #3b6ef6;
+  border-radius: 2px;
+}
+.vocab-app.vv2 .cur-book-swap svg {
+  width: 12px;
+  height: 12px;
+}
+.vocab-app.vv2 .back-btn svg {
+  width: 14px;
+  height: 14px;
+}
+.vocab-app.vv2 .cur-book-swap svg {
+  width: 12px;
+  height: 12px;
+}
+.vocab-app.vv2 .back-btn svg {
+  width: 14px;
+  height: 14px;
+}
+.vocab-app.vv2 .cur-book-swap {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #98a2b3;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 4px;
+}
+.vocab-app.vv2 .cur-book-swap:hover {
+  color: #3b6ef6;
+}
+
+/* 返回 */
+.vocab-app.vv2 .sidebar-foot {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.vocab-app.vv2 .sidebar-foot .layout-pick {
+  display: none; /* 原型没有「界面 A/B」，收掉 */
+}
+.vocab-app.vv2 .back-btn {
+  height: 38px;
+  border-radius: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #5b6675;
+  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid rgba(20, 30, 50, 0.07);
+}
+.vocab-app.vv2 .back-btn:hover {
+  background: #fff;
+  color: #1b2130;
+}
+
+/* ---------- 主区 ---------- */
+.vocab-app.vv2 .vocab-main {
+  height: 100%;
+  padding: 0;
+  gap: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  /* 同上：别裁掉卡片的圆角阴影（原 vocabulary.css 的 overflow:hidden 会留直角灰底） */
+  overflow: visible;
+}
+.vocab-app.vv2 .vocab-metrics {
+  display: none; /* 统计搬进卡片头部 */
+}
+.vocab-app.vv2 .vocab-content.vv2-session {
+  flex: 1;
+  min-height: 0;
+  padding: 0;
+  /* ⛔ 不能 hidden：卡片自带 26px 下方阴影，父层一裁，
+     圆角外就只剩一块直角灰底（用户 2026-11-29 报）。卡片自身 overflow:hidden 已够。 */
+  overflow: visible;
+  display: flex;
+}
+.vocab-app.vv2 .vv2-empty-acts {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 16px;
+}
+.vocab-app.vv2 .vv2-btn {
+  height: 38px;
+  min-width: 96px;
+  padding: 0 18px;
+  border-radius: 11px;
+  font-size: 13.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border: 0;
+}
+.vocab-app.vv2 .vv2-btn.ghost {
+  background: #fff;
+  border: 1px solid rgba(20, 30, 50, 0.08);
+  color: #4a5568;
+}
+.vocab-app.vv2 .vv2-btn.primary {
+  background: #3b6ef6;
+  color: #fff;
+}
+.vocab-app.vv2 .vv2-empty-acts {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 18px;
+}
+.vocab-app.vv2 .vv2-empty-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 460px;
+  padding: 0 24px;
+}
+.vocab-app.vv2 .vv2-empty-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 16px;
+  background: rgba(59, 110, 246, 0.09);
+  color: #3b6ef6;
+}
+.vocab-app.vv2 .vv2-empty-icon svg {
+  width: 24px;
+  height: 24px;
+}
+.vocab-app.vv2 .vv2-empty-icon.review {
+  background: rgba(20, 30, 50, 0.055);
+  color: #7c8798;
+}
+.vocab-app.vv2 .vv2-empty-icon.done {
+  background: rgba(34, 160, 96, 0.1);
+  color: #1f9d5c;
+}
+.vocab-app.vv2 .vv2-empty-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: #2b3445;
+  line-height: 1.5;
+}
+.vocab-app.vv2 .vv2-empty-hint {
+  margin-top: 7px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #98a2b3;
+  line-height: 1.7;
+}
+.vocab-app.vv2 .vv2-empty-acts {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 18px;
+}
+.vocab-app.vv2 .vv2-empty-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 460px;
+  padding: 0 24px;
+}
+.vocab-app.vv2 .vv2-empty-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 16px;
+  background: rgba(59, 110, 246, 0.09);
+  color: #3b6ef6;
+}
+.vocab-app.vv2 .vv2-empty-icon svg {
+  width: 24px;
+  height: 24px;
+}
+.vocab-app.vv2 .vv2-empty-icon.review {
+  background: rgba(20, 30, 50, 0.055);
+  color: #7c8798;
+}
+.vocab-app.vv2 .vv2-empty-icon.done {
+  background: rgba(34, 160, 96, 0.1);
+  color: #1f9d5c;
+}
+.vocab-app.vv2 .vv2-empty-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: #2b3445;
+  line-height: 1.5;
+}
+.vocab-app.vv2 .vv2-empty-hint {
+  margin-top: 7px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #98a2b3;
+  line-height: 1.7;
+}
+.vocab-app.vv2 .vv2-empty {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 30px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid #fff;
+  box-shadow: 0 26px 60px -22px rgba(15, 23, 42, 0.28);
+  color: #98a2b3;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  line-height: 1.9;
+}
+
+/* 其它 tab（词库/统计/收藏/设置）：内容也放进同一张白卡里，不然会直接浮在渐变上 */
+.vocab-app.vv2 .vocab-content {
+  padding: 0;
+}
+.vocab-app.vv2 .vocab-content:not(.vv2-session) {
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid #fff;
+  border-radius: 30px;
+  box-shadow: 0 26px 60px -22px rgba(15, 23, 42, 0.28);
+  padding: 24px 28px;
+  overflow: auto;
+}
+
+/* 手机端：外层 26px 内边距 + .vmobile 自己的 14px = 40px，390 屏上卡片只剩 310px。
+   全站手机端是 14px 口径，这里把外层归零，只留 .vmobile 的 14px → 卡片 362px。 */
+@media (max-width: 900px) {
+  .vocab-app.vv2 { padding: 0; gap: 0; }
+}

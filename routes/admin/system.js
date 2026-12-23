@@ -8,6 +8,7 @@ const router = express.Router();
 const config = require('../../config');
 const store = require('../../config/store');
 const db = require('../../db/database');
+const mockData = require('../../db/mockData');
 const mysql = require('../../db/mysql'); // 直接查询 MySQL 元数据（如库占用体积）
 const { ok, fail } = require('../../utils/respond');
 
@@ -79,7 +80,11 @@ router.post('/seed-data', async (req, res) => {
   try {
     const count = parseInt(req.body?.count) || 50;
     const siteKey = req.body?.site || 'grammar';
-    const result = await db.seedMockData(count, siteKey);
+    const result = await mockData.seedMockData(
+      { mysql, upsertUserData: db.upsertUserData },
+      count,
+      siteKey
+    );
     const adminUser = req.session?.admin || req.session?.user;
     await db.addAuditLog(
       adminUser ? adminUser.username : 'unknown',
@@ -97,7 +102,7 @@ router.post('/seed-data', async (req, res) => {
 // ==================== 清除所有模拟数据（仅模拟用户） ====================
 router.delete('/seed-data', async (req, res) => {
   try {
-    const result = await db.clearMockData();
+    const result = await mockData.clearMockData({ mysql });
     ok(res, result);
   } catch (err) {
     console.error('[admin/clear-seed]', err);
@@ -140,13 +145,12 @@ router.get('/export', async (req, res) => {
       userData: {},
     };
 
+    // 一次查询取回全部账号×站点的学习数据（原来是 N×M 次往返）。
+    // 只导出 accounts 里有的用户名 —— 与原逻辑一致，不会把已删账号的孤儿数据带出来。
+    const bulk = await db.getUserDataBulk(accounts.map((u) => u.username), siteKeys);
     for (const u of accounts) {
-      const siteData = {};
-      for (const key of siteKeys) {
-        const ud = await db.getUserData(u.username, key);
-        if (ud) siteData[key] = ud;
-      }
-      if (Object.keys(siteData).length) exportData.userData[u.username] = siteData;
+      const siteData = bulk[u.username];
+      if (siteData && Object.keys(siteData).length) exportData.userData[u.username] = siteData;
     }
 
     ok(res, exportData);
@@ -175,12 +179,31 @@ router.delete('/clear-data', async (req, res) => {
       badges: [],
       dailyGoalCompleteDays: 0,
     };
+    // 原来这里对 账号 × 站点 逐个 updateUserData（每次「读-合并-写」= 2 次查询），
+    // 128 账号 × 2 站点 = 512 次往返，而且 catch 里空吞异常 —— 失败了也没人知道。
+    // 现在：一次 bulk 读 → 内存里 merge → 分批并发写。语义不变（仍是 merge，不是整体覆盖）。
+    const bulk = await db.getUserDataBulk(accounts.map((a) => a.username), siteKeys);
+    const writes = [];
     for (const account of accounts) {
       for (const key of siteKeys) {
-        try { await db.updateUserData(account.username, key, reset); } catch (e) {}
+        const current = (bulk[account.username] && bulk[account.username][key]) || {};
+        writes.push({ username: account.username, siteKey: key, data: Object.assign({}, current, reset) });
       }
     }
-    ok(res, {});
+    let failed = 0;
+    const BATCH = 20;
+    for (let i = 0; i < writes.length; i += BATCH) {
+      const results = await Promise.allSettled(
+        writes.slice(i, i + BATCH).map((w) => db.upsertUserData(w.username, w.siteKey, w.data))
+      );
+      for (const r of results) {
+        if (r.status === 'rejected') {
+          failed += 1;
+          console.error('[admin/clear-data] 单条重置失败:', r.reason && r.reason.message);
+        }
+      }
+    }
+    ok(res, { reset: writes.length, failed });
   } catch (err) {
     console.error('[admin/clear-data]', err);
     fail(res, 500, 'INTERNAL', '清除数据失败');
