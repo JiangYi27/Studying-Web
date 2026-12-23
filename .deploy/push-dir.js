@@ -90,7 +90,13 @@ conn.on('ready', async () => {
 
   // 打包：-C <父目录> <目录名>，解压后就是 <远端父目录>/<目录名>
   const tgz = path.join(os.tmpdir(), `${baseName}-${Date.now()}.tgz`);
-  const t = spawnSync('tar', ['-czf', tgz, '-C', path.dirname(localDir), baseName], { stdio: 'inherit' });
+  // ⚠️ 必须用 Windows 自带的 bsdtar：PATH 里 PortableGit 的 GNU tar 会把 tgz 的
+  //    "C:\Users\..." 当成远端主机名，报 "Cannot connect to C: resolve failed"（status 2）。
+  //    本脚本 2026-12-23 之前一直用裸 `tar`，在这台机器上直接跑不通；
+  //    与 deploy.js / push-front-dist.js / deploy-frontend.js 统一成系统 bsdtar。
+  const WIN_TAR = 'C:\\Windows\\System32\\tar.exe';
+  const TAR = fs.existsSync(WIN_TAR) ? WIN_TAR : 'tar';
+  const t = spawnSync(TAR, ['-czf', tgz, '-C', path.dirname(localDir), baseName], { stdio: 'inherit' });
   if (t.status !== 0) { console.error('打包失败'); conn.end(); process.exit(1); }
   const size = fs.statSync(tgz).size;
   console.log(`已打包 ${(size / 1024 / 1024).toFixed(2)} MB`);
