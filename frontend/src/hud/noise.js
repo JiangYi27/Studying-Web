@@ -10,11 +10,15 @@ import { reactive } from 'vue';
 import { readPref, writePref } from '@/lib/userPrefs';
 
 // 曲库：group 'music' 为音乐，'ambient' 为环境音（原设置页背景音效）
+// ⚠️ file 一律用 kebab-case（2026-12-23 改）：原文件名带空格和撇号
+//    （After the Storm.mp3 / Apollo's Triumph.mp3），URL 里出现这些字符在
+//    Nginx 日志、tar 打包、rsync 场景都是隐患。现在 file 与 id 同名，
+//    下面的 encodeURIComponent 保留为兜底，正常情况下是空操作。
 const BGM_TRACKS = [
-  { id: 'after-the-storm', file: 'After the Storm.mp3', name: 'After the Storm', group: 'music' },
-  { id: 'apollos-triumph', file: "Apollo's Triumph.mp3", name: "Apollo's Triumph", group: 'music' },
-  { id: 'this-place-is-a-shelter', file: 'This Place is a Shelter.mp3', name: 'This Place is a Shelter', group: 'music' },
-  { id: 'we-are-stars', file: 'We are Stars.mp3', name: 'We are Stars', group: 'music' },
+  { id: 'after-the-storm', file: 'after-the-storm.mp3', name: 'After the Storm', group: 'music' },
+  { id: 'apollos-triumph', file: 'apollos-triumph.mp3', name: "Apollo's Triumph", group: 'music' },
+  { id: 'this-place-is-a-shelter', file: 'this-place-is-a-shelter.mp3', name: 'This Place is a Shelter', group: 'music' },
+  { id: 'we-are-stars', file: 'we-are-stars.mp3', name: 'We are Stars', group: 'music' },
   { id: 'background', file: 'background.mp3', name: '青山绿水', group: 'ambient' },
   { id: 'loop', file: 'loop.mp3', name: '静谧夜色', group: 'ambient' },
 ];

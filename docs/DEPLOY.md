@@ -210,6 +210,10 @@ sudo nano /etc/nginx/sites-available/cstudy
 > 三处别漏：`client_max_body_size`（否则上传大文件直接 413）、
 > `Upgrade`/`Connection` 头（WebSocket 需要）、`X-Forwarded-Proto`
 > （`server.js` 里 `app.set('trust proxy', 1)` 靠它判断 HTTPS，缺了 secure cookie 会被拒收，登录后 CSRF 就崩）。
+>
+> **gzip 段是 2026-12-23 补的**：此前站点完全没开压缩，5.4M 的 JS/CSS、词库 JSON、
+> 课件 HTML 全部裸传输。`server.js` 里那段 `compression` 中间件至今仍是注释状态，
+> 压缩统一交给 Nginx 做（别再两边都开，重复压缩白烧 CPU）。
 
 ```nginx
 server {
@@ -218,6 +222,22 @@ server {
     server_name 你的域名.com www.你的域名.com;
 
     client_max_body_size 50m;
+
+    # ── gzip 压缩 ──
+    # 只压文本类；mp3/mp4/png/webp/woff2 本身已压缩，再压纯浪费 CPU。
+    gzip on;
+    gzip_vary on;
+    gzip_proxied any;
+    gzip_comp_level 5;
+    gzip_min_length 1024;
+    gzip_types
+        text/plain
+        text/css
+        text/javascript
+        application/javascript
+        application/json
+        application/xml
+        image/svg+xml;
 
     location / {
         proxy_pass http://127.0.0.1:3000;
@@ -248,6 +268,16 @@ sudo systemctl reload nginx
 ```
 
 **验证**：此时访问 `http://<公网IP>`（不带端口），应能看到你的站点（若备案未通过，用 IP 访问 80 可能被限制，见第 12 节）。
+
+**验证 gzip 生效**（在服务器上跑）：
+
+```bash
+curl -sI -H 'Accept-Encoding: gzip' http://127.0.0.1/assets/<任意js文件名> | grep -i content-encoding
+# 期望看到：content-encoding: gzip
+```
+
+如果看到的是 `content-encoding: identity` 或没有这一行，说明 `gzip_types` 没匹配上，
+检查该文件扩展名是否在列表里。
 
 ## 10. 免费 HTTPS 证书（Let's Encrypt）
 
@@ -339,6 +369,29 @@ node .deploy/push-front-dist.js --restart   # 改了 server.js / config 时才�
 
 > ⚠️ 前端静态文件替换**不需要**重启 Node —— `express.static` / `sendFile` 每次读盘。
 > 强制重启只会造成短暂服务中断。
+
+### ⚠️ 改 `public/` 下的文件，光推 `dist/` 不够
+
+`server.js` 的 `express.static(public)` 才是 `/audio/`、`/image/`、`/wordbooks/`、
+`/exam/`、`/ds/` 这些路径的**实际来源**；`dist/` 里那几份只是 vite `publicDir`
+顺手复制的**冗余副本，线上从不读取**。
+
+所以只跑 `push-front-dist.js` 时：
+- 改了 `frontend/src/**` → 有效（新 JS/CSS 在 `dist/assets/`）
+- 改了 `public/**`（改名、换图、加课件页）→ **线上不会变**，必须单独推：
+
+```bash
+node .deploy/push-dir.js public/audio --dry    # 先看要传什么
+node .deploy/push-dir.js public/audio          # 确认无误再真推
+```
+
+> `push-dir.js` **只覆盖同名文件，不删远端多出来的东西**。改名场景下旧文件会留在
+> 服务器上变成孤儿（占空间，但不影响访问），需要时自己上服务器删。
+
+**具体案例（2026-12-23）**：4 个 BGM 音频从 `After the Storm.mp3` 这类带空格/撇号的
+名字改成了 `after-the-storm.mp3`。`noise.js` 随之改请求新文件名 —— 如果只推了
+`dist/`（新 JS）而没推 `public/audio`（新文件），线上会 404，面板显示
+「音频加载失败，请检查文件」。**改名必须两边一起推。**
 
 **方式 B：服务器上拉**
 

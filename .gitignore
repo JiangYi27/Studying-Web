@@ -63,3 +63,10 @@ config/invite.json.tmp
 Sensitive-lexicon-dev/
 # 本地工作数据（备份、日志、历史对话）
 .workbuddy/
+
+# 设计画布源文件（2026-12-23）
+# ⚠️ .miora 是画布的**源文件**，运行时用的是导出后的 svg/png/jpg。
+#    之前有 7 个混在 public/ 里：既进了公开仓库，又被 vite publicDir 复制进 dist 上线。
+#    画布源文件请放在仓库外（或本目录已被忽略的 .workbuddy/ 里）。
+*.miora
+
