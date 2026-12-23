@@ -9,6 +9,13 @@ frontend/dist/
 .dist-old-backup/
 .dist-broken-nested/
 
+# archive/ 里的构建产物备份（可随时重建，体积大，不进仓库）
+# ⚠️ archive/ 其余内容（scripts 归档、旧版静态页等）照常提交，
+#    只有这两个 dist 备份排除 —— 它们是 2026-12-23 清理 dist 孤儿时留的现场，
+#    确认线上不需要回滚后可直接删除整个目录。
+archive/dist-old/
+archive/dist-orphans/
+
 # 运行时数据（数据库 / 用户数据）
 data/
 *.db
